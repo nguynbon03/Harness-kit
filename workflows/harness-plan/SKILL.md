@@ -1,27 +1,30 @@
 ---
 name: harness:plan
-description: Produce an architecture Plan & tracer-bullet slices with gstack CEO/Eng pressure-testing, Superpowers writing-plans, Matt Pocock to-tickets, and active-plan tracking.
+description: Produce CEO/Eng pressure-tested architecture plans, deep-reference Scout Case Briefs, role-matched specialist slices, and per-slice Verify commands before coding.
 user-invocable: true
-disable-model-invocation: true
 argument-hint: "<feature or architecture goal>"
 ---
 
-# `/harness:plan` — CEO/Eng Pressure-Tested Architecture & Tracer-Bullet Slices
+# `/harness:plan` — Pressure-Tested Architecture, Scout Case Briefs & Specialist Slices
 
 Use before any change touching `>= 3` files, new subsystems, or risky refactors.
 
 ## Verbatim Playbooks & Scripts
+- **Deep-Ref Fan-Out & 14-Specialist Script Matrix**: [`../../skills/core/using-harness/references/deep-fanout-dispatch.md`](../../skills/core/using-harness/references/deep-fanout-dispatch.md)
 - **CEO scope challenge**: [`references/gstack-plan-ceo-review.md`](references/gstack-plan-ceo-review.md)
 - **Engineering rigor & failure modes**: [`references/gstack-plan-eng-review.md`](references/gstack-plan-eng-review.md)
 - **Step-by-step plan authoring**: [`references/superpowers-writing-plans.md`](references/superpowers-writing-plans.md)
 - **Vertical tracer-bullet tickets**: [`references/matt-to-tickets.md`](references/matt-to-tickets.md)
-- **Active plan tracker**: `node scripts/set-active-plan.cjs <plan-dir>` (ported from ClaudeKit)
+- **Active plan tracker**: `node workflows/harness-plan/scripts/set-active-plan.cjs <plan-dir>`
 
 ## Steps
-1. **Inspect real seams**: Read touched files, schemas, and tests (use `graphify` / `researcher` on large repos).
-2. **Pressure-test (CEO + Eng)**: Challenge scope, 4 edge-case flows, rollback path, and test strategy.
-3. **Slice into vertical tracer bullets**: Each slice owns disjoint files, delivers verifiable behavior, and specifies one exact `Verify:` command (`exit 0`).
-4. **Write & approve**: Save to `docs/plans/YYMMDD-HHMM-<slug>/plan.md` and get human sign-off before `/harness:build`.
+1. **Parallel Scout Fan-Out**: Dispatch read-only `researcher` scouts across real codebase seams (`graphify`/`serena`), nested domain `references/` + `scripts/` + `assets/`, live benchmark gaps, and `harness vault search` -> distill compact **Case Briefs** per workstream.
+2. **Pressure-test (CEO + Eng + 5 Angles)**: Challenge scope, 4 edge-case flows, rollback path, and test strategy; render Dark-Mode Mermaid architecture diagram (`architecture-diagrams`).
+3. **Slice into Role-Matched Vertical Tracer Bullets**: Every slice explicitly assigns:
+   - **Owner Specialist** (1 of 14 agents) + disjoint owned files
+   - **Scoped Case Brief** + exact **bundled runnable scripts/assets** to execute
+   - Exact **`Verify:`** command (`exit 0`).
+4. **Write & Track**: Save to `docs/plans/YYMMDD-HHMM-<slug>/plan.md` and record via `set-active-plan.cjs` before `/harness:build`.
 
 ## Done means
-- `plan.md` exists on disk with Goal, Non-Goals, Edge Cases, vertical slices, and per-slice `Verify:` commands.
+- `plan.md` exists on disk with Goal, Non-Goals, Mermaid diagram, Edge Cases, role-matched slices with Case Briefs + runnable scripts, and per-slice `Verify:` commands.

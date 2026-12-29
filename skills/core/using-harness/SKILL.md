@@ -1,31 +1,32 @@
 ---
 name: using-harness
-description: Use on every session start — auto-routes ideas, bugs, URLs, 9 industry domains (FE/BE/DB/DevOps/Security/MMO/Growth/Data/AI), and repos to /harness:* commands autonomously.
+description: Use on every session start — auto-routes ideas, bugs, URLs, 9 domains, 5-angle consulting, deep-reference fan-out to 14 specialists, and incremental repo absorb to /harness:*.
 ---
 
-# Using Harness Kit v4.4 (Auto-Trigger, `/harness:*` Routing, Auto-MCPs & Autonomous Execution)
+# Using Harness Kit v4.5 (Auto-Trigger, 5-Angle Consultant & Deep-Ref Fan-Out)
 
-Even a 1% chance a skill or `/harness:*` workflow applies means you MUST read and follow it before acting. Core MCPs (`graphify`, `serena`, `context-mode`), Auto-Memory, and the Lesson-Everyday YouTube Vault (`317+` lessons) are always active on startup — never rationalize skipping a skill, and **never pause waiting for human `"ok"`** inside Orca or subagents once a mission is underway.
+Even a 1% chance a skill or `/harness:*` workflow applies means read and follow it before acting. Core MCPs (`graphify`, `serena`, `context-mode`), Auto-Memory, and Lesson-Everyday Vault (`317+` lessons) are always active — **never pause waiting for human `"ok"`** inside Orca or subagents.
 
 ## Automatic Intent Routing Table
-| User Intent / Trigger Words (EN / VI) | Required `/harness:*` Command or Skill |
+| Intent / Trigger (EN / VI) | Required `/harness:*` Command or Skill |
 |---|---|
-| **New GitHub repo to learn / nhặt vào harness kit / absorb** | `/harness:absorb` (`workflows/harness-absorb/SKILL.md`) — 7-Layer Full-Stack Absorption Law. |
-| **New project / khởi tạo dự án / công ty / MMO / tạo repo mới** | `/harness:init` (`workflows/harness-init/SKILL.md`) — `LAW.md`, `ARCHITECTURE.md` (Mermaid), `WBS.md`, `OPENAPI_V1.md`, dated plan. |
-| **Vague idea / ý tưởng mới / mơ hồ / xây app / làm SaaS** | Auto-Pipeline: `/harness:research` (+URLs) $\rightarrow$ `/harness:grill` $\rightarrow$ `/harness:spec` (4 flows) $\rightarrow$ `architecture-diagrams` $\rightarrow$ `/harness:plan` $\rightarrow$ `/harness:build` (`tdd` + `ponytail`) $\rightarrow$ `/harness:review` $\rightarrow$ `/harness:ship`. |
-| **Frontend / UI / React / Mobile / 3D / thiết kế giao diện** | `/harness:fe` (`skills/domains/harness-fe/SKILL.md` — Unslop, Taste-Skill, UI-UX-Pro-Max, Playwright QA). |
-| **Backend / API / Auth / Stripe / VietQR / Shopify** | `/harness:be` (`skills/domains/harness-be/SKILL.md` — Clean Arch, Better-Auth, Payments, Shopify). |
-| **Database / SQL / index / migration / EXPLAIN** | `/harness:db` (`skills/domains/harness-db/SKILL.md` — ESR indexes, locks, expand-contract). |
-| **DevOps / Cloudflare Workers / Docker / CI/CD / Deploy** | `/harness:devops` (`skills/domains/harness-devops/SKILL.md` — Workers, Docker, `resolve_env.py`). |
-| **Security / OWASP / IDOR / audit bảo mật / redteam** | `/harness:security` (`skills/domains/harness-security/SKILL.md` — Cloudflare Audit, Claude-Red, OWASP). |
-| **MMO / Scraping / Clone Web / CLI-Anything / dịch ngược** | `/harness:mmo` (`skills/domains/harness-mmo/SKILL.md` — Scrapling, Agent-Reach, AI Cloner, CLI-Anything). |
-| **SEO / Copywriting / Humanizer EN & VI / bán hàng** | `/harness:growth` (`skills/domains/harness-growth/SKILL.md` — `blader/humanizer`, `humanizer-tieng-viet`, CRO). |
-| **Data ETL / Polars / FFmpeg / Remotion / Office docs / Colab** | `/harness:data` (`skills/domains/harness-data/SKILL.md` — Polars, FFmpeg, Remotion, docx/pdf/pptx/xlsx, Obsidian). |
-| **AI / MCP server / RAG / Cognee / Graphify / Autoresearch** | `/harness:ai` (`skills/domains/harness-ai/SKILL.md` — MCP Builder, CodeMode, Context Eng, Autoresearch). |
-| **Bug / lỗi / crash / flaky test / hỏng / không chạy** | `/harness:fix` + `systematic-debugging` (red reproduction first, `file:line` root cause, regression test). |
-| **YouTube / Bilibili / Reddit / X / Xiaohongshu link** | `web-research-cited` + `video-and-memory` (`agent-reach read <url>`). |
-| **Done / xong rồi / review / merge / push / release** | `verification-gate` (`exit 0`) $\rightarrow$ `/harness:review` $\rightarrow$ `/harness:ship` $\rightarrow$ `/harness:retro`. |
+| **GitHub repo / nhặt / absorb** | `/harness:absorb` (`workflows/harness-absorb/SKILL.md`) — Dedup first, then 7-Layer Law. |
+| **New project / khởi tạo / MMO / repo mới** | `/harness:init` (`workflows/harness-init/SKILL.md`) — `LAW/ARCHITECTURE/WBS/OPENAPI_V1`. |
+| **Vague idea / ý tưởng mới / xây app / SaaS** | `/harness:research` (3–5 benchmark sites) $\rightarrow$ `/harness:grill` (5-angle + defaults) $\rightarrow$ `/harness:spec` $\rightarrow$ `/harness:plan` (Scout Case Briefs) $\rightarrow$ `/harness:build` (role scripts + `tdd` + `ponytail`) $\rightarrow$ `/harness:review` $\rightarrow$ `/harness:ship`. |
+| **Deep domain / >20 refs / bundled scripts** | Parallel `researcher` Scouts $\rightarrow$ Case Brief $\rightarrow$ Exact Specialist (`references/deep-fanout-dispatch.md`). |
+| **Frontend / UI / React / Mobile / 3D** | `/harness:fe` (`skills/domains/harness-fe/SKILL.md`) $\rightarrow$ `ui-qa` / `tester`. |
+| **Backend / API / Auth / Stripe / VietQR / Shopify** | `/harness:be` (`skills/domains/harness-be/SKILL.md`) $\rightarrow$ `backend-architect`. |
+| **Database / SQL / index / migration** | `/harness:db` (`skills/domains/harness-db/SKILL.md`) $\rightarrow$ `database-optimizer`. |
+| **DevOps / Workers / Docker / CI fail** | `/harness:devops` (`skills/domains/harness-devops/SKILL.md`) $\rightarrow$ `devops-automator`. |
+| **Security / OWASP / IDOR / threat model** | `/harness:security` (`skills/domains/harness-security/SKILL.md`) $\rightarrow$ `security-auditor`. |
+| **MMO / Scrape / Clone Web / CLI-Anything / RE** | `/harness:mmo` (`skills/domains/harness-mmo/SKILL.md`) $\rightarrow$ `backend-architect`/`ui-qa`/`debugger`. |
+| **SEO / Copy / Humanizer EN & VI / CRO** | `/harness:growth` (`skills/domains/harness-growth/SKILL.md`) $\rightarrow$ `growth-strategist`. |
+| **Polars / FFmpeg / Remotion / Office / Obsidian** | `/harness:data` (`skills/domains/harness-data/SKILL.md`) $\rightarrow$ `media-producer`/`database-optimizer`. |
+| **AI / MCP / RAG / Cognee / Graphify / Autoresearch** | `/harness:ai` (`skills/domains/harness-ai/SKILL.md`) $\rightarrow$ `backend-architect`/`researcher`. |
+| **Bug / lỗi / crash / flaky test** | `/harness:fix` + `systematic-debugging` (`debugger`: red repro, `file:line`, regression test). |
+| **YouTube / Bilibili / Reddit / X link** | `web-research-cited` + `video-and-memory` (`agent-reach read <url>`). |
+| **Done / review / merge / push / release** | `verification-gate` (`exit 0`) $\rightarrow$ `/harness:review` (`code-reviewer`+`security-auditor`+`ui-qa`) $\rightarrow$ `/harness:ship` $\rightarrow$ `/harness:retro`. |
 
 ## Deep Playbook References
-- [`references/NAME-MAP.md`](references/NAME-MAP.md) | [`references/superpowers-using.md`](references/superpowers-using.md) | [`references/claudekit-orchestration-protocol.md`](references/claudekit-orchestration-protocol.md)
+- [`references/deep-fanout-dispatch.md`](references/deep-fanout-dispatch.md) | [`references/NAME-MAP.md`](references/NAME-MAP.md) | [`references/superpowers-using.md`](references/superpowers-using.md) | [`references/claudekit-orchestration-protocol.md`](references/claudekit-orchestration-protocol.md)
 - Tool maps: [`references/antigravity-tools.md`](references/antigravity-tools.md), [`references/claude-code-tools.md`](references/claude-code-tools.md), [`references/codex-tools.md`](references/codex-tools.md).

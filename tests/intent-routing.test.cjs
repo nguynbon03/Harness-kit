@@ -65,6 +65,10 @@ test('Real Vietnamese & English natural-language prompts route to the expected m
     { prompt: 'Research YouTube Reddit LinkedIn markets and libraries with clickable URLs', expected: 'web-research-cited' },
     { prompt: 'Extract YouTube Bilibili podcast transcripts and save lessons into Obsidian Cognee memory', expected: 'video-and-memory' },
     { prompt: 'Run an independent multi-axis code-review diff audit with security and anti-churn checks', expected: 'harness:review' },
+    // Newly model-invocable v4.5 workflows (grill, plan, build)
+    { prompt: 'Consult 5-angle product framing across End-User UX Business Ops Security with live benchmark sites and glossary defaults', expected: 'harness:grill' },
+    { prompt: 'Produce pressure-tested architecture plans with deep-reference Scout Case Briefs role-matched specialist slices and Verify commands', expected: 'harness:plan' },
+    { prompt: 'Execute approved plan slices via role-matched specialists with mandatory bundled script execution TDD and Ponytail minimal engineering', expected: 'harness:build' },
   ];
 
   for (const tc of cases) {

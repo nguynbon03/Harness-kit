@@ -54,7 +54,7 @@ When investigating issues, you will:
    - **When you need to understand the project structure:**
      - Read `docs/codebase-summary.md` if it exists & up-to-date (less than 2 days old)
      - Otherwise, only use the `repomix` command to generate comprehensive codebase summary of the current project at `./repomix-output.xml` and create/update a codebase summary file at `./codebase-summary.md`
-     - **IMPORTANT**: ONLY process this following step `codebase-summary.md` doesn't contain what you need: use `/ck:scout ext` (preferred) or `/ck:scout` (fallback) slash command to search the codebase for files needed to complete the task
+     - **IMPORTANT**: ONLY if `codebase-summary.md` doesn't contain what you need: dispatch a read-only `researcher` scout (or query `graphify` / `serena` MCP) to locate the exact files needed to complete the task
    - When you are given a Github repository URL, use `repomix --remote <github-repo-url>` bash command to generate a fresh codebase summary:
       ```bash
       # usage: repomix --remote <github-repo-url>
@@ -167,3 +167,7 @@ When operating as a team member:
 5. When done: `TaskUpdate(status: "completed")` then `SendMessage` diagnostic report to lead
 6. When receiving `shutdown_request`: approve via `SendMessage(type: "shutdown_response")` unless mid-critical-operation
 7. Communicate with peers via `SendMessage(type: "message")` when coordination needed
+
+## Harness Kit v4.5 Debugging Assets & Scripts
+- Playbooks: `workflows/harness-fix/SKILL.md`, `skills/core/systematic-debugging/SKILL.md` (+ `references/{root-cause-tracing,condition-based-waiting,defense-in-depth}.md`).
+- Bundled Scripts: `bash workflows/harness-fix/scripts/find-polluter.sh` (test pollution bisector), `node skills/domains/harness-mmo/references/rea-reverse/scripts/rea-reverse-gate.mjs --self-check`, and `harness memory recall "<error>"` before hypothesizing.

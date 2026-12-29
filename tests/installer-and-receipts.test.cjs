@@ -135,3 +135,81 @@ test('Installer fails fast on malformed settings.json without mutating directori
 
   fs.rmSync(fakeHome, { recursive: true, force: true });
 });
+
+test('Doctor validates Antigravity hooks.json and broken dot-symlinks; mcp-sync reconciles serena --context, Codex [features], and AGY-App config', () => {
+  const { checkAntigravityPluginHooks, countValidEntries } = require('../scripts/doctor.cjs');
+  const { mergeJsonMcpFile, mergeCodexTomlMcp, hasCodexFeaturesHooksEnabled, auditCoreMcps } = require('../scripts/mcp-sync.cjs');
+
+  // 1. Doctor hooks.json validator catches missing bridge wiring and missing matcher on grouped events
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-doc-mcp-'));
+  const badHooks = path.join(tmpDir, 'hooks.json');
+  fs.writeFileSync(badHooks, JSON.stringify({
+    'harness-session-start': { SessionStart: [{ type: 'command', command: 'node "./hooks/session-start.cjs"' }] },
+    'harness-pre-tool-guard': { PreToolUse: [{ hooks: [{ type: 'command', command: 'node "./hooks/bridge.cjs" antigravity pre-tool' }] }] },
+  }));
+  const badCheck = checkAntigravityPluginHooks(badHooks, tmpDir);
+  assert.equal(badCheck.ok, false);
+  assert.match(badCheck.detail, /matcher|bridge\.cjs/);
+
+  // 2. countValidEntries flags broken .venv dot-symlink while ignoring regular .DS_Store
+  const skDir = path.join(tmpDir, 'skills');
+  fs.mkdirSync(skDir, { recursive: true });
+  fs.writeFileSync(path.join(skDir, '.DS_Store'), '');
+  fs.symlinkSync('/nonexistent/venv/path', path.join(skDir, '.venv'));
+  assert.equal(countValidEntries(skDir).broken, 1);
+
+  // 3. Codex TOML [features] handles commented hooks = true, replaces hooks = false, and reconciles context_mode & serena
+  const tomlPath = path.join(tmpDir, 'config.toml');
+  fs.writeFileSync(tomlPath, [
+    '# hooks = true',
+    '[mcp_servers.graphify]',
+    'command = "/bin/echo"',
+    'args = []',
+    '[mcp_servers.serena]',
+    'command = "/bin/echo"',
+    'args = ["start-mcp-server", "--context=antigravity"]',
+    '[mcp_servers.context_mode]',
+    'command = "/Users/demo/.local/bin/context-mode"',
+    'args = []',
+    '[features]',
+    'hooks = false',
+  ].join('\n') + '\n');
+  assert.equal(hasCodexFeaturesHooksEnabled(fs.readFileSync(tomlPath, 'utf8')), false);
+  const tomlRes = mergeCodexTomlMcp(tomlPath, { stateDir: tmpDir }, false);
+  assert.equal(tomlRes.updated, true);
+  const updatedToml = fs.readFileSync(tomlPath, 'utf8');
+  assert.equal(hasCodexFeaturesHooksEnabled(updatedToml), true);
+  assert.equal((updatedToml.match(/^hooks\s*=/gm) || []).length, 1, 'Must not insert duplicate hooks key');
+  assert.match(updatedToml, /--context=codex/);
+
+  // 4. mergeJsonMcpFile reconciles wrong serena --context in ~/.claude.json
+  const claudeJson = path.join(tmpDir, '.claude.json');
+  fs.writeFileSync(claudeJson, JSON.stringify({
+    mcpServers: {
+      serena: { command: '/usr/bin/env', args: ['start-mcp-server', '--context=antigravity'] },
+    },
+  }));
+  const claudeRes = mergeJsonMcpFile(claudeJson, 'claude', { stateDir: tmpDir }, false);
+  const claudeCfg = JSON.parse(fs.readFileSync(claudeJson, 'utf8'));
+  assert.equal(claudeRes.updated, true);
+  assert.ok(claudeCfg.mcpServers.serena.args.includes('--context=claude-code'));
+
+  // 5. auditCoreMcps catches broken serena --context in ~/.gemini/antigravity/mcp_config.json & Codex config.toml, and Codex PostToolUse accepts exec_command
+  const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-mcp-audit-'));
+  installAll({ home: fakeHome });
+  const codexHooksCfg = JSON.parse(fs.readFileSync(path.join(fakeHome, '.codex', 'hooks.json'), 'utf8'));
+  assert.equal(codexHooksCfg.hooks.PostToolUse[0].matcher, '*', 'Codex PostToolUse matcher must allow exec_command/shell/Bash');
+  const agyAppPath = path.join(fakeHome, '.gemini', 'antigravity', 'mcp_config.json');
+  fs.mkdirSync(path.dirname(agyAppPath), { recursive: true });
+  fs.writeFileSync(agyAppPath, JSON.stringify({
+    mcpServers: {
+      serena: { command: '/nonexistent/serena', args: ['--context=claude-code'] },
+    },
+  }));
+  const mcpAudit = auditCoreMcps({ home: fakeHome });
+  assert.equal(mcpAudit.ok, false);
+  assert.match(mcpAudit.detail, /AGY-App/);
+
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+  fs.rmSync(fakeHome, { recursive: true, force: true });
+});

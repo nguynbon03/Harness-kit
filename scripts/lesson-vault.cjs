@@ -3,16 +3,19 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { resolveStateDir, loadConfig, saveConfig } = require('./pack-manager.cjs');
 const {
   resolveMemoryDir,
   sanitizeAndRedact,
+  truncateClean,
   writeFileAtomic,
   withMemoryLock,
 } = require('./memory-engine.cjs');
 
 const VAULT_REMOTE_URL = 'https://github.com/nguynbon03/lesson-everyday';
+const CACHE_SCHEMA_VERSION = 2;
 
 const DOMAIN_TOPIC_MAP = {
   fe: ['frontend-vue3'],
@@ -89,6 +92,27 @@ function setVaultPath(targetDir, opts = {}) {
   return resolved;
 }
 
+function cleanKeywords(raw) {
+  const str = String(raw || '').trim();
+  if (!str) return '';
+  if (str.startsWith('[') && str.endsWith(']')) {
+    try {
+      const arr = JSON.parse(str);
+      if (Array.isArray(arr)) {
+        return arr.map((x) => String(x || '').trim()).filter(Boolean).join(', ');
+      }
+    } catch {
+      return str
+        .slice(1, -1)
+        .split(',')
+        .map((x) => x.trim().replace(/^["']|["']$/g, ''))
+        .filter(Boolean)
+        .join(', ');
+    }
+  }
+  return str;
+}
+
 function parseCanonFrontmatter(headText) {
   const match = headText.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   const meta = {};
@@ -96,7 +120,11 @@ function parseCanonFrontmatter(headText) {
     for (const line of match[1].split(/\r?\n/)) {
       const m = line.match(/^([a-zA-Z0-9_-]+):\s*(.+)$/);
       if (m) {
-        meta[m[1].trim().toLowerCase()] = m[2].trim().replace(/^["']|["']$/g, '');
+        const key = m[1].trim().toLowerCase();
+        const rawVal = m[2].trim();
+        meta[key] = key === 'keywords'
+          ? cleanKeywords(rawVal)
+          : rawVal.replace(/^["']|["']$/g, '');
       }
     }
   }
@@ -112,6 +140,8 @@ function scanVaultStats(vaultDir) {
   let count = 0;
   let maxMtime = 0;
   const files = [];
+  const manifestLines = [];
+
   (function walk(d) {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
@@ -119,8 +149,11 @@ function scanVaultStats(vaultDir) {
       else if (e.name.endsWith('.md')) {
         count++;
         try {
-          const mt = fs.statSync(p).mtimeMs;
+          const st = fs.statSync(p);
+          const mt = Math.floor(st.mtimeMs);
           if (mt > maxMtime) maxMtime = mt;
+          const rel = path.relative(vaultDir, p).replace(/\\/g, '/');
+          manifestLines.push(`${rel}|${st.size}|${mt}`);
         } catch {}
         files.push(p);
       }
@@ -130,18 +163,30 @@ function scanVaultStats(vaultDir) {
   const memDir = path.join(vaultDir, 'memory');
   if (fs.existsSync(memDir)) {
     for (const f of fs.readdirSync(memDir).filter((x) => x.endsWith('.jsonl'))) {
+      const p = path.join(memDir, f);
       try {
-        const mt = fs.statSync(path.join(memDir, f)).mtimeMs;
+        const st = fs.statSync(p);
+        const mt = Math.floor(st.mtimeMs);
         if (mt > maxMtime) maxMtime = mt;
+        manifestLines.push(`memory/${f}|${st.size}|${mt}`);
       } catch {}
     }
   }
-  return { count, maxMtime: Math.floor(maxMtime), files };
+
+  manifestLines.sort();
+  const fingerprint = crypto
+    .createHash('sha1')
+    .update(manifestLines.join('\n'))
+    .digest('hex')
+    .slice(0, 16);
+
+  return { count, maxMtime, fingerprint, files };
 }
 
 function parseVaultMemoryJsonl(vaultDir) {
   const memDir = path.join(vaultDir, 'memory');
-  const instinctsMap = new Map();
+  const instinctsById = new Map();
+  const idlessInstinctRows = [];
   const expMap = new Map();
 
   if (!fs.existsSync(memDir)) {
@@ -164,25 +209,30 @@ function parseVaultMemoryJsonl(vaultDir) {
         continue;
       }
       if (isInstinct && row.pattern && row.action) {
-        const action = sanitizeAndRedact(row.action, 240);
-        const pattern = sanitizeAndRedact(row.pattern, 100);
-        const key = `${pattern.toLowerCase()}::${action.toLowerCase()}`;
-        const prev = instinctsMap.get(key);
-        const conf = Number(row.confidence) || 0.5;
-        const hits = Number(row.hits) || 1;
-        if (!prev) {
-          instinctsMap.set(key, {
-            pattern,
-            action,
-            domain: sanitizeAndRedact(row.domain || 'general', 60),
-            confidence: conf,
-            hits,
-            updatedAt: String(row.updatedAt || ''),
-          });
+        const normalized = {
+          pattern: sanitizeAndRedact(row.pattern, 100),
+          action: sanitizeAndRedact(row.action, 240),
+          domain: sanitizeAndRedact(row.domain || 'general', 60),
+          confidence: Number(row.confidence) || 0.5,
+          hits: Number(row.hits) || 1,
+          updatedAt: String(row.updatedAt || ''),
+        };
+        const rowId = row.id ? String(row.id) : '';
+        if (rowId) {
+          const prevById = instinctsById.get(rowId);
+          if (!prevById) {
+            instinctsById.set(rowId, normalized);
+          } else {
+            prevById.confidence = Math.max(prevById.confidence, normalized.confidence);
+            prevById.hits = Math.max(prevById.hits, normalized.hits);
+            if (normalized.updatedAt > prevById.updatedAt) {
+              prevById.updatedAt = normalized.updatedAt;
+              prevById.action = normalized.action;
+              prevById.pattern = normalized.pattern;
+            }
+          }
         } else {
-          prev.confidence = Math.max(prev.confidence, conf);
-          prev.hits += hits;
-          if (String(row.updatedAt || '') > prev.updatedAt) prev.updatedAt = String(row.updatedAt || '');
+          idlessInstinctRows.push(normalized);
         }
       } else if (isExp && row.summary) {
         const key = String(row.fingerprint || row.id || row.summary);
@@ -199,6 +249,20 @@ function parseVaultMemoryJsonl(vaultDir) {
     }
   }
 
+  // Aggregate deduplicated row.id entries + idless rows by (pattern, action)
+  const instinctsMap = new Map();
+  for (const item of [...instinctsById.values(), ...idlessInstinctRows]) {
+    const key = `${item.pattern.toLowerCase()}::${item.action.toLowerCase()}`;
+    const prev = instinctsMap.get(key);
+    if (!prev) {
+      instinctsMap.set(key, { ...item });
+    } else {
+      prev.confidence = Math.max(prev.confidence, item.confidence);
+      prev.hits += item.hits;
+      if (item.updatedAt > prev.updatedAt) prev.updatedAt = item.updatedAt;
+    }
+  }
+
   const instincts = [...instinctsMap.values()].sort(
     (a, b) => (b.confidence - a.confidence) || (b.hits - a.hits)
   );
@@ -206,8 +270,8 @@ function parseVaultMemoryJsonl(vaultDir) {
   return { instincts, experiences };
 }
 
-function buildVaultIndex(vaultDir) {
-  const { count, maxMtime, files } = scanVaultStats(vaultDir);
+function buildVaultIndex(vaultDir, precomputedStats) {
+  const { count, maxMtime, fingerprint, files } = precomputedStats || scanVaultStats(vaultDir);
   const canonRoot = path.join(vaultDir, 'canon');
   const lessons = [];
   const topicCounts = {};
@@ -241,18 +305,19 @@ function buildVaultIndex(vaultDir) {
 
   const { instincts, experiences } = parseVaultMemoryJsonl(vaultDir);
   return {
-    schema_version: 1,
+    schema_version: CACHE_SCHEMA_VERSION,
     vaultDir,
     remoteUrl: VAULT_REMOTE_URL,
     count,
     maxMtime,
+    fingerprint,
     youtubeCount,
     githubCount,
     topicCounts,
     lessons,
     instincts,
     experiencesCount: experiences.length,
-    experiences: experiences.slice(0, 300),
+    experiences,
     indexedAt: new Date().toISOString(),
   };
 }
@@ -270,17 +335,16 @@ function loadVaultIndex(opts = {}) {
       const cached = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
       if (
         cached &&
-        cached.schema_version === 1 &&
+        cached.schema_version === CACHE_SCHEMA_VERSION &&
         cached.vaultDir === vaultDir &&
-        cached.count === stats.count &&
-        cached.maxMtime === stats.maxMtime
+        cached.fingerprint === stats.fingerprint
       ) {
         return cached;
       }
     } catch {}
   }
 
-  const fresh = buildVaultIndex(vaultDir);
+  const fresh = buildVaultIndex(vaultDir, stats);
   try {
     withMemoryLock(memDir, () => {
       writeFileAtomic(cachePath, JSON.stringify(fresh) + '\n', 0o600);
@@ -385,6 +449,7 @@ function pullVault(opts = {}) {
 function buildVaultDigestSnippet(opts = {}) {
   const idx = loadVaultIndex(opts);
   if (!idx) return '';
+  const maxChars = Number(opts.maxChars) || Infinity;
   const seenPatterns = new Set();
   const topInstincts = [];
   for (const inst of idx.instincts) {
@@ -396,13 +461,28 @@ function buildVaultDigestSnippet(opts = {}) {
     if (topInstincts.length >= 3) break;
   }
 
-  const lines = [
-    `Lesson-Everyday Vault Connected (${idx.count} curated lessons: ${idx.youtubeCount} YouTube · ${idx.githubCount} GitHub · ${idx.instincts.length} instincts · ${idx.experiencesCount} experiences · ${VAULT_REMOTE_URL}):`,
-  ];
-  for (const inst of topInstincts) {
-    lines.push(`- [instinct ${Math.round(inst.confidence * 100)}%|${inst.domain}] ${inst.pattern}: ${inst.action}`);
+  const headerLine = `Lesson-Everyday Vault Connected (${idx.count} curated lessons: ${idx.youtubeCount} YouTube · ${idx.githubCount} GitHub · ${idx.instincts.length} instincts · ${idx.experiencesCount} experiences · ${VAULT_REMOTE_URL}):`;
+  const queryLine = 'Query curated YouTube lessons before designing/debugging BE/DB/System-Design/Security/DevOps/FE/AI/Growth: `harness vault search "<topic>"` (or `harness memory recall "<topic>"`) and cite exact YouTube URLs.';
+
+  if (headerLine.length > maxChars) {
+    return truncateClean(headerLine, maxChars);
   }
-  lines.push('Query curated YouTube lessons before designing/debugging BE/DB/System-Design/Security/DevOps/FE/AI/Growth: `harness vault search "<topic>"` (or `harness memory recall "<topic>"`) and cite exact YouTube URLs.');
+
+  const lines = [headerLine];
+  let used = headerLine.length;
+  const includeQuery = used + queryLine.length + 1 <= maxChars;
+  if (includeQuery) used += queryLine.length + 1;
+
+  for (const inst of topInstincts) {
+    const cleanAction = truncateClean(inst.action, 150);
+    const line = `- [instinct ${Math.round(inst.confidence * 100)}%|${inst.domain}] ${inst.pattern}: ${cleanAction}`;
+    if (used + line.length + 1 <= maxChars) {
+      lines.push(line);
+      used += line.length + 1;
+    }
+  }
+
+  if (includeQuery) lines.push(queryLine);
   return lines.join('\n');
 }
 

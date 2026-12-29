@@ -26,8 +26,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from core import search
 
-CLAUDE_DIR = Path(__file__).parent.parent.parent.parent
-AI_MULTIMODAL_SCRIPTS = CLAUDE_DIR / "skills" / "ai-multimodal" / "scripts"
+SIBLING_MULTIMODAL_SCRIPTS = Path(__file__).resolve().parent.parent.parent / "ai-multimodal" / "scripts"
+CLAUDE_DIR = Path(__file__).resolve().parent.parent.parent.parent
+AI_MULTIMODAL_SCRIPTS = (
+    SIBLING_MULTIMODAL_SCRIPTS
+    if SIBLING_MULTIMODAL_SCRIPTS.is_dir()
+    else CLAUDE_DIR / "skills" / "ai-multimodal" / "scripts"
+)
 sys.path.insert(0, str(AI_MULTIMODAL_SCRIPTS))
 import gemini_batch_process as multimodal_batch
 

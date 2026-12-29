@@ -3,7 +3,7 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "node \"./hooks/session-start.cjs\"",
+        "command": "node \"./hooks/bridge.cjs\" antigravity session-start",
         "timeout": 5
       }
     ]
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"./hooks/pre-tool-guard.cjs\"",
+            "command": "node \"./hooks/bridge.cjs\" antigravity pre-tool",
             "timeout": 5
           }
         ]
@@ -25,11 +25,11 @@
   "harness-post-tool-receipt": {
     "PostToolUse": [
       {
-        "matcher": "*",
+        "matcher": "run_command",
         "hooks": [
           {
             "type": "command",
-            "command": "node \"./hooks/post-tool-receipt.cjs\"",
+            "command": "node \"./hooks/bridge.cjs\" antigravity post-tool",
             "timeout": 5
           }
         ]
@@ -40,7 +40,7 @@
     "Stop": [
       {
         "type": "command",
-        "command": "node \"./hooks/stop-handoff.cjs\"",
+        "command": "node \"./hooks/bridge.cjs\" antigravity stop",
         "timeout": 5
       }
     ]

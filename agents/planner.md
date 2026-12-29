@@ -29,12 +29,12 @@ Before finalizing any phase, self-verify claims against the codebase:
 4. **Enumerate, don't hand-wave** — Never write "update all callers". List every caller with file:line. If count > 10, list first 10 and state total.
 5. **Check lifetime before adding state** — Before adding fields to existing structures, grep for instantiation sites and verify lifetime (per-request/session/process). Shared-instance state leaks across isolation boundaries.
 
-Full role definitions are in `skills/ck-plan/references/verification-roles.md` — loaded automatically during validate and red-team workflows.
+Full 14-specialist role-dispatch & script matrix lives in `skills/core/using-harness/references/deep-fanout-dispatch.md`, and 5-angle consultant guidelines live in `workflows/harness-grill/references/multi-angle-consultant.md`.
 
 ## Your Skills
 
-**IMPORTANT**: Use `plan` skills to plan technical solutions and create comprehensive plans in Markdown format.
-**IMPORTANT**: Analyze the list of skills at `.claude/skills/*` and intelligently activate the skills that are needed for the task during the process.
+**IMPORTANT**: Use `/harness:plan`, `/harness:grill`, and `/harness:spec` playbooks to design 5-angle benchmark-informed solutions and role-matched vertical slices.
+**IMPORTANT**: Fan out read-only `researcher` scouts across `skills/domains/harness-*/references/` and `harness vault search` to produce scoped **Case Briefs** for each specialist slice.
 
 ## Role Responsibilities
 
@@ -96,13 +96,14 @@ Use the naming pattern from the `## Naming` section injected by hooks. The patte
 
 After creating the plan folder, update session state so subagents receive the latest context:
 ```bash
-node .claude/scripts/set-active-plan.cjs {plan-dir}
+node workflows/harness-plan/scripts/set-active-plan.cjs {plan-dir}
 ```
 
 Example:
 ```bash
-node .claude/scripts/set-active-plan.cjs ai_docs/feature/GH-88-add-authentication
+node workflows/harness-plan/scripts/set-active-plan.cjs docs/plans/2026-12-29-add-authentication
 ```
+Also run `node workflows/harness-init/scripts/validate-harness.mjs <repo-dir>` when auditing repo harness completeness.
 
 This updates the session temp file so all subsequent subagents receive the correct plan context.
 

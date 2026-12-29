@@ -1,49 +1,60 @@
 #!/usr/bin/env node
 /**
- * Update session state with new active plan
+ * Update Harness Kit session state with the active plan path (locked atomic RMW).
  *
- * Usage: node .claude/scripts/set-active-plan.cjs <plan-path>
- *
- * This script updates the session temp file with the new active plan path,
- * allowing subagents to receive the latest plan context via SubagentStart hook.
- *
- * The session temp file (/tmp/ck-session-{id}.json) is the source of truth
- * for plan context within a session. Env vars ($CK_ACTIVE_PLAN) are just
- * the initial snapshot from session start.
+ * Usage: node workflows/harness-plan/scripts/set-active-plan.cjs <plan-path>
  */
+'use strict';
 
-const path = require('path');
-const { updateSessionState } = require('../hooks/lib/ck-config-utils.cjs');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { withMemoryLock } = require('../../../scripts/memory-engine.cjs');
 
-const sessionId = process.env.CK_SESSION_ID;
-const newPlan = process.argv[2];
-
-if (!newPlan) {
-  console.error('Error: Plan path required');
-  console.log('Usage: node .claude/scripts/set-active-plan.cjs <plan-path>');
-  console.log('Example: node .claude/scripts/set-active-plan.cjs plans/251207-1030-feature-name');
-  process.exit(1);
+const arg = process.argv[2];
+if (!arg || arg === '-h' || arg === '--help') {
+  console.log('Usage: node workflows/harness-plan/scripts/set-active-plan.cjs <plan-path>');
+  console.log('Example: node workflows/harness-plan/scripts/set-active-plan.cjs docs/plans/2026-feature/plan.md');
+  process.exit(arg ? 0 : 1);
 }
 
-// Issue #335: Resolve to absolute path to support brownfield/subdirectory workflows
-// When agent navigates away from session origin, relative paths become invalid
-const absolutePlan = path.resolve(newPlan);
+const absolutePlan = path.resolve(arg);
+const stateDir = process.env.HARNESS_STATE_DIR || path.join(os.homedir(), '.harness-kit', 'state');
+fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
 
-if (!sessionId) {
-  console.warn('Warning: CK_SESSION_ID not set - session state will not persist');
-  console.log(`Would set active plan to: ${absolutePlan}`);
-  process.exit(0);
-}
+const stateFile = path.join(stateDir, 'active-plan.json');
 
-const success = updateSessionState(sessionId, (current) => ({
-  ...current,
-  activePlan: absolutePlan,
-  timestamp: Date.now()
-}));
+withMemoryLock(stateDir, () => {
+  let current = {};
+  try {
+    if (fs.existsSync(stateFile)) {
+      const parsed = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        current = parsed;
+      }
+    }
+  } catch {
+    current = {};
+  }
 
-if (success) {
-  console.log(`Active plan set to: ${absolutePlan}`);
-} else {
-  console.error('Failed to update session state');
-  process.exit(1);
-}
+  const next = {
+    ...current,
+    activePlan: absolutePlan,
+    cwd: process.cwd(),
+    sessionId: process.env.CK_SESSION_ID || process.env.HARNESS_SESSION_ID || 'default',
+    updatedAt: new Date().toISOString(),
+  };
+
+  const tmp = `${stateFile}.tmp.${process.pid}.${crypto.randomBytes(4).toString('hex')}`;
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(next, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+    fs.renameSync(tmp, stateFile);
+  } catch (err) {
+    try { fs.unlinkSync(tmp); } catch {}
+    console.error(`Failed to update active plan state: ${err.message}`);
+    process.exit(1);
+  }
+});
+
+console.log(`Active plan set to: ${absolutePlan}`);

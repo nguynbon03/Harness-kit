@@ -1,44 +1,59 @@
 {
-  "schema_version": 2,
-  "description": "Unified MCP Server Registry for Harness Kit v4.1 (Antigravity, Claude Code, Codex CLI, Orca)",
+  "schema_version": 3,
+  "description": "Unified MCP Server & Local CLI Accelerator Registry for Harness Kit v4.5 (Antigravity, Claude Code, Codex CLI, Orca)",
   "servers": {
     "github": {
+      "transport": "mcp-stdio",
       "purpose": "Live GitHub repo trees, file reads, PRs, issues, actions, and code search",
       "domains": ["core", "mmo", "ai"]
     },
     "serena": {
+      "transport": "mcp-stdio",
       "purpose": "Semantic LSP symbol navigation (find_symbol, find_referencing_symbols, get_symbols_overview)",
       "domains": ["core", "fe", "be", "mmo"]
     },
     "graphify": {
+      "transport": "mcp-stdio",
       "purpose": "AST knowledge graph queries (query_graph, god_nodes, get_neighbors, shortest_path)",
       "domains": ["core", "ai", "mmo"]
     },
     "playwright": {
+      "transport": "mcp-stdio",
       "purpose": "Live browser automation, DOM snapshots, network inspection, screenshots, and E2E QA",
       "domains": ["fe", "be", "mmo", "growth"]
     },
     "chrome-devtools": {
+      "transport": "mcp-stdio",
       "purpose": "Performance traces, LCP debugging, cookie/a11y inspection, and heap snapshots",
       "domains": ["fe", "be"]
     },
     "cloudflare": {
+      "transport": "mcp-http",
+      "url": "https://mcp.cloudflare.com/mcp",
       "purpose": "Cloudflare Workers docs, D1 studio, DNS records, and deployment inspection",
       "domains": ["devops", "be", "security"]
     },
     "context-mode": {
-      "purpose": "SQLite FTS5 + BM25 output virtualization compressing large tool/log payloads by up to 98%",
+      "transport": "mcp-stdio",
       "command": "context-mode",
+      "purpose": "SQLite FTS5 + BM25 output virtualization compressing large tool/log payloads by up to 98%",
       "domains": ["core", "ai", "data"]
     },
-    "cognee": {
-      "purpose": "Cross-session GraphRAG persistent memory server",
-      "command": "cognee",
-      "domains": ["core", "ai", "data"]
+    "context7": {
+      "transport": "mcp-stdio",
+      "purpose": "Up-to-date framework and library documentation lookup",
+      "domains": ["core", "fe", "be"]
     },
     "spec-kit": {
+      "transport": "mcp-stdio",
       "purpose": "Specification artifact tracking and workflow helpers",
       "domains": ["core"]
+    },
+    "cognee": {
+      "transport": "cli",
+      "command": "cognee",
+      "purpose": "Cross-session GraphRAG persistent memory CLI (0MB idle RAM local Mac wrapper; CLI-only, not an MCP server)",
+      "domains": ["core", "ai", "data"]
     }
   }
 }

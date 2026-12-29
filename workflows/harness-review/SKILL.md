@@ -1,6 +1,6 @@
 ---
 name: harness:review
-description: Independent multi-axis diff audit (Spec + Standards + Security + Anti-Churn) combining Matt Pocock code-review, gstack review, Superpowers review, and ClaudeKit anti-churn rules.
+description: Independent multi-axis diff audit (Spec + Standards + Security + Anti-Churn) combining Matt Pocock code-review, gstack review, Superpowers review, and PR review-thread triage.
 user-invocable: true
 argument-hint: "[base-ref or branch]"
 ---
@@ -9,15 +9,16 @@ argument-hint: "[base-ref or branch]"
 
 Use after `/harness:build` or `/harness:fix` and before `/harness:ship`.
 
-## Verbatim Playbooks
+## Verbatim Playbooks & Scripts
 - **Two-axis review (Spec + Standards)**: [`references/matt-code-review.md`](references/matt-code-review.md)
 - **Production staff-engineer review**: [`references/gstack-review.md`](references/gstack-review.md)
 - **Requesting & receiving review**: [`references/superpowers-requesting-review.md`](references/superpowers-requesting-review.md), [`references/superpowers-receiving-review.md`](references/superpowers-receiving-review.md)
-- **Anti-churn governance rules**: [`references/claudekit-anti-churn-rules.md`](references/claudekit-anti-churn-rules.md)
+- **Anti-churn & assurance-case review**: [`references/claudekit-anti-churn-rules.md`](references/claudekit-anti-churn-rules.md), [`references/open-code-review/SKILL.md`](references/open-code-review/SKILL.md)
 - **Structured checklist & finding template (`luongnv89/claude-howto`)**: [`references/claude-howto-review/review-checklist.md`](references/claude-howto-review/review-checklist.md), [`references/claude-howto-review/finding-template.md`](references/claude-howto-review/finding-template.md)
+- **GitHub PR review-thread triage (`openai/skills`)**: [`references/gh-address-comments/SKILL.md`](references/gh-address-comments/SKILL.md) + `python3 workflows/harness-review/references/gh-address-comments/scripts/fetch_comments.py`
 
 ## Steps
-1. **Collect real diff**: Inspect `git status` and `git diff` plus originating spec/plan.
+1. **Collect real diff & PR threads**: Inspect `git status`, `git diff`, originating spec/plan, and live PR review threads via `fetch_comments.py` when on an open PR.
 2. **Dispatch independent read-only reviewers in parallel**:
    - `code-reviewer`: Spec fidelity, edge cases, concurrency, error paths, test quality.
    - `security-auditor`: OWASP, authz/IDOR, secrets, shell/SQL injection, webhooks.

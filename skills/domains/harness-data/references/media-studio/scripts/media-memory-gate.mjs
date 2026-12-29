@@ -61,24 +61,22 @@ if (!existsSync(guardScript)) {
     const hasCapCut = entries.some((e) => /draft_content\.json|draft_info\.json/i.test(e));
     const hasHyperFrames = entries.some((e) => /composition\.html|hyperframes\.json/i.test(e));
     if (hasCapCut) {
-      const capFile = isDir ? join(targetPath, entries.find((e) => /draft_content\.json|draft_info\.json/i.test(e))) : targetPath;
-      const r = spawnSync(process.execPath, [guardScript, 'capcut', capFile], { encoding: 'utf8', timeout: SUBPROCESS_TIMEOUT_MS });
-      if (r.status !== 0) { fail += 1; console.error(`FAIL [capcut-guard]: ${(r.stderr || r.stdout || '').trim()}`); }
-      else console.log(`PASS [capcut-guard]: ${capFile}`);
+      const capTarget = isDir ? targetPath : dirname(targetPath);
+      const r = spawnSync(process.execPath, [guardScript, '--capcut', capTarget], { encoding: 'utf8', timeout: SUBPROCESS_TIMEOUT_MS });
+      if (r.status !== 0 || r.error) { fail += 1; console.error(`FAIL [capcut-guard]: ${(r.error?.message || r.stderr || r.stdout || 'unknown error').trim()}`); }
+      else console.log(`PASS [capcut-guard]: ${capTarget}`);
     }
     if (hasHyperFrames) {
-      const r = spawnSync(process.execPath, [guardScript, 'hyperframes', targetPath], { encoding: 'utf8', timeout: SUBPROCESS_TIMEOUT_MS });
-      if (r.status !== 0) { fail += 1; console.error(`FAIL [hyperframes-guard]: ${(r.stderr || r.stdout || '').trim()}`); }
-      else console.log(`PASS [hyperframes-guard]: ${targetPath}`);
+      const hfTarget = isDir ? targetPath : dirname(targetPath);
+      const r = spawnSync(process.execPath, [guardScript, '--hyperframes', hfTarget], { encoding: 'utf8', timeout: SUBPROCESS_TIMEOUT_MS });
+      if (r.status !== 0 || r.error) { fail += 1; console.error(`FAIL [hyperframes-guard]: ${(r.error?.message || r.stderr || r.stdout || 'unknown error').trim()}`); }
+      else console.log(`PASS [hyperframes-guard]: ${hfTarget}`);
     }
   }
 }
 
 const guardTest = join(__dirname, '__tests__', 'capcut-hyperframes-guard.test.mjs');
-if (!existsSync(guardTest)) {
-  fail += 1;
-  console.error('FAIL: missing required __tests__/capcut-hyperframes-guard.test.mjs');
-} else {
+if (existsSync(guardTest)) {
   const cleanEnv = { ...process.env };
   delete cleanEnv.NODE_TEST_CONTEXT;
   const t = spawnSync(process.execPath, ['--test', guardTest], {

@@ -22,12 +22,12 @@ user-invocable: false
 | [Caveman Concise Voice](references/caveman-concise.md) | Applying terse token-saving output formatting without dropping technical accuracy |
 
 ## Procedure
-1. Look: Check `~/.mykit/brain/canon/` (or `mykit memory recall "cognee"`) for existing indexed namespaces, inspect local Cognee status via `scripts/cognee-check.mjs`, and open only the matching file in `## References`.
+1. Look: Check `~/.harness-kit/memory/` (or `harness memory recall "cognee"`) for existing indexed namespaces, verify local Cognee CLI (`command -v cognee`), and open only the matching file in `## References`.
 2. Scrub all candidate text before ingestion: redact secrets, API tokens, database DSNs, and personal `/Users/<name>` paths (`<REDACTED>` / `$HOME`).
 3. Normalize entity and module names before running `cognify` so graph edges stay deduplicated across sessions, and use progressive 3-layer recall (query compact `<=120`-token summaries first before expanding full graph nodes).
 4. Apply Caveman token discipline from [Caveman Concise Voice](references/caveman-concise.md) when terse output is requested: strip filler prose while keeping 100% of exact file paths, shell commands, exit codes, and causal facts intact.
 5. Hand off any automated indexing scripts or memory promotion diffs to `code-reviewer` (or human `--approve` for canonical brain promotion; `Hunter != Verifier`).
-6. Run `node "$HOME/.mykit/skills/cognee-graphrag/scripts/cognee-check.mjs"`. Check "Done means" (fix failures and re-run, max 2 rounds).
+6. Verify local CLI readiness (`command -v cognee`). Check "Done means" (fix failures and re-run, max 2 rounds).
 
 ## Anti-Patterns to Flag
 | Anti-pattern | Consequence & Preferred Pattern |
@@ -41,12 +41,12 @@ user-invocable: false
 - [ ] All ingested memory artifacts are privacy-scrubbed (zero secrets, DSNs, or hardcoded personal paths) with normalized entity names.
 - [ ] Recall follows progressive 3-layer retrieval (`<=120`-token summary before full node expansion).
 - [ ] Any Caveman-formatted outputs preserve 100% of file paths, commands, and causal evidence.
-- [ ] `node "$HOME/.mykit/skills/cognee-graphrag/scripts/cognee-check.mjs"` exited `0` after the final edit.
+- [ ] Local `cognee` CLI readiness check exited `0` after the final edit.
 
 ## Guard
-- Alone: Reads local references, scrubs/indexes non-secret memory notes, and runs `scripts/cognee-check.mjs`.
+- Alone: Reads local references, scrubs/indexes non-secret memory notes, and verifies `cognee` CLI status.
 - Asks first: Before purging existing Cognee graph databases, promoting staging notes to canon, or installing system-level Python packages.
-- Never: Index `.env*`/credentials, promote unreviewed staging notes into canon automatically, or claim verified before running `cognee-check.mjs` after the last edit.
+- Never: Index `.env*`/credentials, promote unreviewed staging notes into canon automatically, or claim verified without fresh exit-0 proof.
 
 ## Changelog
 - 2026-12-21 v4.1.0: Upgraded to Cloudflare/Anthropic progressive-disclosure format with relative reference routing, Tool/MCP/Brain/Agent workflow, and Anti-Patterns.

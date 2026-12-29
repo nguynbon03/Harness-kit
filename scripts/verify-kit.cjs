@@ -186,7 +186,7 @@ function verifyKit(rootDir = ROOT) {
   // Version alignment across package.json and plugin manifests
   try {
     const pkgVer = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8')).version;
-    for (const rel of ['.antigravity-plugin/plugin.json', '.claude-plugin/plugin.json']) {
+    for (const rel of ['plugin.json', '.antigravity-plugin/plugin.json', '.claude-plugin/plugin.json']) {
       const p = path.join(rootDir, rel);
       if (fs.existsSync(p)) {
         const ver = JSON.parse(fs.readFileSync(p, 'utf8')).version;
@@ -197,6 +197,69 @@ function verifyKit(rootDir = ROOT) {
     }
   } catch (e) {
     errors.push(`Manifest version check failed: ${e.message}`);
+  }
+
+  // Validate root hooks.json & mcp/mcp-profiles.json schemas structurally
+  const hooksJsonPath = path.join(rootDir, 'hooks.json');
+  if (fs.existsSync(hooksJsonPath)) {
+    try {
+      const hj = JSON.parse(fs.readFileSync(hooksJsonPath, 'utf8'));
+      const reqEvents = [
+        { event: 'SessionStart', grouped: false, mode: 'session-start' },
+        { event: 'PreToolUse', grouped: true, mode: 'pre-tool' },
+        { event: 'PostToolUse', grouped: true, mode: 'post-tool' },
+        { event: 'Stop', grouped: false, mode: 'stop' },
+      ];
+      const seenEvents = new Set();
+      for (const [hookName, spec] of Object.entries(hj || {})) {
+        if (!spec || typeof spec !== 'object' || spec.enabled === false) continue;
+        for (const req of reqEvents) {
+          const list = spec[req.event];
+          if (!Array.isArray(list) || list.length === 0) continue;
+          seenEvents.add(req.event);
+          if (req.grouped) {
+            for (const g of list) {
+              if (!g || typeof g.matcher !== 'string' || !g.matcher.trim()) {
+                errors.push(`hooks.json ${hookName}.${req.event} missing non-empty matcher`);
+              }
+            }
+          }
+          const handlers = req.grouped
+            ? list.flatMap((g) => (g && Array.isArray(g.hooks) ? g.hooks : []))
+            : list;
+          if (handlers.length === 0) errors.push(`hooks.json ${hookName}.${req.event} has no handlers`);
+          for (const h of handlers) {
+            if (!h || typeof h.command !== 'string' || !h.command.includes(`bridge.cjs" antigravity ${req.mode}`)) {
+              errors.push(`hooks.json ${hookName}.${req.event} must route via bridge.cjs antigravity ${req.mode}`);
+            }
+          }
+        }
+      }
+      for (const req of reqEvents) {
+        if (!seenEvents.has(req.event)) errors.push(`hooks.json missing required event ${req.event}`);
+      }
+    } catch (e) {
+      errors.push(`Invalid hooks.json: ${e.message}`);
+    }
+  }
+
+  const mcpProfilesPath = path.join(rootDir, 'mcp', 'mcp-profiles.json');
+  if (fs.existsSync(mcpProfilesPath)) {
+    try {
+      const mp = JSON.parse(fs.readFileSync(mcpProfilesPath, 'utf8'));
+      const validTransports = new Set(['mcp-stdio', 'mcp-http', 'cli']);
+      if (!mp || typeof mp.servers !== 'object') {
+        errors.push('mcp/mcp-profiles.json missing servers object');
+      } else {
+        for (const [name, def] of Object.entries(mp.servers)) {
+          if (!def || !validTransports.has(def.transport)) {
+            errors.push(`mcp/mcp-profiles.json "${name}" has invalid or missing transport "${def && def.transport}"`);
+          }
+        }
+      }
+    } catch (e) {
+      errors.push(`Invalid mcp/mcp-profiles.json: ${e.message}`);
+    }
   }
 
   return { ok: errors.length === 0, errors, skillCount, agentCount, layer1Chars };

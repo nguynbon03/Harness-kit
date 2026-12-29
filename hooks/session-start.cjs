@@ -6,6 +6,8 @@ const path = require('node:path');
 const os = require('node:os');
 const { getEnabledDomains } = require('../scripts/pack-manager.cjs');
 const { buildSessionMemoryDigest } = require('../scripts/memory-engine.cjs');
+const { getCoreMcpSpecs } = require('../scripts/mcp-sync.cjs');
+const { readStdinSync } = require('./lib/stdin.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -25,19 +27,34 @@ function detectPowerTools() {
 
 function loadBootstrapSkill() {
   try {
-    const p = path.join(ROOT, 'skills', 'core', 'using-harness', 'SKILL.md');
+    const skillDir = path.join(ROOT, 'skills', 'core', 'using-harness');
+    const p = path.join(skillDir, 'SKILL.md');
     if (fs.existsSync(p)) {
-      return fs.readFileSync(p, 'utf8').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, '').trim();
+      let body = fs.readFileSync(p, 'utf8').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, '').trim();
+      // Rewrite markdown links relative to skills/core/using-harness/ (e.g. references/NAME-MAP.md)
+      body = body.replace(/\]\((?!https?:|\/|#|file:)([^)\s]+)\)/g, (m, rel) => {
+        const abs = path.resolve(skillDir, rel);
+        return fs.existsSync(abs) ? `](${abs})` : m;
+      });
+      // Rewrite inline code paths relative to skillDir (references/...) or ROOT (workflows/..., skills/domains/...)
+      body = body.replace(/`(references\/[^`]+)`/g, (m, rel) => {
+        const abs = path.resolve(skillDir, rel);
+        return fs.existsSync(abs) ? `\`${abs}\`` : m;
+      });
+      body = body.replace(/`((?:workflows|skills)\/[^`]+)`/g, (m, rel) => {
+        const abs = path.resolve(ROOT, rel);
+        return fs.existsSync(abs) ? `\`${abs}\`` : m;
+      });
+      return body;
     }
   } catch {}
   return '';
 }
 
 function readPayloadCwd() {
-  if (process.stdin.isTTY) return process.cwd();
+  const { ok, raw } = readStdinSync();
+  if (!ok || !raw) return process.cwd();
   try {
-    const raw = fs.readFileSync(0, 'utf8').trim();
-    if (!raw) return process.cwd();
     const parsed = JSON.parse(raw);
     return (parsed && typeof parsed.cwd === 'string' && parsed.cwd) ? parsed.cwd : process.cwd();
   } catch {
@@ -45,9 +62,9 @@ function readPayloadCwd() {
   }
 }
 
-function loadAutoMemoryDigest(cwd) {
+function loadAutoMemoryDigest(cwd, maxChars) {
   try {
-    return buildSessionMemoryDigest(cwd);
+    return buildSessionMemoryDigest(cwd, maxChars ? { maxChars } : undefined);
   } catch {
     return '';
   }
@@ -66,20 +83,7 @@ function detectProjectAccelerators(cwd) {
   return hints;
 }
 
-function main() {
-  const cwd = readPayloadCwd();
-  const domains = getEnabledDomains();
-  const domainLabel = domains.length > 0 ? domains.map((d) => `/harness:${d}`).join(' ') : 'none';
-  const tools = detectPowerTools();
-  const toolsLabel = tools.length > 0 ? tools.join(', ') : 'none';
-  const bootstrap = loadBootstrapSkill();
-  const memoryDigest = loadAutoMemoryDigest(cwd);
-  const projHints = detectProjectAccelerators(cwd);
-  const mcpLine = `Auto-Active MCPs: graphify (AST code graph), serena (LSP symbols), context-mode (FTS5 compression), github, playwright.${projHints.length ? ' Detected in workspace: ' + projHints.join(' | ') + '.' : ' Use graphify/serena automatically on unfamiliar repos without waiting to be asked.'}`;
-
-  const header = `[HarnessKit v4.4] Auto-Pipeline, Autonomous Execution, Auto-Memory, Lesson-Everyday Vault & Core MCPs Active | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
-  const msg = [header, mcpLine, memoryDigest, bootstrap].filter(Boolean).join('\n\n');
-
+function emitOutput(msg) {
   const target = process.env.HARNESS_BRIDGE_TARGET || '';
   if (target === 'claude' || target === 'codex') {
     process.stdout.write(JSON.stringify({
@@ -89,9 +93,9 @@ function main() {
       },
     }) + '\n');
   } else if (target === 'antigravity' || (!target && !process.env.CLAUDE_PLUGIN_ROOT)) {
-    process.stdout.write(JSON.stringify({
-      injectSteps: [{ systemMessage: { systemMessage: msg } }],
-    }) + '\n');
+    process.stdout.write(JSON.stringify(
+      msg ? { injectSteps: [{ systemMessage: { systemMessage: msg } }] } : {}
+    ) + '\n');
   } else {
     process.stdout.write(JSON.stringify({
       hookSpecificOutput: {
@@ -102,9 +106,44 @@ function main() {
   }
 }
 
+function main() {
+  const cwd = readPayloadCwd();
+  const target = process.env.HARNESS_BRIDGE_TARGET || 'antigravity';
+  const domains = getEnabledDomains();
+  const domainLabel = domains.length > 0 ? domains.map((d) => `/harness:${d}`).join(' ') : 'none';
+  const tools = detectPowerTools();
+  const toolsLabel = tools.length > 0 ? tools.join(', ') : 'none';
+  const bootstrap = loadBootstrapSkill();
+  const projHints = detectProjectAccelerators(cwd);
+
+  const coreSpecs = getCoreMcpSpecs(target);
+  const mcpLabels = {
+    graphify: 'graphify (AST code graph)',
+    serena: 'serena (LSP symbols)',
+    'context-mode': 'context-mode (FTS5 compression)',
+  };
+  const activeCore = Object.keys(coreSpecs).map((k) => mcpLabels[k] || k);
+  const mcpSummary = activeCore.length > 0 ? activeCore.join(', ') : 'none detected locally';
+  const mcpLine = `Auto-Active MCPs: ${mcpSummary}.${projHints.length ? ' Detected in workspace: ' + projHints.join(' | ') + '.' : ' Use graphify/serena automatically on unfamiliar repos without waiting to be asked.'}`;
+
+  const header = `[HarnessKit v4.5] Auto-Pipeline, 5-Angle Consultant, Deep-Ref Fan-Out, Autonomous Execution, Auto-Memory, Lesson-Everyday Vault & Core MCPs Active | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
+  // Guarantee total SessionStart payload stays safely under Claude Code's 10,000-char context cap
+  const MAX_SESSION_START_CHARS = 9500;
+  const fixedChars = header.length + mcpLine.length + bootstrap.length + 6;
+  const digestBudget = Math.max(400, Math.min(3200, MAX_SESSION_START_CHARS - fixedChars));
+  let memoryDigest = loadAutoMemoryDigest(cwd, digestBudget);
+  const maxDigestChars = Math.max(200, MAX_SESSION_START_CHARS - fixedChars);
+  if (memoryDigest.length > maxDigestChars) {
+    memoryDigest = memoryDigest.slice(0, maxDigestChars - 18).trimEnd() + '\n...(truncated)';
+  }
+  const msg = [header, mcpLine, memoryDigest, bootstrap].filter(Boolean).join('\n\n');
+  emitOutput(msg);
+}
+
 try {
   main();
 } catch {
-  // SessionStart must never block startup
+  // SessionStart must never block startup and must still emit valid JSON for Antigravity
+  emitOutput('');
 }
 process.exit(0);

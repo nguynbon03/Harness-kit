@@ -1,28 +1,34 @@
 ---
 name: harness:absorb
-description: Use when the user shares a GitHub repo to learn or cherry-pick ("học repo này", "absorb") — enforces the Mandatory 7-Layer Full-Stack Absorption Law with exit-0 verification.
+description: Use when user shares a GitHub repo to learn or cherry-pick ("học repo này", "absorb") into harness kit — deduplicates against CHERRY_PICK_MATRIX, absorbs only new 7-layer capabilities.
 user-invocable: true
 argument-hint: "<github-url-1> [github-url-2 ...]"
 ---
 
-# `/harness:absorb` — Mandatory 7-Layer Full-Stack Repo Absorption Law
+# `/harness:absorb` — Incremental Deduplicating 7-Layer Repo Absorption Law
 
-Never do a shallow summary or copy a bare `SKILL.md` that cannot run. Every absorbed capability must bring its complete working dependency chain.
+Never do a shallow summary or duplicate what Harness Kit already owns. Deduplicate first, absorb ONLY genuinely new or net-delta capabilities with their complete runnable chain, and explicitly skip duplicates with rationale.
 
-## Mandatory 7-Layer Absorption Checklist
-Before declaring any repo absorbed, audit and extract every layer required for it to actually work:
+## Playbook Reference
+- **Deduplication & 3-Bucket Protocol**: [`references/incremental-dedup-protocol.md`](references/incremental-dedup-protocol.md)
+
+## Step 0 — Smart Deduplication Pre-Check (Zero-Bloat Law)
+1. Audit `docs/CHERRY_PICK_MATRIX.md`, `workflows/`, `skills/{core,domains}/`, `agents/`, and `mcp/mcp-profiles.json` BEFORE copying anything.
+2. Classify every candidate repo/artifact into **`NEW` (7-Layer Absorb)**, **`DELTA` (Surgical Merge)**, or **`DUPLICATE`/`STANDALONE` (Explicit Skip with Rationale)**.
+
+## Mandatory 7-Layer Absorption Checklist (For Every `NEW` / `DELTA` Gem)
 1. **Layer 1 — Prompts & Playbooks**: Verbatim `SKILL.md`, workflow commands, and core rules.
-2. **Layer 2 — References, Templates & Assets**: Every sibling `references/`, `templates/`, `assets/`, and runnable `examples/` referenced by the skill.
-3. **Layer 3 — Scripts & Executables**: Helper `scripts/` and `bin/` tools (`chmod +x`) required by the workflow.
-4. **Layer 4 — Lifecycle Hooks**: Any `hooks/` or `hooks.json` guardrails/triggers (adapted cleanly to Antigravity protojson, Claude Code, and Codex schemas).
-5. **Layer 5 — MCP & CLI Runtime**: Required MCP server config (`mcp.json`) or local CLI binaries (`command -v <bin>` verified or documented with install command).
-6. **Layer 6 — Agent Definitions**: Specialist roles (`agents/*.md`) synced across Antigravity, Claude Code (`.md`), and Codex (`.toml`).
-7. **Layer 7 — Discovery Wiring & `exit 0` Gate**: Link in parent `SKILL.md` + `skills/core/using-harness/SKILL.md` + `docs/CHERRY_PICK_MATRIX.md` (with clickable URL), strip non-operational junk (`CONTRIBUTING*`, `LICENSE*`, `CODE_OF_CONDUCT*`, `.github/`, `bench/`), and pass `npm test && node scripts/verify-refs.cjs && harness install && harness doctor`.
+2. **Layer 2 — References, Templates & Assets**: Every sibling `references/`, `templates/`, `assets/`, and runnable `examples/`.
+3. **Layer 3 — Scripts & Executables**: Helper `scripts/` and `bin/` tools (`chmod +x`) executed live to confirm `exit 0`.
+4. **Layer 4 — Lifecycle Hooks**: Any `hooks/` or `hooks.json` guardrails adapted cleanly to Antigravity, Claude Code, and Codex.
+5. **Layer 5 — MCP & CLI Runtime**: Required MCP server config (`scripts/mcp-sync.cjs`) or verified local CLI binaries.
+6. **Layer 6 — Agent Role Wiring**: Wire into the exact owning specialist `agents/<role>.md` + `deep-fanout-dispatch.md`.
+7. **Layer 7 — Discovery Wiring & `exit 0` Gate**: Link in parent `SKILL.md` + `using-harness` + `docs/CHERRY_PICK_MATRIX.md` (clickable URL), strip non-operational junk (`CONTRIBUTING*`, `LICENSE*`, `.github/`, `bench/`), and pass `npm test && node scripts/verify-refs.cjs && harness install && harness doctor`.
 
 ## Execution Procedure
-1. Shallow-clone (`git clone --depth 1`) into `/tmp/hk-absorb-<slug>` and inspect the full tree.
-2. For major/multi-repo harvests, dispatch parallel Orca Medium agents (`gemini-helium`, `gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon`, `claude-opus-5-5`) with explicit autonomous instructions (execute end-to-end, never pause asking for human "ok").
-3. Clean `/tmp/hk-absorb-*`, run the Layer-7 verification gate (`exit 0`), and commit + push to `origin main`.
+1. Shallow-clone (`git clone --depth 1`) into `/tmp/hk-absorb-<slug>` and inspect the full tree (including hidden `.omp/`, `.agents/`, `.claude/`).
+2. For multi-repo harvests, dispatch parallel autonomous scouts/specialists (execute end-to-end, never pause asking for human `"ok"`).
+3. Clean `/tmp/hk-absorb-*`, run Layer-7 `exit 0` gate, report the 3-bucket table, and commit + push to `origin main`.
 
 ## Done means
-- All 7 layers audited and wired, 0 junk files, 0 broken `SKILL.md` links, `npm test` + `harness doctor` exit `0`, and changes pushed to `origin main`.
+- Deduplication table reported, all `NEW`/`DELTA` gems wired across all 7 layers + owning agent, 0 junk files, 0 broken links across all repo `.md` files, `npm test` + `harness doctor` exit `0`, pushed to `origin main`.

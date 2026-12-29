@@ -2,12 +2,18 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { resolveStateDir } = require('./pack-manager.cjs');
+const { VERIFY_SEG_RE } = require('../hooks/lib/receipts.cjs');
 
-const MAX_DIGEST_CHARS = 2600;
+const MAX_DIGEST_CHARS = 3600;
 const LOCK_STALE_MS = 5000;
+const PENDING_FAILURE_TTL_MS = 7 * 24 * 3600 * 1000;
+const FAILURE_DNA_COOLDOWN_MS = 10 * 60 * 1000;
+const EMPTY_HANDOFF_TTL_MS = 24 * 3600 * 1000;
+const MAX_HANDOFF_FILES = 50;
 const SLEEP_BUF = new Int32Array(new SharedArrayBuffer(4));
 
 function sleepMs(ms) {
@@ -43,19 +49,19 @@ function withMemoryLock(memDir, fn) {
   ensureDir(memDir);
   const lockDir = path.join(memDir, '.memory.lock');
   const ownerFile = path.join(lockDir, 'owner.json');
+  const token = `${process.pid}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
   let acquired = false;
 
   for (let attempt = 0; attempt < 80; attempt++) {
     try {
       fs.mkdirSync(lockDir, { mode: 0o700 });
       try {
-        fs.writeFileSync(ownerFile, JSON.stringify({ pid: process.pid, ts: Date.now() }), { mode: 0o600 });
+        fs.writeFileSync(ownerFile, JSON.stringify({ pid: process.pid, ts: Date.now(), token }), { mode: 0o600 });
       } catch {}
       acquired = true;
       break;
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;
-      // Check stale lock (>5s old or dead owner PID)
       try {
         const st = fs.lstatSync(lockDir);
         let stale = Date.now() - st.mtimeMs > LOCK_STALE_MS;
@@ -81,15 +87,18 @@ function withMemoryLock(memDir, fn) {
   try {
     return fn();
   } finally {
-    try { fs.rmSync(lockDir, { recursive: true, force: true }); } catch {}
+    try {
+      const info = fs.existsSync(ownerFile) ? JSON.parse(fs.readFileSync(ownerFile, 'utf8')) : null;
+      if (info && info.token === token) {
+        fs.rmSync(lockDir, { recursive: true, force: true });
+      }
+    } catch {}
   }
 }
 
 function redactSecrets(input) {
   let s = String(input || '');
-  // PEM private key blocks
   s = s.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g, '[REDACTED_PEM]');
-  // Modern provider tokens & API keys (OpenAI sk-proj-, Anthropic sk-ant-, GitHub, GitLab, Slack, AWS, Google, JWT)
   s = s.replace(/\bsk-[a-zA-Z0-9_-]{20,}\b/g, '[REDACTED_KEY]');
   s = s.replace(/\bgh[pousr]_[a-zA-Z0-9]{20,}\b/g, '[REDACTED_TOKEN]');
   s = s.replace(/\bgithub_pat_[a-zA-Z0-9_]{20,}\b/g, '[REDACTED_TOKEN]');
@@ -98,11 +107,8 @@ function redactSecrets(input) {
   s = s.replace(/\bAKIA[0-9A-Z]{16}\b/g, '[REDACTED_AWS]');
   s = s.replace(/\bAIza[0-9A-Za-z_-]{35}\b/g, '[REDACTED_GOOGLE]');
   s = s.replace(/\beyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\b/g, '[REDACTED_JWT]');
-  // URL embedded credentials (postgres://user:pass@host, https://user:pass@host)
   s = s.replace(/(:\/\/[^/\s:@]+:)[^/\s@]+(@)/g, '$1[REDACTED]$2');
-  // Bearer / Authorization tokens
   s = s.replace(/(\bBearer\s+)[a-zA-Z0-9._~+/=-]{8,}/gi, '$1[REDACTED]');
-  // Inline env/flag secrets: KEY=..., --token=..., DATABASE_URL=...
   s = s.replace(
     /(\b[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASS|AUTH|DATABASE_URL|DSN)\s*=\s*)(?:"[^"]*"|'[^']*'|\S+)/gi,
     '$1[REDACTED]'
@@ -111,12 +117,22 @@ function redactSecrets(input) {
   return s;
 }
 
+function truncateClean(input, maxLen = 200) {
+  const s = String(input || '').trim();
+  if (s.length <= maxLen) return s;
+  if (maxLen <= 1) return s.slice(0, maxLen);
+  const slice = s.slice(0, maxLen - 1);
+  const lastSpace = slice.lastIndexOf(' ');
+  const cut = lastSpace >= Math.floor((maxLen - 1) * 0.6) ? slice.slice(0, lastSpace) : slice;
+  return cut.replace(/[,;:\-–—(\[]+$/, '').trimEnd() + '…';
+}
+
 function sanitizeAndRedact(input, maxLen = 500) {
   const cleaned = redactSecrets(input)
     .replace(/[\r\n\t\x00-\x1F\x7F]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  return cleaned.length > maxLen ? cleaned.slice(0, maxLen) : cleaned;
+  return truncateClean(cleaned, maxLen);
 }
 
 function sanitizeScope(raw, fallback = 'global') {
@@ -131,6 +147,25 @@ function sanitizeScope(raw, fallback = 'global') {
 function resolveMemoryDir(opts = {}) {
   if (opts.memoryDir) return opts.memoryDir;
   return path.join(resolveStateDir(opts), 'memory');
+}
+
+function isEphemeralCwd(cwd = process.cwd()) {
+  try {
+    const norm = path.resolve(cwd).replace(/\\/g, '/');
+    const tmpNorm = os.tmpdir().replace(/\\/g, '/').replace(/\/+$/, '');
+    return (
+      /\/\.gemini\/antigravity\/brain\/[^/]+\/scratch(?:\/|$)/.test(norm) ||
+      /\/orca\/chat-scratch\/[^/]+(?:\/|$)/.test(norm) ||
+      norm === tmpNorm ||
+      norm.startsWith(tmpNorm + '/') ||
+      norm === '/tmp' ||
+      norm.startsWith('/tmp/') ||
+      norm === '/private/tmp' ||
+      norm.startsWith('/private/tmp/')
+    );
+  } catch {
+    return false;
+  }
 }
 
 function deriveProjectScope(cwd = process.cwd()) {
@@ -179,6 +214,31 @@ function writeJsonlAtomic(filePath, rows) {
 
 function normalizeKey(str) {
   return String(str || '').toLowerCase().replace(/[^a-z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+/gi, ' ').trim();
+}
+
+function normalizeVerificationCommand(cmd) {
+  const redactedFull = redactSecrets(cmd)
+    .replace(/[\r\n\t\x00-\x1F\x7F]+/g, '\n')
+    .trim();
+  if (!redactedFull) return '';
+  const segs = redactedFull.split(/\s*(?:&&|;|\n)\s*/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  let target = segs[segs.length - 1] || '';
+  for (let i = segs.length - 1; i >= 0; i--) {
+    if (VERIFY_SEG_RE.test(segs[i])) {
+      target = segs[i];
+      break;
+    }
+  }
+  let s = sanitizeAndRedact(target, 240);
+  // Strip leading inline env assignments (e.g. NODE_ENV=test, OPENAI_API_KEY=[REDACTED])
+  s = s.replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S+)\s+)+/, '');
+  // Strip leading rtk wrapper
+  s = s.replace(/^rtk\s+/i, '');
+  // Strip trailing shell redirections (2>&1, >/dev/null, etc.)
+  while (/\s+(?:\d*>&\d+|\d*>>?\s*\S+)\s*$/.test(s)) {
+    s = s.replace(/\s+(?:\d*>&\d+|\d*>>?\s*\S+)\s*$/, '');
+  }
+  return s.replace(/\s+/g, ' ').trim();
 }
 
 function renderMemoryMarkdown(memDir, lessons, experiences) {
@@ -242,6 +302,22 @@ const DEFAULT_SEED_LESSONS = [
     confidence: 4,
     source: 'harness-kit:continuous-learning',
   },
+  {
+    scope: 'global',
+    trigger: 'designing a product idea or multi-domain feature',
+    rule: 'Analyze all 5 angles (UX, Business, Ops, Tech/4-Flow, Security), benchmark 3-5 live category sites with URLs, fan out read-only scouts over nested references/scripts/vault into Case Briefs, and dispatch role-matched specialists who execute bundled scripts',
+    consequence: 'Catches missing real-world features for less experienced users and prevents monolithic context from skimming 200+ references or skipping verifier gates',
+    confidence: 5,
+    source: 'harness-kit:v4.5',
+  },
+  {
+    scope: 'global',
+    trigger: 'receiving new GitHub repos for /harness:absorb',
+    rule: 'Deduplicate against docs/CHERRY_PICK_MATRIX.md and existing skills first; absorb ONLY net-new or delta capabilities across all 7 layers, wire to domain + specialist agent, and explicitly skip duplicates with rationale',
+    consequence: 'Keeps Harness Kit sharp and bloat-free while never missing unique operational gems',
+    confidence: 5,
+    source: 'harness-kit:v4.5',
+  },
 ];
 
 function seedIfMissingUnlocked(memDir) {
@@ -285,7 +361,8 @@ function recordLesson({ trigger, rule, consequence = '', scope = 'global', confi
     const normTrig = normalizeKey(cleanTrigger);
     const normRule = normalizeKey(cleanRule);
     const cleanScope = sanitizeScope(scope, 'global');
-    const clampedConf = Math.max(1, Math.min(5, Number(confidence) || 3));
+    const numericConf = Number(confidence);
+    const clampedConf = Math.max(1, Math.min(5, Number.isFinite(numericConf) ? numericConf : 3));
     const cleanCons = sanitizeAndRedact(consequence, 240);
     const cleanSource = sanitizeAndRedact(source || 'session', 160);
 
@@ -322,15 +399,16 @@ function recordLesson({ trigger, rule, consequence = '', scope = 'global', confi
   });
 }
 
-function recordExperienceUnlocked(memDir, { title, detail, kind = 'decision', scope = 'global', source = 'session' }) {
+function recordExperienceUnlocked(memDir, { title, detail, kind = 'decision', scope = 'global', source = 'session', nowMs }) {
   const cleanTitle = sanitizeAndRedact(title, 180);
   const cleanDetail = sanitizeAndRedact(detail, 500);
   if (!cleanTitle || !cleanDetail) throw new Error('recordExperience requires title and detail');
   const expPath = path.join(memDir, 'experiences.jsonl');
   const rows = readJsonl(expPath);
+  const tsIso = Number.isFinite(nowMs) ? new Date(nowMs).toISOString() : new Date().toISOString();
   const entry = {
     id: `E-${crypto.randomBytes(4).toString('hex')}`,
-    ts: new Date().toISOString(),
+    ts: tsIso,
     scope: sanitizeScope(scope, 'global'),
     kind: sanitizeScope(kind, 'decision'),
     title: cleanTitle,
@@ -349,28 +427,49 @@ function recordExperience(payload, opts = {}) {
   return withMemoryLock(memDir, () => recordExperienceUnlocked(memDir, payload));
 }
 
-function recordCommandOutcome({ cwd = process.cwd(), command, exitCode }, opts = {}) {
+function recordCommandOutcome({ cwd = process.cwd(), command, exitCode, errorHint = '' }, opts = {}) {
   if (!command || typeof exitCode !== 'number') return null;
   const memDir = resolveMemoryDir(opts);
-  const safeCmd = sanitizeAndRedact(command, 200);
-  if (!safeCmd) return null;
+  const normCmd = normalizeVerificationCommand(command);
+  if (!normCmd) return null;
+
+  const nowMs = typeof opts.now === 'number' ? opts.now : Date.now();
+  const ttlMs = typeof opts.pendingTtlMs === 'number' ? opts.pendingTtlMs : PENDING_FAILURE_TTL_MS;
+  const cooldownMs = typeof opts.cooldownMs === 'number' ? opts.cooldownMs : FAILURE_DNA_COOLDOWN_MS;
+  const cleanHint = sanitizeAndRedact(errorHint, 180);
 
   return withMemoryLock(memDir, () => {
     const pendingPath = path.join(memDir, 'pending-failures.json');
     let pending = Object.create(null);
+    let pruned = false;
     try {
       if (fs.existsSync(pendingPath)) {
         const parsed = JSON.parse(fs.readFileSync(pendingPath, 'utf8'));
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          Object.assign(pending, parsed);
+          for (const [k, v] of Object.entries(parsed)) {
+            const tsMs = Date.parse(v && v.ts ? v.ts : '');
+            if (Number.isFinite(tsMs) && nowMs - tsMs > ttlMs) {
+              pruned = true;
+              continue;
+            }
+            pending[k] = v;
+          }
         }
       }
     } catch {}
 
     const scope = deriveProjectScope(cwd);
-    const cmdKey = `${scope}::${safeCmd.slice(0, 120)}`;
+    const cmdKey = `${scope}::${normCmd.slice(0, 120)}`;
     if (exitCode !== 0) {
-      pending[cmdKey] = { ts: new Date().toISOString(), cwd: path.resolve(cwd), command: safeCmd, exitCode };
+      // Refresh LRU insertion order by deleting before re-assigning
+      delete pending[cmdKey];
+      pending[cmdKey] = {
+        ts: new Date(nowMs).toISOString(),
+        cwd: path.resolve(cwd),
+        command: normCmd,
+        exitCode,
+        errorHint: cleanHint,
+      };
       const keys = Object.keys(pending).slice(-40);
       const trimmed = Object.create(null);
       for (const k of keys) trimmed[k] = pending[k];
@@ -382,14 +481,45 @@ function recordCommandOutcome({ cwd = process.cwd(), command, exitCode }, opts =
       const prev = pending[cmdKey];
       delete pending[cmdKey];
       writeFileAtomic(pendingPath, JSON.stringify(pending, null, 2) + '\n', 0o600);
+
+      const title = `Resolved failing verification: ${prev.command.slice(0, 80)}`;
+      const hintPart = prev.errorHint ? ` Error: ${prev.errorHint}.` : '';
+      const detail = `Previously exited ${prev.exitCode} at ${prev.ts}.${hintPart} Now verified exit 0.`;
+
+      // Cooldown dedup: update recent identical failure-dna row in place during TDD red-green loops
+      const expPath = path.join(memDir, 'experiences.jsonl');
+      const rows = readJsonl(expPath);
+      const cleanScope = sanitizeScope(scope, 'global');
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const row = rows[i];
+        if (row.kind !== 'failure-dna' || row.scope !== cleanScope || row.title !== sanitizeAndRedact(title, 180)) {
+          continue;
+        }
+        const rowTs = Date.parse(row.ts || '');
+        if (Number.isFinite(rowTs) && nowMs - rowTs <= cooldownMs) {
+          row.ts = new Date(nowMs).toISOString();
+          row.resolutions = (Number(row.resolutions) || 1) + 1;
+          row.detail = sanitizeAndRedact(`${detail} (${row.resolutions}x in window)`, 500);
+          writeJsonlAtomic(expPath, rows);
+          renderMemoryMarkdown(memDir, readJsonl(path.join(memDir, 'lessons.jsonl')), rows);
+          return { recorded: 'failure-dna', deduped: true, entry: row };
+        }
+        break;
+      }
+
       const exp = recordExperienceUnlocked(memDir, {
         scope,
         kind: 'failure-dna',
-        title: `Resolved failing verification: ${prev.command.slice(0, 80)}`,
-        detail: `Previously exited ${prev.exitCode} at ${prev.ts}, now verified exit 0.`,
+        title,
+        detail,
         source: 'post-tool-hook',
+        nowMs,
       });
       return { recorded: 'failure-dna', entry: exp };
+    }
+
+    if (pruned) {
+      writeFileAtomic(pendingPath, JSON.stringify(pending, null, 2) + '\n', 0o600);
     }
     return null;
   });
@@ -413,12 +543,44 @@ function readGitQuickInfo(cwd) {
   return info;
 }
 
+function pruneHandoffsUnlocked(handoffsDir, opts = {}) {
+  if (!fs.existsSync(handoffsDir)) return;
+  const nowMs = typeof opts.now === 'number' ? opts.now : Date.now();
+  const emptyTtlMs = typeof opts.emptyTtlMs === 'number' ? opts.emptyTtlMs : EMPTY_HANDOFF_TTL_MS;
+  const maxFiles = typeof opts.maxFiles === 'number' ? opts.maxFiles : MAX_HANDOFF_FILES;
+  const retained = [];
+
+  for (const name of fs.readdirSync(handoffsDir)) {
+    if (!name.endsWith('.json')) continue;
+    const full = path.join(handoffsDir, name);
+    try {
+      const parsed = JSON.parse(fs.readFileSync(full, 'utf8'));
+      const isEmpty = !parsed || (!parsed.branch && !parsed.summary && !parsed.nextSteps);
+      const isScratch = name.startsWith('scratch-') || (parsed && parsed.cwd && isEphemeralCwd(parsed.cwd));
+      const updatedMs = Date.parse(parsed && parsed.updatedAt ? parsed.updatedAt : '') || fs.statSync(full).mtimeMs;
+      if (isEmpty && (isScratch || nowMs - updatedMs > emptyTtlMs)) {
+        fs.unlinkSync(full);
+        continue;
+      }
+      retained.push({ full, updatedMs });
+    } catch {
+      try { fs.unlinkSync(full); } catch {}
+    }
+  }
+
+  if (retained.length > maxFiles) {
+    retained.sort((a, b) => b.updatedMs - a.updatedMs);
+    for (const stale of retained.slice(maxFiles)) {
+      try { fs.unlinkSync(stale.full); } catch {}
+    }
+  }
+}
+
 function saveHandoff({ cwd = process.cwd(), summary = '', nextSteps = '', event = 'Stop' } = {}, opts = {}) {
   const memDir = resolveMemoryDir(opts);
   const resolvedCwd = path.resolve(cwd);
   return withMemoryLock(memDir, () => {
     const handoffsDir = path.join(memDir, 'handoffs');
-    ensureDir(handoffsDir);
     const scope = deriveProjectScope(resolvedCwd);
     const filePath = path.join(handoffsDir, `${scope}.json`);
 
@@ -426,14 +588,28 @@ function saveHandoff({ cwd = process.cwd(), summary = '', nextSteps = '', event 
     try {
       if (fs.existsSync(filePath)) {
         const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-        // Never inherit handoff state from a different directory path
         if (parsed && parsed.cwd === resolvedCwd) existing = parsed;
       }
     } catch {}
 
-    const git = readGitQuickInfo(resolvedCwd);
     const cleanSummary = sanitizeAndRedact(summary, 300);
     const cleanNext = sanitizeAndRedact(nextSteps, 300);
+    const ephemeral = isEphemeralCwd(resolvedCwd);
+
+    // Skip ephemeral scratch dirs unless explicit summary/nextSteps or allowEphemeral is provided
+    if (ephemeral && !cleanSummary && !cleanNext && !opts.allowEphemeral) {
+      pruneHandoffsUnlocked(handoffsDir, opts);
+      return { skipped: true, reason: 'ephemeral-empty', scope, cwd: resolvedCwd };
+    }
+
+    const git = readGitQuickInfo(resolvedCwd);
+    const hasContent = Boolean(git.branch || cleanSummary || cleanNext || existing.summary || existing.nextSteps);
+    if (event !== 'manual' && !hasContent) {
+      pruneHandoffsUnlocked(handoffsDir, opts);
+      return { skipped: true, reason: 'non-git-empty', scope, cwd: resolvedCwd };
+    }
+
+    ensureDir(handoffsDir);
     const payload = {
       scope,
       cwd: resolvedCwd,
@@ -446,6 +622,7 @@ function saveHandoff({ cwd = process.cwd(), summary = '', nextSteps = '', event 
       updatedAt: new Date().toISOString(),
     };
     writeFileAtomic(filePath, JSON.stringify(payload, null, 2) + '\n', 0o600);
+    pruneHandoffsUnlocked(handoffsDir, opts);
     return payload;
   });
 }
@@ -454,15 +631,28 @@ function loadHandoff(cwd = process.cwd(), opts = {}) {
   const memDir = resolveMemoryDir(opts);
   const resolvedCwd = path.resolve(cwd);
   const scope = deriveProjectScope(resolvedCwd);
-  const filePath = path.join(memDir, 'handoffs', `${scope}.json`);
-  if (!fs.existsSync(filePath)) return null;
-  try {
-    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    if (parsed && parsed.cwd && parsed.cwd !== resolvedCwd) return null;
-    return parsed;
-  } catch {
-    return null;
+  const handoffsDir = path.join(memDir, 'handoffs');
+
+  const tryRead = (filePath) => {
+    if (!fs.existsSync(filePath)) return null;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      if (parsed && parsed.cwd && parsed.cwd !== resolvedCwd) return null;
+      return parsed;
+    } catch {
+      return null;
+    }
+  };
+
+  const primary = tryRead(path.join(handoffsDir, `${scope}.json`));
+  if (primary) return primary;
+
+  // Legacy pre-hash fallback (only when stored cwd matches exact resolvedCwd)
+  const legacyBase = sanitizeScope(path.basename(resolvedCwd), '');
+  if (legacyBase && legacyBase !== scope) {
+    return tryRead(path.join(handoffsDir, `${legacyBase}.json`));
   }
+  return null;
 }
 
 function loadVaultBridge() {
@@ -486,6 +676,8 @@ function recallMemory(query = '', opts = {}) {
 
   if (!query || !query.trim()) {
     return {
+      totalLessons: lessons.length,
+      totalExperiences: experiences.length,
       lessons: [...lessons].sort((a, b) => (b.confidence - a.confidence) || (b.hits - a.hits)),
       experiences: experiences.slice(-20).reverse(),
       handoff,
@@ -513,6 +705,8 @@ function recallMemory(query = '', opts = {}) {
     .map((x) => x.item);
 
   return {
+    totalLessons: lessons.length,
+    totalExperiences: experiences.length,
     lessons: matchedLessons,
     experiences: matchedExp,
     handoff,
@@ -524,6 +718,23 @@ function recallMemory(query = '', opts = {}) {
   };
 }
 
+function selectRelevantExperiences(experiences, scope, limit = 3) {
+  const kindBoost = (kind) => {
+    if (kind === 'failure-dna' || kind === 'retro') return 2;
+    if (kind === 'decision') return 1;
+    return 0;
+  };
+  return experiences
+    .filter((e) => e && (e.scope === scope || e.scope === 'global'))
+    .map((e) => ({
+      item: e,
+      score: (e.scope === scope ? 3 : 0) + kindBoost(e.kind),
+    }))
+    .sort((a, b) => (b.score - a.score) || String(b.item.ts || '').localeCompare(String(a.item.ts || '')))
+    .slice(0, limit)
+    .map((x) => x.item);
+}
+
 function buildSessionMemoryDigest(cwd = process.cwd(), opts = {}) {
   ensureSeeded(opts);
   const memDir = resolveMemoryDir(opts);
@@ -531,7 +742,57 @@ function buildSessionMemoryDigest(cwd = process.cwd(), opts = {}) {
   const lessons = readJsonl(path.join(memDir, 'lessons.jsonl'));
   const experiences = readJsonl(path.join(memDir, 'experiences.jsonl'));
   const handoff = loadHandoff(cwd, opts);
+  const maxChars = Math.max(200, Number(opts.maxChars) || MAX_DIGEST_CHARS);
 
+  const header = `## Auto-Memory & Daily Learning (${lessons.length} lessons · ${experiences.length} experiences · scope: ${scope})`;
+  const footer = 'Continuous learning: after solving a bug or learning from a video/repo, persist via `harness memory learn "<trigger>" "<rule>"` (or `harness memory recall "<query>"`).';
+
+  let used = header.length + footer.length + 2; // 2 newlines separating header/body/footer
+  const bodySections = [];
+
+  const tryAddLine = (targetArr, line) => {
+    const cost = line.length + 1;
+    if (used + cost > maxChars) return false;
+    targetArr.push(line);
+    used += cost;
+    return true;
+  };
+
+  // Priority 1: Active cross-harness handoff (highest continuity value — never tail-chopped)
+  if (handoff && (handoff.summary || handoff.nextSteps || handoff.branch)) {
+    const parts = [];
+    if (handoff.branch) parts.push(`branch=${sanitizeAndRedact(handoff.branch, 60)}`);
+    if (typeof handoff.dirtyCount === 'number') parts.push(`dirty=${handoff.dirtyCount}`);
+    if (handoff.summary) parts.push(`summary="${sanitizeAndRedact(handoff.summary, 160)}"`);
+    if (handoff.nextSteps) parts.push(`next="${sanitizeAndRedact(handoff.nextSteps, 160)}"`);
+    const handoffLine = `Last cross-harness handoff (${String(handoff.updatedAt || '').slice(0, 16)}): ${parts.join(' | ')}`;
+    tryAddLine(bodySections, handoffLine);
+  }
+
+  // Priority 2: Recent relevant experiences & Failure DNA (up to 3)
+  const recentExp = selectRelevantExperiences(experiences, scope, 3);
+  if (recentExp.length > 0) {
+    const expLines = [];
+    const expHeader = 'Recent experiences & Failure DNA:';
+    const firstExp = recentExp[0];
+    const fmtExp = (e) => {
+      const date = String(e.ts || '').slice(0, 10);
+      const t = truncateClean(sanitizeAndRedact(e.title, 90), 90);
+      const d = truncateClean(sanitizeAndRedact(e.detail, 130), 130);
+      return `- [${date}|${sanitizeScope(e.kind, 'decision')}|${sanitizeScope(e.scope)}] ${t}: ${d}`;
+    };
+    const firstLine = fmtExp(firstExp);
+    if (used + expHeader.length + firstLine.length + 2 <= maxChars) {
+      expLines.push(expHeader, firstLine);
+      used += expHeader.length + firstLine.length + 2;
+      for (const e of recentExp.slice(1)) {
+        tryAddLine(expLines, fmtExp(e));
+      }
+      bodySections.push(expLines.join('\n'));
+    }
+  }
+
+  // Priority 3: Active high-confidence lessons (up to 5)
   const relevantLessons = lessons
     .filter((l) => l.scope === 'global' || l.scope === scope)
     .sort((a, b) => {
@@ -541,50 +802,54 @@ function buildSessionMemoryDigest(cwd = process.cwd(), opts = {}) {
     })
     .slice(0, 5);
 
-  const lines = [
-    `## Auto-Memory & Daily Learning (${lessons.length} lessons · ${experiences.length} experiences · scope: ${scope})`,
-  ];
-
   if (relevantLessons.length > 0) {
-    lines.push('Active high-confidence lessons (apply automatically):');
-    for (const l of relevantLessons) {
-      lines.push(`- [c=${l.confidence}|${sanitizeScope(l.scope)}] ${sanitizeAndRedact(l.trigger, 140)} -> ${sanitizeAndRedact(l.rule, 220)}`);
+    const lessonLines = [];
+    const lessonHeader = 'Active high-confidence lessons (apply automatically):';
+    const fmtLesson = (l) =>
+      `- [c=${l.confidence}|${sanitizeScope(l.scope)}] ${truncateClean(sanitizeAndRedact(l.trigger, 120), 120)} -> ${truncateClean(sanitizeAndRedact(l.rule, 190), 190)}`;
+    const firstLessonLine = fmtLesson(relevantLessons[0]);
+    if (used + lessonHeader.length + firstLessonLine.length + 2 <= maxChars) {
+      lessonLines.push(lessonHeader, firstLessonLine);
+      used += lessonHeader.length + firstLessonLine.length + 2;
+      for (const l of relevantLessons.slice(1)) {
+        tryAddLine(lessonLines, fmtLesson(l));
+      }
+      bodySections.push(lessonLines.join('\n'));
     }
   }
 
+  // Priority 4: Lesson-Everyday Vault snippet (sized dynamically to remaining budget)
   const vaultBridge = loadVaultBridge();
   if (vaultBridge && !opts.skipVault) {
     try {
-      const vaultSnippet = vaultBridge.buildVaultDigestSnippet(opts);
-      if (vaultSnippet) lines.push(vaultSnippet);
+      const remainingBudget = maxChars - used - 1;
+      if (remainingBudget >= 140) {
+        const vaultSnippet = vaultBridge.buildVaultDigestSnippet({ ...opts, maxChars: remainingBudget });
+        if (vaultSnippet && vaultSnippet.length <= remainingBudget) {
+          bodySections.push(vaultSnippet);
+          used += vaultSnippet.length + 1;
+        }
+      }
     } catch {}
   }
 
-  if (handoff && (handoff.summary || handoff.nextSteps || handoff.branch)) {
-    const parts = [];
-    if (handoff.branch) parts.push(`branch=${sanitizeAndRedact(handoff.branch, 60)}`);
-    if (typeof handoff.dirtyCount === 'number') parts.push(`dirty=${handoff.dirtyCount}`);
-    if (handoff.summary) parts.push(`summary="${sanitizeAndRedact(handoff.summary, 160)}"`);
-    if (handoff.nextSteps) parts.push(`next="${sanitizeAndRedact(handoff.nextSteps, 160)}"`);
-    lines.push(`Last cross-harness handoff (${String(handoff.updatedAt || '').slice(0, 16)}): ${parts.join(' | ')}`);
+  const assembled = [header, ...bodySections, footer].filter(Boolean).join('\n');
+  if (assembled.length > maxChars) {
+    return truncateClean(assembled, maxChars);
   }
-
-  lines.push('Continuous learning: after solving a bug or learning from a video/repo, persist via `harness memory learn "<trigger>" "<rule>"` (or `harness memory recall "<query>"`).');
-
-  const maxChars = opts.maxChars || MAX_DIGEST_CHARS;
-  let text = lines.join('\n');
-  if (text.length > maxChars) {
-    text = text.slice(0, maxChars - 3).trimEnd() + '...';
-  }
-  return text;
+  return assembled;
 }
 
 module.exports = {
+  MAX_DIGEST_CHARS,
   resolveMemoryDir,
   deriveProjectScope,
+  isEphemeralCwd,
   sanitizeScope,
   redactSecrets,
+  truncateClean,
   sanitizeAndRedact,
+  normalizeVerificationCommand,
   assertNotSymlink,
   writeFileAtomic,
   withMemoryLock,

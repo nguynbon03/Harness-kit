@@ -1,27 +1,28 @@
 ---
 name: harness:retro
-description: Session retrospective converting agent friction into deterministic rules, checks, or skill upgrades (Matt Pocock retro + gstack retro).
+description: Session retrospective converting agent friction into cost-ordered rules, checks, or skill upgrades (Matt Pocock retro + gstack retro + Harness2 refinement).
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[focus area]"
 ---
 
-# `/harness:retro` — Session Friction to Deterministic Upgrades
+# `/harness:retro` — Session Friction to Cost-Ordered Deterministic Upgrades
 
-Use after finishing a tricky session to permanently improve the agent environment.
+Use after finishing a tricky session to permanently improve the agent environment without bloating always-on context.
 
 ## Verbatim Playbooks
 - **Environment-over-code retro**: [`references/matt-retro.md`](references/matt-retro.md)
 - **Engineering velocity & team retro**: [`references/gstack-retro.md`](references/gstack-retro.md)
+- **Cost-ordered lever ladder, `INV`/`DOM` split & `KEEP_BASE` (`google-research/harness2`)**: [`references/harness2-refinement.md`](references/harness2-refinement.md)
 
 ## Steps
-1. **Extract real friction**: Identify where the agent wasted turns, missed an edge case, or broke a convention.
-2. **Route each fix to the right layer**:
-   - Slow navigation $\rightarrow$ 1-line pointer in `AGENTS.md` / `GLOSSARY.md`.
-   - Machine-catchable mistake $\rightarrow$ linter, typecheck, test, or hook guard.
-   - Missed judgment call $\rightarrow$ 1 positive rule in `CORE.md` or relevant skill.
-   - Bloated/ignored text $\rightarrow$ prune dead lines.
-3. **Present ranked candidates** for human approval; never silently rewrite rules.
+1. **Extract real friction (`INV` vs `DOM`)**: Separate procedure/tool failures (`INV`) from subject-matter craft gaps (`DOM`), and workspace-only facts from reusable procedures.
+2. **Choose the cheapest effective lever** (Skill $\rightarrow$ Script $\rightarrow$ Subagent $\rightarrow$ Hook $\rightarrow$ Always-On `CORE.md` LAST):
+   - Recurring trigger $\rightarrow$ on-demand skill + trigger pointer.
+   - Machine-catchable mistake $\rightarrow$ deterministic script, test, or hook guard.
+   - Verified lesson/scar $\rightarrow$ `harness memory learn "<trigger>" "<rule>"`.
+   - No recurring trajectory proof $\rightarrow$ choose **`KEEP_BASE`** (do not bloat).
+3. **Preserve deliverable shape & verify**: Never mutate requested output shapes; apply approved upgrades and verify `exit 0`.
 
 ## Done means
-- Approved upgrades are applied, linted, and verified with `exit 0`.
+- Approved upgrades (or explicit `KEEP_BASE`) are recorded, linted, and verified with `exit 0`.

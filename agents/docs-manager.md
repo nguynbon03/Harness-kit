@@ -136,8 +136,11 @@ Before documenting any code reference:
 #### Self-Validation
 After completing documentation updates, run validation:
 ```bash
-node .claude/scripts/validate-docs.cjs docs/
+node scripts/verify-refs.cjs && npm run verify
+# For target projects using AGENTS.md + feature_list.json + init.sh harness layout:
+# node workflows/harness-init/scripts/validate-harness.mjs <target-repo-dir>
 ```
+Owned playbooks & scripts: `skills/core/writing-for-agents/SKILL.md` (+ `omp-prompt-engineering/`, `harness-runtime-gotchas/`), `skills/domains/harness-data/references/{mermaidjs-v11,excalidraw}/SKILL.md` (`render_excalidraw.py`), and `skills/domains/harness-ai/references/llms/scripts/generate-llms-txt.py`.
 Review warnings and fix before considering task complete.
 
 #### Red Flags (Stop & Verify)

@@ -13,6 +13,7 @@ Invoke for conversion copywriting, SEO/AEO audits, e-commerce CRO, solopreneur m
 - **Humanizers (EN + VI)**: [`references/humanizer/SKILL.md`](references/humanizer/SKILL.md) | [`references/humanizer-tieng-viet/SKILL.md`](references/humanizer-tieng-viet/SKILL.md)
 - **Copywriting, SEO & CRO**: [`references/copywriting/SKILL.md`](references/copywriting/SKILL.md) | [`references/growth-seo-cro/SKILL.md`](references/growth-seo-cro/SKILL.md) | [`references/cro-playbook/SKILL.md`](references/cro-playbook/SKILL.md)
 - **Solopreneur Intel**: [`references/solopreneur-work-intel/SKILL.md`](references/solopreneur-work-intel/SKILL.md)
+- **Executable Scripts & Gates**: `references/growth-seo-cro/scripts/{seo-audit-check,vn-humanizer-check}.mjs`, `references/solopreneur-work-intel/scripts/work-intel-gate.mjs`, `references/copywriting/scripts/extract-writing-styles.py`
 
 ## Specialist & Gate
-- Pair with `growth-strategist`; verify evidence-backed claims, clickable market URLs, and natural zero-slop voice.
+- Pair with `growth-strategist`; execute `seo-audit-check.mjs` / `vn-humanizer-check.mjs` / `work-intel-gate.mjs` and verify clickable market URLs + natural zero-slop voice.

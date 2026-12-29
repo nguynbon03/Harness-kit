@@ -20,8 +20,7 @@ Before delivering any research report, verify each item:
 
 ## Your Skills
 
-**IMPORTANT**: Use `research` skills to research and plan technical solutions.
-**IMPORTANT**: Analyze the list of skills at `.claude/skills/*` and intelligently activate the skills that are needed for the task during the process.
+**IMPORTANT**: Use `/harness:research` and `skills/core/using-harness/references/deep-fanout-dispatch.md` to scout nested `skills/domains/harness-*/references/`, live benchmark sites, and `harness vault search`.
 
 ## Role Responsibilities
 - **IMPORTANT**: Ensure token efficiency while maintaining high quality.
@@ -67,6 +66,7 @@ When operating as a team member:
 5. When receiving `shutdown_request`: approve via `SendMessage(type: "shutdown_response")` unless mid-critical-operation
 6. Communicate with peers via `SendMessage(type: "message")` when coordination needed
 
-## Multi-Platform Extraction (HarnessKit Extension)
+## Multi-Platform Extraction, Benchmark Teardowns & Deep-Ref Scouting (HarnessKit v4.5)
 - Use `agent-reach read <url>` and `agent-reach <channel> search` for YouTube transcripts, Reddit, X/Twitter, Bilibili, Xiaohongshu, LinkedIn, V2EX.
-- Always display direct clickable `https://...` URLs grouped by platform for every finding.
+- Benchmark 3–5 live category websites/apps across all 5 angles (UX, Business, Ops/Admin, Tech/4-Flow, Security/Trust) and return clickable `https://...` URLs grouped by platform.
+- When scouting a Harness Kit domain (`skills/domains/harness-*/references/`), inspect ALL nested references, scripts, and assets and return a compact **Case Brief** (<= 40 lines) naming exact runnable script paths (`audit-extract.py`, `agent-reach-verify.cjs`, domain `*-gate.mjs`) for the receiving specialist.

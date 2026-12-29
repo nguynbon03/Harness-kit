@@ -101,3 +101,53 @@ test('Lesson-Everyday vault indexer parses canon YouTube frontmatter, searches V
 
   fs.rmSync(tmpRoot, { recursive: true, force: true });
 });
+
+test('Lesson-Everyday vault fingerprint invalidates on older-mtime memory jsonl, deduplicates synced row.id hits, cleans JSON keywords, and truncates snippets cleanly', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-vault-fp-'));
+  const vaultDir = path.join(tmpRoot, 'vault');
+  const stateDir = path.join(tmpRoot, 'state');
+
+  fs.mkdirSync(path.join(vaultDir, 'canon', 'backend-engineering'), { recursive: true });
+  fs.mkdirSync(path.join(vaultDir, 'memory'), { recursive: true });
+
+  fs.writeFileSync(path.join(vaultDir, 'canon', 'backend-engineering', 'sample.md'), [
+    '---',
+    'title: Sample Lesson',
+    'slug: sample',
+    'source: https://www.youtube.com/watch?v=abc123',
+    'keywords: ["redis", "lock", "caching"]',
+    'topic: backend-engineering',
+    '---',
+    '# Sample',
+  ].join('\n'));
+
+  const longAction = 'Always run full verification pipeline before reporting completion across Antigravity, Claude Code, Codex CLI, and Orca workers so zero silent regressions reach production users today';
+  fs.writeFileSync(path.join(vaultDir, 'memory', 'instincts.mac-a.jsonl'),
+    JSON.stringify({ id: 'inst-same-1', pattern: 'always-verify', action: longAction, domain: 'verification', confidence: 0.92, hits: 100 }) + '\n'
+  );
+
+  const idx1 = loadVaultIndex({ stateDir, vaultDir });
+  assert.equal(idx1.lessons[0].keywords, 'redis, lock, caching');
+  assert.equal(idx1.instincts[0].hits, 100);
+
+  // Add second synced file with SAME row.id AND an OLDER mtime (2020-01-01) -> fingerprint MUST still invalidate, and hits MUST stay 100 (not 200)
+  const secondFile = path.join(vaultDir, 'memory', 'instincts.mac-b.jsonl');
+  fs.writeFileSync(secondFile, [
+    JSON.stringify({ id: 'inst-same-1', pattern: 'always-verify', action: longAction, domain: 'verification', confidence: 0.95, hits: 100 }),
+    JSON.stringify({ id: 'inst-new-2', pattern: 'new-pattern', action: 'Keep modules deep', domain: 'design', confidence: 0.9, hits: 12 }),
+  ].join('\n') + '\n');
+  const oldDate = new Date('2020-01-01T00:00:00.000Z');
+  fs.utimesSync(secondFile, oldDate, oldDate);
+
+  const idx2 = loadVaultIndex({ stateDir, vaultDir });
+  assert.equal(idx2.instincts.length, 2, 'Cache fingerprint must invalidate even when added file has older mtime');
+  const merged = idx2.instincts.find((i) => i.pattern === 'always-verify');
+  assert.equal(merged.hits, 100, 'Synced instinct with identical row.id must not double-count hits');
+  assert.equal(merged.confidence, 0.95);
+
+  const snippet = buildVaultDigestSnippet({ stateDir, vaultDir });
+  assert.match(snippet, /…/);
+  assert.equal(snippet.includes('production users today'), false);
+
+  fs.rmSync(tmpRoot, { recursive: true, force: true });
+});

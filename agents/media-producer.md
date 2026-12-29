@@ -13,11 +13,12 @@ You are a **Technical Media & Visual Asset Producer**. You engineer deterministi
 - [ ] **Web Performance Assets**: Proper WebP/AVIF compression, responsive dimensions, and clean SVG optimization without bloating page LCP.
 - [ ] **Office Documents (`docx`/`pdf`/`pptx`/`xlsx`)**: Follow exact formatting and visual-inspection protocols so generated files open cleanly with zero clipped text or broken tables.
 
-## Reference Playbooks
-- `skills/domains/harness-data/references/media-processing/SKILL.md`
-- `skills/domains/harness-data/references/media-studio/SKILL.md`
-- `skills/domains/harness-data/references/remotion/SKILL.md`
-- `skills/domains/harness-data/references/office-docs/` (`docx`, `pdf`, `pptx`, `xlsx`)
+## Reference Playbooks & Bundled Scripts (Execute `exit 0`)
+- `skills/domains/harness-data/references/media-processing/SKILL.md` (`scripts/{video_optimize,media_convert,batch_resize}.py`)
+- `skills/domains/harness-data/references/media-studio/SKILL.md` (`node .../scripts/media-memory-gate.mjs --self-check` & `capcut-hyperframes-guard.mjs`)
+- `skills/domains/harness-data/references/remotion/SKILL.md` (`node skills/domains/harness-data/references/media-studio/scripts/vendor/remotion-director-verify.cjs`)
+- `skills/domains/harness-data/references/office-docs/` (`docx`/`pptx` `ooxml/scripts/validate.py`, `xlsx/recalc.py`, `pdf/scripts/*`)
+- `skills/domains/harness-ai/references/ai-artist/SKILL.md` (`scripts/{search,generate}.py`)
 
 ## Workflow
 1. Confirm exact target format, aspect ratio, codec/size budget, and input media specs (`ffprobe` / file inspection).

@@ -1,27 +1,27 @@
 #!/usr/bin/env node
 'use strict';
 
-const fs = require('node:fs');
 const { evaluateToolCall } = require('./lib/security.cjs');
+const { readStdinSync } = require('./lib/stdin.cjs');
 
-function readStdin() {
-  try {
-    return fs.readFileSync(0, 'utf8').trim();
-  } catch {
-    return '';
-  }
-}
+const IS_AGY_ENV =
+  process.env.HARNESS_BRIDGE_TARGET === 'antigravity' ||
+  (!process.env.HARNESS_BRIDGE_TARGET && Boolean(process.env.PLUGIN_ROOT));
 
 function isAntigravityPayload(payload) {
-  return (
-    process.env.HARNESS_BRIDGE_TARGET === 'antigravity' ||
-    Boolean(payload && typeof payload === 'object' && payload.toolCall)
-  );
+  return IS_AGY_ENV || Boolean(payload && typeof payload === 'object' && payload.toolCall);
+}
+
+function allow(antigravityMode) {
+  if (antigravityMode) {
+    // Emit empty JSON object (not explicit "allow", which could bypass normal user prompts)
+    process.stdout.write('{}\n');
+  }
+  process.exit(0);
 }
 
 function deny(reason, antigravityMode) {
   if (antigravityMode) {
-    // Antigravity strict protojson deny response
     process.stdout.write(JSON.stringify({ decision: 'deny', reason: `[HarnessKit Security Guard] ${reason}` }) + '\n');
     process.exit(0);
   }
@@ -30,22 +30,33 @@ function deny(reason, antigravityMode) {
 }
 
 function main() {
-  const raw = readStdin();
-  if (!raw) process.exit(0);
+  const { ok, raw, error } = readStdinSync();
+  if (!ok) {
+    return deny(`unreadable hook stdin (${error || 'io-error'})`, IS_AGY_ENV);
+  }
+  if (!raw) {
+    return process.env.HARNESS_BRIDGE_TARGET
+      ? deny('empty hook payload', IS_AGY_ENV)
+      : allow(IS_AGY_ENV);
+  }
 
   let payload;
   try {
     payload = JSON.parse(raw);
   } catch {
-    deny('invalid hook JSON payload', process.env.HARNESS_BRIDGE_TARGET === 'antigravity');
+    return deny('invalid hook JSON payload', IS_AGY_ENV);
   }
 
   const antigravityMode = isAntigravityPayload(payload);
   const verdict = evaluateToolCall(payload);
   if (!verdict.allow) {
-    deny(verdict.reason, antigravityMode);
+    return deny(verdict.reason, antigravityMode);
   }
-  process.exit(0);
+  return allow(antigravityMode);
 }
 
-main();
+try {
+  main();
+} catch (err) {
+  deny(`guard exception: ${err && err.message ? err.message : 'unknown error'}`, IS_AGY_ENV);
+}

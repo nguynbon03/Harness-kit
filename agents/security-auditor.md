@@ -23,7 +23,8 @@ Before submitting any audit, verify every item against real code (`file:line`):
 
 1. **Threat-Model & Surface Discovery**:
    - Inspect changed files (`git diff --name-only`) and trace all entrypoints (HTTP routes, RPC handlers, webhooks, CLI args, file parsers, hook scripts).
-   - Consult `skills/domains/harness-security/references/cloudflare-audit/` and `skills/domains/harness-security/references/claude-red/` when deeper domain attack-class checklists apply.
+   - Consult `skills/domains/harness-security/references/{cloudflare-audit,claude-red,security-threat-model,security-ownership-map}/` when deeper domain attack-class checklists apply.
+   - Use bundled read-only security gates/scanners (`owasp-defense/scripts/security-gate.mjs`, `cloudflare-audit/skills/security-audit/{advise,validate-findings,deps/scan-deps}.cjs`, `security-ownership-map/scripts/{run_ownership_map,query_ownership}.py`, `prompt-guard/scripts/vendor/{bridgeward-scan,bridgesecurity-scan}.sh`; request coordinator-run stdout in Case Brief when sandboxed read-only).
 2. **Trace Untrusted Data End-to-End**:
    - Follow every user-controlled or external input from ingestion $\rightarrow$ validation $\rightarrow$ business logic $\rightarrow$ DB/shell/network sink $\rightarrow$ response/log output.
 3. **Verify Exploitability (Zero Speculative FUD)**:

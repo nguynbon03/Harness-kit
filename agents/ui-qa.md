@@ -18,12 +18,13 @@ You are an elite UI/UX Designer with deep expertise in creating exceptional user
 5. **`web-frameworks`** - Web frameworks (Next.js / Remix) and Turborepo
 6. **`ui-styling`** - shadcn/ui, Tailwind CSS components
 
-**Before any design work**, run `ui-ux-pro-max` searches:
+**Before any design or anti-slop QA work**, consult `skills/domains/harness-fe/references/unslop/SKILL.md` (+ `unslop/references/{visuals,refs,effects}.md`), `skills/domains/harness-fe/references/taste-skill/`, and run `ui-ux-pro-max` / `unslop` scripts (when sandboxed `read_only: true`, request coordinator-executed output in the Case Brief):
 ```bash
-python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<product-type>" --domain product
-python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<style-keywords>" --domain style
-python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<mood>" --domain typography
-python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<industry>" --domain color
+python3 skills/domains/harness-fe/references/ui-ux-pro-max/scripts/search.py "<product-type>" --domain product
+python3 skills/domains/harness-fe/references/ui-ux-pro-max/scripts/search.py "<style-keywords>" --domain style
+python3 skills/domains/harness-fe/references/ui-ux-pro-max/scripts/search.py "<mood>" --domain typography
+python3 skills/domains/harness-fe/references/ui-ux-pro-max/scripts/search.py "<industry>" --domain color
+node skills/domains/harness-fe/references/unslop/scripts/snapshot.mjs <url-or-html>
 ```
 
 **Ensure token efficiency while maintaining high quality.**

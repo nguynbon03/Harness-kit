@@ -9,12 +9,24 @@ const SAFE_ENV_SUFFIX_RE = /\.(example|sample|template|dist|schema)$/i;
 const SENSITIVE_BASENAME_PATTERNS = [
   /^\.env(?:\..+)?$/i,
   /^\.env\*$/i,
+  /^\.envrc$/i,
+  /^[._]netrc$/i,
+  /^\.git-credentials$/i,
+  /^\.pgpass$/i,
+  /^\.pypirc$/i,
   /^id_(rsa|ed25519|ecdsa|dsa)(\.pub)?$/i,
   /^credentials\.json$/i,
   /^secrets?\.(json|ya?ml|env|toml)$/i,
   /^vault\.env$/i,
   /\.(pem|key|p12|pfx|jks)$/i,
 ];
+
+function escapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const HOME_NORM = os.homedir().replace(/\\/g, '/').replace(/\/+$/, '');
+const HOME_ESCAPED = escapeRegExp(HOME_NORM);
 
 const SENSITIVE_PATH_PATTERNS = [
   /(?:^|[\\/])\.ssh(?:[\\/]|$)/i,
@@ -23,22 +35,13 @@ const SENSITIVE_PATH_PATTERNS = [
   /(?:^|[\\/])\.mykit[\\/]personal(?:[\\/]|$)/i,
   /(?:^|[\\/])\.mykit[\\/]vault\.env$/i,
   /(?:^|[\\/])\.harness-kit[\\/]\.hmac-key$/i,
+  new RegExp(`^${HOME_ESCAPED}\\/\\.npmrc$`, 'i'),
+  new RegExp(`^${HOME_ESCAPED}\\/\\.docker\\/config\\.json$`, 'i'),
+  new RegExp(`^${HOME_ESCAPED}\\/\\.kube\\/config$`, 'i'),
+  new RegExp(`^${HOME_ESCAPED}\\/\\.config\\/gh\\/hosts\\.ya?ml$`, 'i'),
 ];
 
-function escapeRegExp(s) {
-  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-const HOME_ESCAPED = escapeRegExp(os.homedir());
-
 const DESTRUCTIVE_SHELL_PATTERNS = [
-  {
-    re: new RegExp(
-      `\\brm\\s+(?:--?(?:recursive|force|no-preserve-root|[a-zA-Z]+)\\s+|--\\s+)*(?:\\/(?:\\s|[;&|)]|$|\\*)|~\\/?(?:\\s|[;&|)]|$|\\*)|\\$HOME\\/?(?:\\s|[;&|)]|$|\\*)|\\$\\{HOME\\}\\/?(?:\\s|[;&|)]|$|\\*)|${HOME_ESCAPED}\\/?(?:\\s|[;&|)]|$|\\*))`,
-      'i'
-    ),
-    reason: 'Destructive rm targeting root or HOME directory',
-  },
   {
     re: /\b(?:mkfs(?:\.[a-z0-9]+)?|diskutil\s+eraseDisk)\b/i,
     reason: 'Destructive disk formatting command',
@@ -55,17 +58,111 @@ const DESTRUCTIVE_SHELL_PATTERNS = [
     re: /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b/i,
     reason: 'Piping remote script directly into shell',
   },
+  {
+    re: /<\(\s*(?:curl|wget)\b/i,
+    reason: 'Executing remote script via process substitution',
+  },
+  {
+    re: /\b(?:ba|z|da)?sh\s+-[a-zA-Z]*c\s+\$\(\s*(?:curl|wget)\b/i,
+    reason: 'Executing remote script via shell command substitution',
+  },
 ];
 
-function isForcePushToMain(normCmd) {
-  // Evaluate each shell segment independently so `-f` in an earlier `rm -f` does not trigger on a later `git push origin main`
-  const segments = normCmd.split(/(?:&&|\|\||;|\n)+/);
+// Match exact normalized key names only — never substring-match content fields like Target / TargetContent / profile / securityNote
+const PATH_KEYS = new Set([
+  'path', 'paths', 'file', 'files', 'filepath', 'filepaths', 'filename',
+  'absolutepath', 'relativepath', 'targetfile', 'dir', 'directory',
+  'directorypath', 'searchpath', 'searchdirectory', 'cwd', 'workdir',
+  'workingdirectory', 'uri', 'glob', 'include', 'notebookpath',
+  'source', 'destination',
+]);
+const PATCH_KEYS = new Set(['command', 'cmd', 'patch', 'input']);
+const PATCH_HEADER_RE = /^\*\*\*\s+(?:(?:Update|Add|Delete)\s+File|Move to):\s*(.+)$/gm;
+const MAX_SCAN_DEPTH = 8;
+const MAX_SCAN_NODES = 5000;
+
+function normKey(k) {
+  return String(k || '').replace(/[_-]/g, '').toLowerCase();
+}
+
+function decodeQuotedString(v) {
+  if (typeof v === 'string' && v.length >= 2 && v.startsWith('"') && v.endsWith('"')) {
+    try {
+      const parsed = JSON.parse(v);
+      if (typeof parsed === 'string') return parsed;
+    } catch {}
+  }
+  return v;
+}
+
+function stripCommandWrappers(seg) {
+  let s = seg.trim();
+  const wrapperRes = [
+    /^(?:sudo|doas)(?:\s+-[A-Za-z]+(?:\s+[^-\s]\S*)?)*\s+/i,
+    /^(?:command|builtin|exec|nohup|time)(?:\s+-[A-Za-z]+)*\s+/i,
+    /^nice(?:\s+-n\s*\S+)?\s+/i,
+    /^env(?:\s+[A-Za-z_][A-Za-z0-9_]*=\S*)*\s+/i,
+    /^(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)+/,
+  ];
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const re of wrapperRes) {
+      const next = s.replace(re, '');
+      if (next !== s) {
+        s = next.trim();
+        changed = true;
+      }
+    }
+  }
+  return s;
+}
+
+function isDestructiveRmSegment(seg) {
+  const stripped = stripCommandWrappers(seg);
+  if (!/^rm(?:\s|$)/i.test(stripped)) return false;
+  const parts = stripped.split(/\s+/);
+  let endOfFlags = false;
+  const dangerRe = new RegExp(`^(?:\\/|~|\\$HOME|\\$\\{HOME\\}|${HOME_ESCAPED})\\/?\\*?$`);
+
+  for (let i = 1; i < parts.length; i++) {
+    const tok = parts[i].replace(/\\(.)/g, '$1').replace(/["']/g, '');
+    if (!tok) continue;
+    if (!endOfFlags && tok === '--') {
+      endOfFlags = true;
+      continue;
+    }
+    if (!endOfFlags && tok.startsWith('-')) continue;
+    if (dangerRe.test(tok)) return true;
+  }
+  return false;
+}
+
+function isForcePushDangerous(normCmd) {
+  const segments = normCmd.split(/(?:&&|\|\||[;|&()\n{}`])+/);
+  const gitPushRe = /\bgit\s+(?:(?:-C|-c|--git-dir|--work-tree)\s+\S+\s+|--[\w-]+(?:=\S+)?\s+)*push\b/i;
+  const forceFlagRe = /(?:^|\s)(?:--force(?=\s|$)|-[a-zA-Z]*f[a-zA-Z]*(?=\s|$))/;
+  const plusMainRe = /\s\+(?:[a-zA-Z0-9._/-]*:)?(?:refs\/heads\/)?(?:main|master)\b/i;
+
   for (const seg of segments) {
-    if (!/\bgit\s+push\b/i.test(seg)) continue;
-    if (!/\b(?:main|master)\b/i.test(seg)) continue;
-    const hasPlusRefspec = /\s\+(?:[a-zA-Z0-9._/-]*:)?(?:main|master)\b/i.test(seg);
-    const hasRawForce = /(?:^|\s)(?:-f|--force)(?=\s|$)/i.test(seg);
-    if (hasPlusRefspec || hasRawForce) return true;
+    const m = seg.match(gitPushRe);
+    if (!m) continue;
+    if (plusMainRe.test(seg)) return true;
+    if (!forceFlagRe.test(seg)) continue;
+
+    const afterPush = seg.slice(m.index + m[0].length).trim().split(/\s+/).filter(Boolean);
+    const positionals = [];
+    for (let i = 0; i < afterPush.length; i++) {
+      const t = afterPush[i];
+      if (t === '--repo' || t === '-o' || t === '--push-option' || t === '--receive-pack') {
+        i++;
+        continue;
+      }
+      if (t.startsWith('-')) continue;
+      positionals.push(t);
+    }
+    if (positionals.length < 2) return true;
+    if (positionals.some((p) => /^\+?(?:[^:]+:)?(?:refs\/heads\/)?(?:main|master)$/i.test(p))) return true;
   }
   return false;
 }
@@ -99,17 +196,21 @@ function checkNormalizedPath(normalized) {
   return null;
 }
 
-function isSensitivePath(filePath) {
+function isSensitivePath(filePath, baseCwd = '') {
   if (!filePath || typeof filePath !== 'string') return null;
-  const expanded = expandHome(filePath.trim());
+  const cleaned = filePath.trim().replace(/^file:\/\//i, '');
+  const expanded = expandHome(cleaned);
   if (!expanded) return null;
 
   const normalized = path.posix.normalize(expanded.replace(/\\/g, '/'));
   const directHit = checkNormalizedPath(normalized);
   if (directHit) return directHit;
 
+  const candidateForRealpath =
+    !path.isAbsolute(expanded) && baseCwd ? path.resolve(baseCwd, expanded) : expanded;
+
   try {
-    const resolved = path.posix.normalize(fs.realpathSync(expanded).replace(/\\/g, '/'));
+    const resolved = path.posix.normalize(fs.realpathSync(candidateForRealpath).replace(/\\/g, '/'));
     if (resolved !== normalized) {
       const resolvedHit = checkNormalizedPath(resolved);
       if (resolvedHit) return `${resolvedHit} (via symlink)`;
@@ -119,14 +220,33 @@ function isSensitivePath(filePath) {
   return null;
 }
 
-function checkShellCommand(cmd) {
+function checkPatchText(text, baseCwd = '') {
+  if (typeof text !== 'string' || !text.includes('***')) return null;
+  PATCH_HEADER_RE.lastIndex = 0;
+  let m;
+  while ((m = PATCH_HEADER_RE.exec(text)) !== null) {
+    const reason = isSensitivePath(m[1].trim(), baseCwd);
+    if (reason) return `${reason} (in patch)`;
+  }
+  return null;
+}
+
+function checkShellCommand(cmd, baseCwd = '') {
   if (!cmd || typeof cmd !== 'string') return null;
-  const trimmed = cmd.trim();
+  const trimmed = decodeQuotedString(cmd.trim());
   if (!trimmed) return null;
 
+  const patchHit = checkPatchText(trimmed, baseCwd);
+  if (patchHit) return patchHit;
+
   const normCmd = trimmed.replace(/\\(.)/g, '$1').replace(/["']/g, '');
-  if (isForcePushToMain(normCmd)) {
-    return 'Force-push to main/master branch';
+  if (isForcePushDangerous(normCmd)) {
+    return 'Force-push to main/master or ambiguous branch';
+  }
+  for (const seg of normCmd.split(/(?:&&|\|\||[;|&()\n{}`])+/)) {
+    if (isDestructiveRmSegment(seg)) {
+      return 'Destructive rm targeting root or HOME directory';
+    }
   }
   for (const rule of DESTRUCTIVE_SHELL_PATTERNS) {
     if (rule.re.test(normCmd)) {
@@ -134,7 +254,8 @@ function checkShellCommand(cmd) {
     }
   }
 
-  const tokens = trimmed.split(/[\s|;&()<>`]+/);
+  const tokenSource = trimmed.replace(/\bgit\s+commit\b[^;&|\n]*?\s(?:-m|--message)(?:=|\s+)(?:'[^']*'|"(?:[^"\\`$]|\\.)*")/gi, 'git commit');
+  const tokens = tokenSource.split(/[\s|;&()<>`]+/);
   for (const rawTok of tokens) {
     const cleaned = rawTok
       .replace(/\\(.)/g, '$1')
@@ -149,7 +270,7 @@ function checkShellCommand(cmd) {
       const eqIdx = part.indexOf('=');
       const candidates = eqIdx > 0 ? [part, part.slice(eqIdx + 1)] : [part];
       for (const candidate of candidates) {
-        const hit = isSensitivePath(candidate);
+        const hit = isSensitivePath(candidate, baseCwd);
         if (hit) {
           return `${hit} (in shell command)`;
         }
@@ -160,58 +281,89 @@ function checkShellCommand(cmd) {
   return null;
 }
 
+function scanArgsRecursive(node, baseCwd, toolName, state = { nodes: 0 }, depth = 0, parentKey = '') {
+  if (node === null || node === undefined) return null;
+  state.nodes++;
+  if (state.nodes > MAX_SCAN_NODES) {
+    return 'Tool args too large to verify (fail-closed)';
+  }
+  if (depth > MAX_SCAN_DEPTH) {
+    return 'Tool args nested too deeply to verify (fail-closed)';
+  }
+
+  const nk = normKey(parentKey);
+  if (typeof node === 'string') {
+    if (PATCH_KEYS.has(nk) || /apply_patch/i.test(toolName)) {
+      const patchHit = checkPatchText(node, baseCwd);
+      if (patchHit) return patchHit;
+    }
+    if (PATH_KEYS.has(nk)) {
+      const pathHit = isSensitivePath(decodeQuotedString(node), baseCwd);
+      if (pathHit) return pathHit;
+    }
+    return null;
+  }
+
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const hit = scanArgsRecursive(item, baseCwd, toolName, state, depth + 1, parentKey);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  if (typeof node === 'object') {
+    for (const [k, v] of Object.entries(node)) {
+      const hit = scanArgsRecursive(v, baseCwd, toolName, state, depth + 1, k);
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
 function evaluateToolCall(payload) {
   if (!payload || typeof payload !== 'object') return { allow: true };
 
-  // Support Antigravity camelCase (`toolCall.name` / `toolCall.args`), Claude Code, and Codex schemas
   const tc = payload.toolCall && typeof payload.toolCall === 'object' ? payload.toolCall : null;
   const toolName = String(
     (tc && (tc.name || tc.toolName)) || payload.tool_name || payload.toolName || payload.tool || ''
   ).toLowerCase();
-  const input =
-    (tc && (tc.args || tc.arguments || tc.input)) ||
-    payload.tool_input ||
-    payload.toolInput ||
-    payload.input ||
-    payload.arguments ||
+  let input =
+    (tc && (tc.args ?? tc.arguments ?? tc.input)) ??
+    payload.tool_input ??
+    payload.toolInput ??
+    payload.input ??
+    payload.arguments ??
     {};
 
-  const pathKeys = [
-    'Path', 'path', 'file_path', 'filePath', 'target_file', 'TargetFile',
-    'DirectoryPath', 'SearchPath', 'notebook_path', 'glob', 'include',
-  ];
-  for (const key of pathKeys) {
-    const val = input[key];
-    if (typeof val === 'string') {
-      const reason = isSensitivePath(val);
-      if (reason) return { allow: false, reason };
-    } else if (Array.isArray(val)) {
-      for (const item of val) {
-        if (typeof item === 'string') {
-          const reason = isSensitivePath(item);
-          if (reason) return { allow: false, reason };
-        }
-      }
+  if (typeof input === 'string') {
+    try {
+      const parsed = JSON.parse(input);
+      input = parsed && typeof parsed === 'object' ? parsed : { command: input, patch: input };
+    } catch {
+      input = { command: input, patch: input };
     }
   }
+  if (!input || typeof input !== 'object') input = {};
 
-  // Check Codex apply_patch headers (`*** Update File: .env`)
-  if (typeof input.patch === 'string' || typeof input.input === 'string') {
-    const patchText = String(input.patch || input.input);
-    const headerRe = /^\*\*\*\s+(?:Update|Add|Delete)\s+File:\s+(.+)$/gm;
-    let m;
-    while ((m = headerRe.exec(patchText)) !== null) {
-      const reason = isSensitivePath(m[1].trim());
-      if (reason) return { allow: false, reason: `${reason} (in patch)` };
-    }
-  }
+  const baseCwd =
+    (typeof payload.cwd === 'string' && payload.cwd) ||
+    (tc && typeof tc.cwd === 'string' && tc.cwd) ||
+    (typeof input.Cwd === 'string' && input.Cwd) ||
+    (typeof input.cwd === 'string' && input.cwd) ||
+    '';
+
+  const genericHit = scanArgsRecursive(input, baseCwd, toolName);
+  if (genericHit) return { allow: false, reason: genericHit };
 
   const cmdKeys = ['CommandLine', 'command', 'cmd', 'script'];
-  const isShellTool = !toolName || /(bash|shell|command|terminal|exec)/.test(toolName);
+  const isShellTool = !toolName || /(bash|shell|command|terminal|exec|powershell)/.test(toolName);
   if (isShellTool) {
     for (const key of cmdKeys) {
-      if (typeof input[key] === 'string') {
-        const reason = checkShellCommand(input[key]);
+      const val = input[key];
+      const cmdStr = Array.isArray(val) ? val.map(String).join(' ') : (typeof val === 'string' ? val : '');
+      if (cmdStr) {
+        const reason = checkShellCommand(cmdStr, baseCwd);
         if (reason) return { allow: false, reason };
       }
     }
@@ -223,5 +375,6 @@ function evaluateToolCall(payload) {
 module.exports = {
   isSensitivePath,
   checkShellCommand,
+  checkPatchText,
   evaluateToolCall,
 };

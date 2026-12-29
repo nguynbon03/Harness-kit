@@ -1,6 +1,6 @@
 ---
 name: writing-for-agents
-description: Authoring lean skills, AGENTS.md, CLAUDE.md, and context pointers without context rot or bloat.
+description: Authoring lean skills, AGENTS.md, CLAUDE.md, semantic prompt compression, and runtime harness gotchas without context rot or bloat.
 ---
 
 # Writing for Agents
@@ -16,8 +16,10 @@ Use when creating or editing skills, workflows, agent prompts, or `AGENTS.md`/`C
 
 ## Deep Playbook References
 - [`references/matt-writing-for-agents.md`](references/matt-writing-for-agents.md), [`references/matt-skill-mechanics.md`](references/matt-skill-mechanics.md), [`references/superpowers-writing-skills.md`](references/superpowers-writing-skills.md)
-- [`references/claude-howto-claude-md.md`](references/claude-howto-claude-md.md) — `CLAUDE.md` / `AGENTS.md` WHAT/WHY/HOW authoring & `<200`-line audit checklist (`luongnv89/claude-howto`).
+- [`references/claude-howto-claude-md.md`](references/claude-howto-claude-md.md) — `CLAUDE.md` / `AGENTS.md` WHAT/WHY/HOW authoring (`luongnv89/claude-howto`).
 - [`references/centminmod-core-rules.md`](references/centminmod-core-rules.md) — tight investigation, scope, safety, and memory-resilience rules (`centminmod/my-claude-code-setup`).
+- **Prompt Engineering & Compression (`can1357/oh-my-pi`)**: [`references/omp-prompt-engineering/system-prompts.md`](references/omp-prompt-engineering/system-prompts.md), [`references/omp-prompt-engineering/small-models.md`](references/omp-prompt-engineering/small-models.md), [`references/omp-prompt-engineering/semantic-compression.md`](references/omp-prompt-engineering/semantic-compression.md), [`references/omp-prompt-engineering/tool-prompt-optimization.md`](references/omp-prompt-engineering/tool-prompt-optimization.md).
+- **Harness Runtime Gotchas (`walkinglabs/learn-harness-engineering`)**: [`references/harness-runtime-gotchas/gotchas.md`](references/harness-runtime-gotchas/gotchas.md), [`references/harness-runtime-gotchas/tool-registry-pattern.md`](references/harness-runtime-gotchas/tool-registry-pattern.md), [`references/harness-runtime-gotchas/lifecycle-bootstrap-pattern.md`](references/harness-runtime-gotchas/lifecycle-bootstrap-pattern.md).
 
 ## Done means
 - File is concise, non-duplicative, uses harness-agnostic actions, and ends with a binary `Done means` check.

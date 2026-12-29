@@ -12,6 +12,7 @@ Invoke for relational/NoSQL schema design, slow query optimization, lock content
 ## Verbatim Sub-Skills & Playbooks
 - **Database Engineering**: [`references/databases/SKILL.md`](references/databases/SKILL.md)
 - **SQL Indexing (ESR), Locks & Query Plans**: [`references/db-sql-tuning/SKILL.md`](references/db-sql-tuning/SKILL.md)
+- **Executable Scripts & Gates**: `references/db-sql-tuning/scripts/db-gate.mjs`, `references/databases/scripts/{db_performance_check,db_migrate,db_backup}.py`
 
 ## Specialist & Gate
-- Pair with `database-optimizer`; verify `EXPLAIN ANALYZE` plans, expand-contract reversibility, and migration tests (`exit 0`).
+- Pair with `database-optimizer`; execute `db-gate.mjs` / `EXPLAIN ANALYZE` plans, confirm expand-contract reversibility, and verify migration tests (`exit 0`).

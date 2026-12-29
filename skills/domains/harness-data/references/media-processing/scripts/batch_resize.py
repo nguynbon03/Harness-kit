@@ -245,7 +245,7 @@ def main():
         help='Target width in pixels'
     )
     parser.add_argument(
-        '-h', '--height',
+        '-H', '--height',
         type=int,
         dest='img_height',
         help='Target height in pixels'

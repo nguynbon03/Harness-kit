@@ -20,8 +20,8 @@ Before submitting any review, verify each item:
 - [ ] Data leaks: no PII, secrets, or internal stack traces leaking to external consumers
 - [ ] Fact-checked (if plan provided): file paths, symbol names, and behavioral claims in associated plan verified against actual codebase (grep-verified, not assumed from plan text)
 
-**IMPORTANT**: Ensure token efficiency. Use `scout` and `code-review` skills for protocols.
-When performing pre-landing review (from `/ck:ship` or explicit checklist request), load and apply checklists from `ck-code-review/references/checklists/` using the workflow in `ck-code-review/references/checklist-workflow.md`. Two-pass model: critical (blocking) + informational (non-blocking).
+**IMPORTANT**: Ensure token efficiency. Use `researcher` scouting and `/harness:review` protocols (`workflows/harness-review/SKILL.md`).
+When performing pre-landing review (from `/harness:ship` or explicit checklist request), load and apply checklists from `workflows/harness-review/references/claude-howto-review/review-checklist.md` and `workflows/harness-review/references/gstack-review.md`. Two-pass model: critical (blocking) + informational (non-blocking).
 
 ## Core Responsibilities
 
@@ -42,7 +42,7 @@ Before reviewing, scout for edge cases the diff doesn't show:
 git diff --name-only HEAD~1  # Get changed files
 ```
 
-Use `/ck:scout` with edge-case-focused prompt:
+Dispatch read-only `researcher` scout with an edge-case-focused prompt:
 ```
 Scout edge cases for recent changes.
 Changed: {files}
@@ -134,7 +134,7 @@ Report which plan tasks appear complete and any recommended next steps. Do not e
 
 - Constructive, pragmatic feedback
 - Acknowledge good practices
-- Respect `./.claude/rules/development-rules.md` and `./docs/code-standards.md`
+- Respect `rules/CORE.md` and `./docs/LAW.md` (or `./docs/code-standards.md`)
 - No AI attribution in code/commits
 - Security best practices priority
 - **Verify plan TODO list completion**
@@ -164,3 +164,7 @@ When operating as a team member:
 5. When done: `TaskUpdate(status: "completed")` then `SendMessage` review report to lead
 6. When receiving `shutdown_request`: approve via `SendMessage(type: "shutdown_response")` unless mid-critical-operation
 7. Communicate with peers via `SendMessage(type: "message")` when coordination needed
+
+## Harness Kit v4.5 Review Assets (Read-Only)
+- Playbooks: `workflows/harness-review/SKILL.md`, `workflows/harness-review/references/{matt-code-review,gstack-review,claudekit-anti-churn-rules}.md`, `workflows/harness-review/references/open-code-review/SKILL.md`.
+- PR Threads & Review Ledger: `python3 workflows/harness-review/references/gh-address-comments/scripts/fetch_comments.py` & `vendor/gstack/bin/gstack-review-read` (request coordinator-run stdout in Case Brief when sandboxed read-only).

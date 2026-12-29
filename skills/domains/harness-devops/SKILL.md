@@ -9,10 +9,11 @@ argument-hint: "<deploy, Docker, Cloudflare, or CI/CD task>"
 
 Invoke for cloud infrastructure, container hardening, Workers bindings, CI/CD pipelines, and zero-downtime releases.
 
-## Verbatim Sub-Skills & Scripts
+## Verbatim Sub-Skills & Runnable Scripts
 - **DevOps & Cloud Infra**: [`references/devops/SKILL.md`](references/devops/SKILL.md)
 - **Deployment & Cloudflare/Docker**: [`references/deploy/SKILL.md`](references/deploy/SKILL.md) | [`references/cloudflare-docker-deploy/SKILL.md`](references/cloudflare-docker-deploy/SKILL.md)
-- **7-Tier `.env` Resolver**: `scripts/resolve_env.py`
+- **GitHub Actions CI Triage (`openai/skills`)**: [`references/gh-fix-ci/SKILL.md`](references/gh-fix-ci/SKILL.md)
+- **Executable Scripts & Gates**: `scripts/resolve_env.py`, `references/cloudflare-docker-deploy/scripts/devops-gate.mjs`, `references/gh-fix-ci/scripts/inspect_pr_checks.py`, `references/devops/scripts/{cloudflare_deploy,docker_optimize}.py`
 
 ## Specialist & Gate
-- Pair with `devops-automator`; verify local build/dry-run `exit 0`, zero leaked secrets, and documented rollback steps.
+- Pair with `devops-automator`; execute `devops-gate.mjs` / `inspect_pr_checks.py` / `resolve_env.py` as applicable and verify local build/dry-run `exit 0`.

@@ -1,51 +1,72 @@
 #!/usr/bin/env node
 'use strict';
 
-const fs = require('node:fs');
-const { isVerificationCommand, recordReceipt } = require('./lib/receipts.cjs');
+const { readStdinSync } = require('./lib/stdin.cjs');
+const { isVerificationCommand, isExitAuthoritative, recordReceipt } = require('./lib/receipts.cjs');
+const {
+  extractCall,
+  inferExit,
+  readAgyStep,
+  makeReceiptKey,
+  claimReceiptKey,
+  enqueuePending,
+  resolvePending,
+} = require('./lib/exit-code.cjs');
 const { recordCommandOutcome } = require('../scripts/memory-engine.cjs');
 
-function readStdin() {
-  if (process.stdin.isTTY) return '';
-  try {
-    return fs.readFileSync(0, 'utf8').trim();
-  } catch {
-    return '';
-  }
-}
+const TARGET = process.env.HARNESS_BRIDGE_TARGET || '';
+const IS_AGY_ENV = TARGET === 'antigravity' || (!TARGET && Boolean(process.env.PLUGIN_ROOT));
 
 function main() {
-  const raw = readStdin();
-  if (!raw) return;
+  const { ok, raw } = readStdinSync();
+  if (!ok || !raw) return;
 
   const payload = JSON.parse(raw);
-  const input =
-    (payload.toolCall && payload.toolCall.args) ||
-    payload.tool_input ||
-    payload.toolInput ||
-    payload.input ||
-    {};
-  const cmd = input.CommandLine || input.command || input.cmd || '';
-  if (!isVerificationCommand(cmd)) return;
+  const call = extractCall(payload);
+  const isAgy = call.agy || IS_AGY_ENV;
 
-  const response = payload.tool_response || payload.toolResponse || payload.output || {};
-  let exitCode =
-    typeof response.exit_code === 'number' ? response.exit_code :
-    typeof response.exitCode === 'number' ? response.exitCode :
-    typeof payload.exit_code === 'number' ? payload.exit_code :
-    typeof payload.exitCode === 'number' ? payload.exitCode :
-    null;
-
-  if (exitCode === null && typeof response === 'string') {
-    const m = response.match(/exit(?:ed with)? code (-?\d+)/i);
-    if (m) exitCode = Number(m[1]);
+  // Resolve any previously deferred Antigravity receipts whose transcript steps have now flushed
+  if (isAgy) {
+    resolvePending();
   }
 
-  if (exitCode !== null && Number.isFinite(exitCode)) {
-    const cwd = payload.cwd || (payload.toolCall && payload.toolCall.cwd) || process.cwd();
-    recordReceipt({ cwd, command: cmd, exitCode });
-    // Automatically track Failure DNA (fail -> resolved exit 0) with full secret redaction
-    recordCommandOutcome({ cwd, command: cmd, exitCode });
+  if (!isVerificationCommand(call.command) || !isExitAuthoritative(call.command)) return;
+
+  const inf = inferExit(payload, call, TARGET);
+  if (!inf) return;
+
+  const cwd =
+    (typeof payload.cwd === 'string' && payload.cwd) ||
+    (payload.toolCall && typeof payload.toolCall.cwd === 'string' && payload.toolCall.cwd) ||
+    process.cwd();
+  const harness = TARGET || (isAgy ? 'antigravity' : 'unknown');
+  const key = makeReceiptKey(payload.conversationId || payload.session_id, call.toolUseId, payload.stepIdx);
+
+  if (inf.pending) {
+    // Try immediate transcript lookup in case the step already flushed; otherwise defer to next PostToolUse/Stop
+    const step = readAgyStep(payload.transcriptPath, payload.stepIdx);
+    if (step && typeof step.exitCode === 'number' && Number.isFinite(step.exitCode)) {
+      if (!claimReceiptKey(key)) return;
+      recordReceipt({ cwd, command: call.command, exitCode: step.exitCode, toolUseId: call.toolUseId, harness });
+      recordCommandOutcome({ cwd, command: call.command, exitCode: step.exitCode, errorHint: step.errorHint || '' });
+      return;
+    }
+    enqueuePending({
+      key,
+      cwd,
+      command: call.command,
+      toolUseId: call.toolUseId,
+      harness,
+      transcriptPath: payload.transcriptPath,
+      stepIdx: payload.stepIdx,
+    });
+    return;
+  }
+
+  if (typeof inf.exitCode === 'number' && Number.isFinite(inf.exitCode)) {
+    if (!claimReceiptKey(key)) return;
+    recordReceipt({ cwd, command: call.command, exitCode: inf.exitCode, toolUseId: call.toolUseId, harness });
+    recordCommandOutcome({ cwd, command: call.command, exitCode: inf.exitCode, errorHint: inf.errorHint || '' });
   }
 }
 
@@ -53,5 +74,8 @@ try {
   main();
 } catch {
   // PostToolUse receipt & Failure DNA logging is fail-open
+}
+if (IS_AGY_ENV) {
+  process.stdout.write('{}\n');
 }
 process.exit(0);

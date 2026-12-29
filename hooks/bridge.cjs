@@ -12,17 +12,6 @@ const HOOK_MAP = {
   'pre-compact': 'stop-handoff.cjs',
   'stop': 'stop-handoff.cjs',
 };
-
-const rawTarget = process.argv[2] || 'claude';
-const target = ALLOWED_TARGETS.has(rawTarget) ? rawTarget : 'claude';
-const mode = process.argv[3] || '';
-const scriptName = HOOK_MAP[mode];
-
-if (!scriptName) {
-  process.exit(0);
-}
-
-const scriptPath = path.join(__dirname, scriptName);
 const EVENT_NAME_MAP = {
   'session-start': 'SessionStart',
   'pre-tool': 'PreToolUse',
@@ -30,20 +19,86 @@ const EVENT_NAME_MAP = {
   'pre-compact': 'PreCompact',
   'stop': 'Stop',
 };
+const AGY_DEFAULT = {
+  'session-start': '{}',
+  'pre-tool': '{}',
+  'post-tool': '{}',
+  'pre-compact': '{"decision":""}',
+  'stop': '{"decision":""}',
+};
+
+const rawTarget = process.argv[2] || '';
+const mode = process.argv[3] || '';
+
+if (!ALLOWED_TARGETS.has(rawTarget)) {
+  process.stderr.write(`[HarnessKit] unknown bridge target "${rawTarget}"\n`);
+  process.exit(mode === 'pre-tool' ? 2 : 0);
+}
+
+const target = rawTarget;
+const scriptName = HOOK_MAP[mode];
+if (!scriptName) {
+  if (target === 'antigravity') {
+    process.stdout.write('{}\n');
+  }
+  process.exit(mode === 'pre-tool' ? 2 : 0);
+}
+
+const scriptPath = path.join(__dirname, scriptName);
 const env = {
   ...process.env,
   HARNESS_BRIDGE_TARGET: target,
   HARNESS_HOOK_EVENT: EVENT_NAME_MAP[mode] || mode,
 };
 
+const childTimeoutMs = Math.max(
+  100,
+  Math.min(4500, Number(process.env.HARNESS_BRIDGE_TIMEOUT_MS) || 4000)
+);
+
 const result = spawnSync(process.execPath, [scriptPath], {
-  stdio: 'inherit',
+  stdio: ['inherit', 'pipe', 'inherit'],
   env,
+  timeout: childTimeoutMs,
+  killSignal: 'SIGKILL',
+  maxBuffer: 1 << 20,
 });
 
-// Fail closed on pre-tool guard if child was killed by signal or failed to spawn
-if (mode === 'pre-tool' && result.status !== 0) {
-  process.exit(typeof result.status === 'number' ? result.status : 2);
+const out = (result.stdout || '').toString().trim();
+const failed = Boolean(result.error) || result.status !== 0;
+
+// Fail closed on pre-tool guard crash, timeout, or spawn failure
+if (mode === 'pre-tool' && failed && result.status !== 2) {
+  const reason = '[HarnessKit Security Guard] guard failed or timed out (fail-closed)';
+  if (target === 'antigravity') {
+    process.stdout.write(JSON.stringify({ decision: 'deny', reason }) + '\n');
+    process.exit(0);
+  }
+  process.stderr.write(`${reason}\n`);
+  process.exit(2);
 }
 
+if (target === 'antigravity') {
+  let validJsonObj = false;
+  if (out) {
+    try {
+      const parsed = JSON.parse(out);
+      validJsonObj = Boolean(parsed) && typeof parsed === 'object' && !Array.isArray(parsed);
+    } catch {}
+  }
+  if (mode === 'pre-tool' && (!validJsonObj || result.status !== 0)) {
+    const reason = '[HarnessKit Security Guard] invalid or non-zero guard output (fail-closed)';
+    process.stdout.write(JSON.stringify({ decision: 'deny', reason }) + '\n');
+    process.exit(0);
+  }
+  process.stdout.write((validJsonObj ? out : (AGY_DEFAULT[mode] || '{}')) + '\n');
+  process.exit(0);
+}
+
+if (out) {
+  process.stdout.write(out + '\n');
+}
+if (mode === 'pre-tool' && typeof result.status !== 'number') {
+  process.exit(2);
+}
 process.exit(typeof result.status === 'number' ? result.status : 0);

@@ -32,7 +32,7 @@ const argv = process.argv.slice(2);
 const [cmd, sub, arg] = argv;
 
 function printHelp() {
-  console.log(`Harness Kit CLI v4.4.0
+  console.log(`Harness Kit CLI v4.5.0
 
 Usage:
   harness install                                       Sync /harness:* commands, MCPs (graphify/serena/context-mode), gstack, Auto-Memory & Vault
@@ -53,7 +53,7 @@ try {
 
   if (cmd === 'install') {
     const res = installAll();
-    console.log(`Installed Harness Kit v4.4 across Antigravity, Claude Code, Codex, and Orca:`);
+    console.log(`Installed Harness Kit v4.5 across Antigravity, Claude Code, Codex, and Orca:`);
     console.log(`  • Workflows (/harness:*):  ${res.workflows}`);
     console.log(`  • Domains   (/harness:*):  ${res.domains} (${res.enabledDomains.join(', ')})`);
     console.log(`  • Core skills:             ${res.coreSkills}`);
@@ -219,8 +219,8 @@ try {
       const res = recallMemory('', { cwd: process.cwd() });
       const vaultIdx = loadVaultIndex();
       console.log(`Auto-Memory Directory: ${resolveMemoryDir()}`);
-      console.log(`  • Lessons learned:      ${res.lessons.length}`);
-      console.log(`  • Daily experiences:    ${res.experiences.length}`);
+      console.log(`  • Lessons learned:      ${res.totalLessons ?? res.lessons.length}`);
+      console.log(`  • Daily experiences:    ${res.totalExperiences ?? res.experiences.length}`);
       console.log(`  • Active repo handoff:  ${res.handoff ? `${res.handoff.scope} (${res.handoff.branch || 'no-git'}, updated ${res.handoff.updatedAt})` : 'none yet'}`);
       console.log(`  • Lesson Everyday Vault:${vaultIdx ? ` CONNECTED (${vaultIdx.count} lessons: ${vaultIdx.youtubeCount} YouTube · ${vaultIdx.instincts.length} instincts · ${vaultIdx.experiencesCount} exp)` : ' not connected'}`);
       process.exit(0);
@@ -253,7 +253,7 @@ try {
         rule,
         consequence: values.consequence || '',
         scope,
-        confidence: Number(values.confidence) || 4,
+        confidence: values.confidence !== undefined ? Number(values.confidence) : 4,
         source: values.source || 'cli',
       });
       console.log(`[LEARNED] ${saved.id} [c=${saved.confidence}|hits=${saved.hits}|${saved.scope}] ${saved.trigger} -> ${saved.rule}`);
@@ -328,7 +328,10 @@ try {
         },
       });
       const summary = positionals.join(' ');
-      const saved = saveHandoff({ cwd: process.cwd(), summary, nextSteps: values.next || '', event: 'manual' });
+      const saved = saveHandoff(
+        { cwd: process.cwd(), summary, nextSteps: values.next || '', event: 'manual' },
+        { allowEphemeral: true }
+      );
       console.log(`[HANDOFF SAVED] ${saved.scope} (branch=${saved.branch}, dirty=${saved.dirtyCount})`);
       process.exit(0);
     }

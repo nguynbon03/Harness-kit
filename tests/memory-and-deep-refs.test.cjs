@@ -10,11 +10,13 @@ const { verifyDeepReferences } = require('../scripts/verify-refs.cjs');
 const {
   ensureSeeded,
   recordLesson,
+  recordExperience,
   recordCommandOutcome,
   saveHandoff,
   loadHandoff,
   recallMemory,
   buildSessionMemoryDigest,
+  deriveProjectScope,
   redactSecrets,
 } = require('../scripts/memory-engine.cjs');
 
@@ -161,6 +163,134 @@ test('Unified gstack bin wrappers block path traversal/symlink escape, block pro
   ], { encoding: 'utf8', env });
   assert.equal(searchRes.status, 0);
   assert.match(searchRes.stdout, /Verify deep sections on disk/);
+
+  fs.rmSync(tmpState, { recursive: true, force: true });
+});
+
+test('Priority-budgeted digest includes recent experiences, preserves handoff/footer under tight budgets, and reports totalExperiences > 20', () => {
+  const tmpState = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-digest-'));
+  const opts = { stateDir: tmpState, skipVault: true };
+  const repoCwd = '/tmp/proj-alpha';
+  const repoScope = deriveProjectScope(repoCwd);
+
+  ensureSeeded(opts);
+  recordExperience({ scope: repoScope, kind: 'retro', title: 'Shipped v4.4 hooks fix', detail: 'Fixed AGY PostToolUse deferred receipts.' }, opts);
+  recordExperience({ scope: 'other-repo-111111', kind: 'decision', title: 'Other repo noise', detail: 'Must not appear in alpha digest.' }, opts);
+  saveHandoff({ cwd: repoCwd, summary: 'Alpha active handoff', nextSteps: 'Run release checks', event: 'manual' }, opts);
+
+  const digest = buildSessionMemoryDigest(repoCwd, opts);
+  assert.match(digest, /Recent experiences & Failure DNA:/);
+  assert.match(digest, /Shipped v4\.4 hooks fix/);
+  assert.equal(digest.includes('Other repo noise'), false);
+  assert.match(digest, /Alpha active handoff/);
+  assert.match(digest, /Continuous learning:/);
+
+  // Under a tight maxChars budget, handoff and footer stay intact while lower-priority sections degrade cleanly
+  const tight = buildSessionMemoryDigest(repoCwd, { ...opts, maxChars: 900 });
+  assert.ok(tight.length <= 900);
+  assert.match(tight, /Alpha active handoff/);
+  assert.match(tight, /Continuous learning:/);
+
+  // > 20 experiences still report accurate totalExperiences
+  for (let i = 0; i < 24; i++) {
+    recordExperience({ scope: 'global', kind: 'decision', title: `Exp ${i}`, detail: `Detail ${i}` }, opts);
+  }
+  const recalled = recallMemory('', { ...opts, cwd: repoCwd });
+  assert.equal(recalled.totalExperiences, 26);
+
+  fs.rmSync(tmpState, { recursive: true, force: true });
+});
+
+test('Ephemeral scratch guard skips empty scratch handoffs, auto-prunes stale scratch junk, and supports legacy basename fallback', () => {
+  const tmpState = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-scratch-'));
+  const opts = { stateDir: tmpState };
+
+  const skipped1 = saveHandoff({ cwd: '/Users/demo/.gemini/antigravity/brain/aaaa-bbbb/scratch', event: 'Stop' }, opts);
+  assert.equal(skipped1.skipped, true);
+  const skipped2 = saveHandoff({ cwd: path.join(os.tmpdir(), 'empty-no-git-dir'), event: 'Stop' }, opts);
+  assert.equal(skipped2.skipped, true);
+  assert.equal(fs.existsSync(path.join(tmpState, 'memory', 'handoffs')), false);
+
+  // Plant stale empty scratch file & legacy basename handoff
+  const handoffsDir = path.join(tmpState, 'memory', 'handoffs');
+  fs.mkdirSync(handoffsDir, { recursive: true });
+  fs.writeFileSync(path.join(handoffsDir, 'scratch-deadbe.json'), JSON.stringify({
+    scope: 'scratch-deadbe',
+    cwd: '/Users/demo/.gemini/antigravity/brain/old/scratch',
+    branch: '',
+    summary: '',
+    nextSteps: '',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  }));
+  fs.writeFileSync(path.join(handoffsDir, 'my-repo.json'), JSON.stringify({
+    scope: 'my-repo',
+    cwd: '/tmp/work/my-repo',
+    branch: 'main',
+    summary: 'Legacy handoff note',
+    nextSteps: '',
+    updatedAt: '2026-12-29T00:00:00.000Z',
+  }));
+
+  // Legacy basename fallback recovers exact cwd match and rejects different cwd
+  assert.equal(loadHandoff('/tmp/work/my-repo', opts).summary, 'Legacy handoff note');
+  assert.equal(loadHandoff('/tmp/other/my-repo', opts), null);
+
+  // Saving a real handoff prunes empty scratch-deadbe.json automatically
+  saveHandoff({ cwd: '/tmp/work/my-repo', summary: 'Updated note', event: 'manual' }, opts);
+  assert.equal(fs.existsSync(path.join(handoffsDir, 'scratch-deadbe.json')), false);
+
+  fs.rmSync(tmpState, { recursive: true, force: true });
+});
+
+test('Failure DNA normalizes compound/rtk commands, prunes 7d TTL, preserves active LRU key, and deduplicates inside cooldown', () => {
+  const tmpState = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-fdna-'));
+  const t0 = Date.parse('2026-12-29T10:00:00.000Z');
+  const opts = { stateDir: tmpState, now: t0 };
+
+  // Compound command >240 chars with env + rtk + 2>&1 still normalizes to plain `npm test`
+  const longDir = '/tmp/' + 'a'.repeat(235);
+  const r1 = recordCommandOutcome({
+    cwd: '/tmp/app',
+    command: `cd ${longDir} && NODE_ENV=test rtk npm test 2>&1`,
+    exitCode: 1,
+    errorHint: 'TypeError: x is not a function',
+  }, opts);
+  assert.equal(r1.recorded, 'failure-pending');
+
+  const r2 = recordCommandOutcome({
+    cwd: '/tmp/app',
+    command: 'npm test',
+    exitCode: 0,
+  }, { ...opts, now: t0 + 30_000 });
+  assert.equal(r2.recorded, 'failure-dna');
+  assert.match(r2.entry.detail, /TypeError: x is not a function/);
+
+  // Immediate repeat fail -> pass within 10m cooldown updates in place (no duplicate row!)
+  recordCommandOutcome({ cwd: '/tmp/app', command: 'npm test', exitCode: 1 }, { ...opts, now: t0 + 60_000 });
+  const r3 = recordCommandOutcome({ cwd: '/tmp/app', command: 'npm test', exitCode: 0 }, { ...opts, now: t0 + 90_000 });
+  assert.equal(r3.deduped, true);
+  const expRows = fs.readFileSync(path.join(tmpState, 'memory', 'experiences.jsonl'), 'utf8').trim().split('\n');
+  assert.equal(expRows.length, 1);
+
+  // Stale pending entry (>7d) is pruned automatically
+  const pendingPath = path.join(tmpState, 'memory', 'pending-failures.json');
+  fs.writeFileSync(pendingPath, JSON.stringify({
+    'old::pytest': { ts: '2026-12-01T00:00:00.000Z', cwd: '/tmp/app', command: 'pytest', exitCode: 1 },
+  }));
+  recordCommandOutcome({ cwd: '/tmp/app', command: 'npm test', exitCode: 0 }, { ...opts, now: t0 + 100_000 });
+  const afterPrune = JSON.parse(fs.readFileSync(pendingPath, 'utf8'));
+  assert.equal(Object.hasOwn(afterPrune, 'old::pytest'), false);
+
+  // 41-key LRU retention: re-failing the oldest key moves it to tail so it survives the 41st entry
+  for (let i = 0; i < 40; i++) {
+    recordCommandOutcome({ cwd: '/tmp/app', command: `pytest test_${i}.py`, exitCode: 1 }, { ...opts, now: t0 + 200_000 + i });
+  }
+  recordCommandOutcome({ cwd: '/tmp/app', command: 'pytest test_0.py', exitCode: 1 }, { ...opts, now: t0 + 201_000 });
+  recordCommandOutcome({ cwd: '/tmp/app', command: 'pytest test_40.py', exitCode: 1 }, { ...opts, now: t0 + 201_001 });
+  const lruPending = JSON.parse(fs.readFileSync(pendingPath, 'utf8'));
+  assert.equal(Object.keys(lruPending).length, 40);
+  assert.ok(Object.keys(lruPending).some((k) => k.endsWith('::pytest test_0.py')), 'Re-failed oldest key must survive LRU eviction');
+  assert.equal(Object.keys(lruPending).some((k) => k.endsWith('::pytest test_1.py')), false, 'Unrefreshed key 1 must be evicted');
 
   fs.rmSync(tmpState, { recursive: true, force: true });
 });

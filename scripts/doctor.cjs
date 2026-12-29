@@ -9,7 +9,7 @@ const { verifySkillLinks, verifyDeepReferences } = require('./verify-refs.cjs');
 const { checkAllClis } = require('./check-clis.cjs');
 const { resolveMemoryDir, recallMemory } = require('./memory-engine.cjs');
 const { loadVaultIndex } = require('./lesson-vault.cjs');
-const { auditCoreMcps } = require('./mcp-sync.cjs');
+const { auditCoreMcps, hasCodexFeaturesHooksEnabled } = require('./mcp-sync.cjs');
 
 const LEGACY_UNPREFIXED_NAMES = new Set([
   'init', 'research', 'grill', 'spec', 'plan', 'build', 'fix', 'review', 'ship', 'retro', 'absorb',
@@ -75,7 +75,6 @@ function checkHooksJson(jsonPath, requiredEvents, bridgePath) {
         missing.push(ev);
         continue;
       }
-      // Verify the actual node binary referenced in each managed hook is an executable file
       for (const entry of list) {
         for (const h of (entry.hooks || [])) {
           if (h && typeof h.command === 'string' && h.command.includes(bridgePath)) {
@@ -96,15 +95,100 @@ function checkHooksJson(jsonPath, requiredEvents, bridgePath) {
   }
 }
 
+function checkAntigravityPluginHooks(hooksJsonPath, rootDir) {
+  if (!fs.existsSync(hooksJsonPath)) {
+    return { ok: false, detail: `missing ${hooksJsonPath}` };
+  }
+  try {
+    const cfg = JSON.parse(fs.readFileSync(hooksJsonPath, 'utf8'));
+    if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) {
+      return { ok: false, detail: 'hooks.json must be a JSON object' };
+    }
+    const required = [
+      { event: 'SessionStart', grouped: false, mode: 'session-start' },
+      { event: 'PreToolUse', grouped: true, mode: 'pre-tool' },
+      { event: 'PostToolUse', grouped: true, mode: 'post-tool' },
+      { event: 'Stop', grouped: false, mode: 'stop' },
+    ];
+    const found = new Set();
+    const errors = [];
+
+    for (const [hookName, spec] of Object.entries(cfg)) {
+      if (!spec || typeof spec !== 'object' || spec.enabled === false) continue;
+      for (const req of required) {
+        const list = spec[req.event];
+        if (!Array.isArray(list) || list.length === 0) continue;
+        found.add(req.event);
+        if (req.grouped) {
+          for (const g of list) {
+            if (!g || typeof g.matcher !== 'string' || !g.matcher.trim()) {
+              errors.push(`${hookName}.${req.event} missing non-empty matcher`);
+            }
+          }
+        }
+        const handlers = req.grouped
+          ? list.flatMap((g) => (g && Array.isArray(g.hooks) ? g.hooks : []))
+          : list;
+        if (handlers.length === 0) {
+          errors.push(`${hookName}.${req.event} has no handlers`);
+          continue;
+        }
+        for (const h of handlers) {
+          if (!h || typeof h.command !== 'string') {
+            errors.push(`${hookName}.${req.event} missing command`);
+            continue;
+          }
+          const bin = extractNodeBinFromCommand(h.command);
+          if (!isExecutableBinary(bin)) {
+            errors.push(`${hookName}.${req.event} non-executable bin "${bin}"`);
+          }
+          const scriptMatch = h.command.match(/(?:"([^"]+\.cjs)"|'([^']+\.cjs)'|(\.\/[^\s"']+\.cjs))/);
+          if (!scriptMatch) {
+            errors.push(`${hookName}.${req.event} missing .cjs target`);
+          } else {
+            const relScript = scriptMatch[1] || scriptMatch[2] || scriptMatch[3];
+            const absScript = path.resolve(rootDir, relScript);
+            if (!fs.existsSync(absScript)) {
+              errors.push(`${hookName}.${req.event} missing target ${relScript}`);
+            }
+          }
+          if (!h.command.includes('bridge.cjs') || !h.command.includes(`antigravity ${req.mode}`)) {
+            errors.push(`${hookName}.${req.event} must route via bridge.cjs antigravity ${req.mode}`);
+          }
+        }
+      }
+    }
+
+    const missing = required.filter((r) => !found.has(r.event)).map((r) => r.event);
+    if (missing.length > 0) errors.push(`missing events: ${missing.join(', ')}`);
+    return {
+      ok: errors.length === 0,
+      detail: errors.length === 0
+        ? `${required.length} events routed via bridge.cjs antigravity`
+        : errors.slice(0, 3).join('; '),
+    };
+  } catch (e) {
+    return { ok: false, detail: `invalid hooks.json (${e.message})` };
+  }
+}
+
 function countValidEntries(dir) {
   if (!fs.existsSync(dir)) return { total: 0, broken: 0, legacyStale: [] };
   let total = 0;
   let broken = 0;
   const legacyStale = [];
   for (const name of fs.readdirSync(dir)) {
-    if (name.startsWith('.')) continue;
-    total++;
     const full = path.join(dir, name);
+    if (name.startsWith('.')) {
+      // Ignore regular dotfiles (.DS_Store, .gitignore) but still catch dangling dot-symlinks (e.g. broken .venv)
+      try {
+        if (fs.lstatSync(full).isSymbolicLink() && !fs.existsSync(full)) {
+          broken++;
+        }
+      } catch {}
+      continue;
+    }
+    total++;
     if (!fs.existsSync(full)) broken++;
     if (LEGACY_UNPREFIXED_NAMES.has(name) || name.startsWith('pack-')) {
       try {
@@ -151,9 +235,12 @@ function runDoctor(opts = {}) {
   // Unified ~/.harness-kit/gstack runtime & Auto-Memory Engine
   const stateOpts = { home: opts.home, stateDir: opts.stateDir };
   const stateDir = resolveStateDir(stateOpts);
-  const gstackLink = checkSymlinkTarget(path.join(stateDir, 'gstack'), path.join(root, 'vendor', 'gstack'));
-  const gstackSampleOk = fs.existsSync(path.join(stateDir, 'gstack', 'office-hours', 'sections', 'preflight.md')) &&
-    isExecutableBinary(path.join(stateDir, 'gstack', 'bin', 'gstack-learnings-search'));
+  const gstackDir = path.join(stateDir, 'gstack');
+  const gstackLink = checkSymlinkTarget(gstackDir, path.join(root, 'vendor', 'gstack'));
+  const gstackBinDir = path.join(gstackDir, 'bin');
+  const gstackBinCount = fs.existsSync(gstackBinDir) ? fs.readdirSync(gstackBinDir).filter((x) => !x.startsWith('.')).length : 0;
+  const gstackSampleOk = fs.existsSync(path.join(gstackDir, 'office-hours', 'sections', 'preflight.md')) &&
+    isExecutableBinary(path.join(gstackBinDir, 'gstack-learnings-search'));
   const memDir = resolveMemoryDir(stateOpts);
   const memLessonsOk = fs.existsSync(path.join(memDir, 'lessons.jsonl')) && fs.existsSync(path.join(memDir, 'MEMORY.md'));
   const memStats = memLessonsOk ? recallMemory('', { ...stateOpts, cwd: root, skipVault: true }) : null;
@@ -161,7 +248,7 @@ function runDoctor(opts = {}) {
     name: 'Auto-Memory Engine & Unified Gstack Runtime',
     ok: gstackLink.ok && gstackSampleOk && memLessonsOk,
     detail: (gstackLink.ok && gstackSampleOk && memLessonsOk)
-      ? `gstack sections+32 bins: ok | auto-memory: ${memStats.lessons.length} lessons, ${memStats.experiences.length} experiences`
+      ? `gstack sections+${gstackBinCount} bins: ok | auto-memory: ${memStats.totalLessons ?? memStats.lessons.length} lessons, ${memStats.totalExperiences ?? memStats.experiences.length} experiences`
       : `gstack=${gstackLink.ok && gstackSampleOk} memory=${memLessonsOk}`,
   });
 
@@ -177,13 +264,20 @@ function runDoctor(opts = {}) {
     });
   }
 
-  // Antigravity
+  // Antigravity Plugin + Plugin Hooks (`hooks.json`)
   const agyPlugin = checkSymlinkTarget(path.join(home, '.gemini', 'config', 'plugins', 'HarnessKit'), root);
   const oldMyKitExists = fs.existsSync(path.join(home, '.gemini', 'config', 'plugins', 'MyKit'));
   checks.push({
     name: 'Antigravity Plugin',
     ok: agyPlugin.ok && !oldMyKitExists,
     detail: oldMyKitExists ? 'old MyKit plugin still active (conflict)' : agyPlugin.detail,
+  });
+
+  const agyHooks = checkAntigravityPluginHooks(path.join(root, 'hooks.json'), root);
+  checks.push({
+    name: 'Antigravity Plugin Hooks (`hooks.json`)',
+    ok: agyHooks.ok,
+    detail: agyHooks.detail,
   });
 
   const agySkills = countValidEntries(path.join(home, '.gemini', 'config', 'skills'));
@@ -233,7 +327,7 @@ function runDoctor(opts = {}) {
 
   const claudeHooks = checkHooksJson(
     path.join(home, '.claude', 'settings.json'),
-    ['SessionStart', 'PreToolUse', 'PostToolUse', 'PreCompact', 'Stop'],
+    ['SessionStart', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'PreCompact', 'Stop'],
     bridgePath
   );
   checks.push({
@@ -255,6 +349,7 @@ function runDoctor(opts = {}) {
     }
   }
   const codexSkillsDir = path.join(home, '.codex', 'skills');
+  const codexSkillsHealth = countValidEntries(codexSkillsDir);
   const codexHarnessSkills = fs.existsSync(codexSkillsDir)
     ? fs.readdirSync(codexSkillsDir).filter((x) => x.startsWith('harness-')).length
     : 0;
@@ -264,11 +359,11 @@ function runDoctor(opts = {}) {
     bridgePath
   );
   const codexTomlPath = path.join(home, '.codex', 'config.toml');
-  const codexHooksEnabled = !fs.existsSync(codexTomlPath) || /hooks\s*=\s*true/.test(fs.readFileSync(codexTomlPath, 'utf8'));
+  const codexHooksEnabled = !fs.existsSync(codexTomlPath) || hasCodexFeaturesHooksEnabled(fs.readFileSync(codexTomlPath, 'utf8'));
   checks.push({
     name: 'Codex CLI Parity (`$harness-*` skills & `.toml` agents)',
-    ok: codexRule.ok && codexManaged >= 14 && codexBakTrash === 0 && codexHarnessSkills >= (11 + enabledDomains.length) && codexHooks.ok && codexHooksEnabled,
-    detail: `AGENTS.md: ${codexRule.ok ? 'ok' : 'bad'} | skills: ${codexHarnessSkills} harness-* | agents: ${codexManaged} .toml${codexBakTrash ? ` (${codexBakTrash} .bak trash!)` : ''} | hooks: ${codexHooks.detail} | config.toml: ${codexHooksEnabled ? 'on' : 'OFF'}`,
+    ok: codexRule.ok && codexManaged >= 14 && codexBakTrash === 0 && codexSkillsHealth.broken === 0 && codexHarnessSkills >= (11 + enabledDomains.length) && codexHooks.ok && codexHooksEnabled,
+    detail: `AGENTS.md: ${codexRule.ok ? 'ok' : 'bad'} | skills: ${codexHarnessSkills} harness-* (${codexSkillsHealth.broken} broken) | agents: ${codexManaged} .toml${codexBakTrash ? ` (${codexBakTrash} .bak trash!)` : ''} | hooks: ${codexHooks.detail} | config.toml: ${codexHooksEnabled ? 'on' : 'OFF'}`,
   });
 
   // Orca (root + config/ mirror)
@@ -329,4 +424,10 @@ function runDoctor(opts = {}) {
   return { ok: allOk, checks };
 }
 
-module.exports = { runDoctor, extractNodeBinFromCommand, isExecutableBinary };
+module.exports = {
+  runDoctor,
+  extractNodeBinFromCommand,
+  isExecutableBinary,
+  checkAntigravityPluginHooks,
+  countValidEntries,
+};

@@ -129,8 +129,16 @@ function safeSymlink(target, linkPath, stateOpts = {}, rootDir = ROOT) {
 function cleanManagedSymlinks(dir, rootDir = ROOT) {
   if (!fs.existsSync(dir)) return;
   for (const name of fs.readdirSync(dir)) {
-    if (PRESERVED_USER_SKILLS.has(name)) continue;
     const full = path.join(dir, name);
+    if (name === '.venv') {
+      try {
+        if (fs.lstatSync(full).isSymbolicLink() && !fs.existsSync(full)) {
+          fs.unlinkSync(full);
+        }
+      } catch {}
+      continue;
+    }
+    if (PRESERVED_USER_SKILLS.has(name)) continue;
     if (isManagedSymlink(full, rootDir)) {
       fs.unlinkSync(full);
     }
@@ -247,7 +255,13 @@ function generateCodexSkills(commandItems, codexSkillsDir, stateOpts, rootDir) {
     ensureDir(destDir);
     const raw = fs.readFileSync(path.join(item.fullPath, 'SKILL.md'), 'utf8');
     const fm = parseFrontmatter(raw) || {};
-    const body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, '').trim();
+    const body = raw
+      .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, '')
+      .trim()
+      .replace(/\]\((\.\.\/[^)\s]+)\)/g, (m, rel) => {
+        const abs = path.resolve(item.fullPath, rel);
+        return fs.existsSync(abs) ? `](${abs})` : m;
+      });
     const out = [
       '---',
       `name: ${item.name}`,
@@ -396,7 +410,8 @@ function mergeClaudeHooks(settingsPath, bridgePath, preloadedCfg, stateOpts) {
   const mapping = [
     ['SessionStart', 'session-start', null],
     ['PreToolUse', 'pre-tool', '*'],
-    ['PostToolUse', 'post-tool', '*'],
+    ['PostToolUse', 'post-tool', 'Bash'],
+    ['PostToolUseFailure', 'post-tool', 'Bash'],
     ['PreCompact', 'pre-compact', null],
     ['Stop', 'stop', null],
   ];
@@ -508,7 +523,9 @@ function installAll(opts = {}) {
 
   for (const ruleFile of ['GEMINI.md', 'CLAUDE.md']) {
     const p = path.join(agyConfigDir, ruleFile);
-    if (isManagedSymlink(p, root)) safeSymlink(coreRule, p, stateOpts, root);
+    let exists = false;
+    try { fs.lstatSync(p); exists = true; } catch {}
+    if (!exists || isManagedSymlink(p, root)) safeSymlink(coreRule, p, stateOpts, root);
   }
 
   const agySkillsDir = path.join(agyConfigDir, 'skills');

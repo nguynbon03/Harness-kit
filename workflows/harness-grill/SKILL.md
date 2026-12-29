@@ -1,25 +1,26 @@
 ---
 name: harness:grill
-description: Relentless Socratic alignment, product framing (gstack office-hours), and shared domain glossary + ADR creation (Matt Pocock grill-with-docs).
+description: 5-angle product consultant (End-User UX, Business, Ops, Tech/4-Flow, Security) using live benchmark sites, proactive missing-feature defaults, and domain glossary + ADR framing.
 user-invocable: true
-disable-model-invocation: true
 argument-hint: "<idea, feature, or problem>"
 ---
 
-# `/harness:grill` — Socratic Alignment, Product Framing & Domain Glossary
+# `/harness:grill` — 5-Angle Product Consultant, Benchmark Parity & Domain Glossary
 
-Use before `/harness:spec` and `/harness:plan` whenever requirements are ambiguous, high-stakes, or cross-domain.
+Use before `/harness:spec` and `/harness:plan` whenever requirements are ambiguous, high-stakes, cross-domain, or when the user gives a brief request and needs proactive domain guidance.
 
 ## Verbatim Playbooks (Read Matching Branch)
+- **5-Angle Consultant & Benchmark Parity**: [`references/multi-angle-consultant.md`](references/multi-angle-consultant.md)
 - **Code & domain modeling**: [`references/matt-grill-with-docs.md`](references/matt-grill-with-docs.md) (updates `GLOSSARY.md` & ADRs inline)
 - **Non-code / general grilling**: [`references/matt-grill-me.md`](references/matt-grill-me.md)
 - **Startup / monetization product framing**: [`references/gstack-office-hours.md`](references/gstack-office-hours.md)
 
 ## Steps
-1. **Scout before asking**: Inspect repo files, `README.md`, and `docs/GLOSSARY.md` first so you never ask what disk already answers.
-2. **Pressure-test premise**: Clarify commercial vs learning goal, target user pain, narrowest valuable wedge, and explicit Non-Goals.
-3. **Walk every decision branch**: Ask 1–3 focused questions per turn with a concrete recommended default until zero major ambiguities remain.
-4. **Lock shared language**: Record crisp 1-line definitions in `docs/GLOSSARY.md` and non-obvious decisions in `docs/adr/`.
+1. **Scout before asking**: Inspect repo files, `README.md`, `docs/GLOSSARY.md`, `harness vault search`, and live benchmark teardowns from `/harness:research` first so you never ask what disk or real sites already answer.
+2. **Examine all 5 Angles**:
+   - **(1) End-User UX & Flows** · **(2) Business & Monetization** · **(3) Operations & Admin** · **(4) Technical & 4 Edge Flows** · **(5) Security, Trust & Compliance**.
+3. **Proactively Suggest Missing Features & Sensible Defaults**: When the user has less domain experience or omitted standard category features seen on live benchmark sites, present a concise Missing Features table (`MVP` vs `Phase 2`) with 1 concrete **(Recommended)** default per decision.
+4. **Walk remaining ambiguities & lock language**: Ask only 2–4 high-leverage questions per turn until zero major ambiguities remain; record 1-line definitions in `docs/GLOSSARY.md` and key trade-offs in `docs/adr/`.
 
 ## Done means
-- Goal, user outcome, Non-Goals, and critical trade-offs are locked with zero remaining ambiguity; ready for `/harness:spec`.
+- All 5 angles, benchmark parity suggestions, Goal, Non-Goals, and critical trade-offs are locked with zero remaining ambiguity; ready for `/harness:spec`.
