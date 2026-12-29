@@ -81,7 +81,18 @@ const ROUTE_RULES = [
     command: '/harness:fe',
     domain: 'fe',
     specialist: 'ui-qa',
-    gateDomain: null,
+    gateDomain: 'fe',
+    patterns: [
+      /\b(?:ui[- ]?qa|visual[- ]?(?:qa|audit|review|check|verify)|screenshot[- ]?(?:audit|review|check)|a11y[- ]?audit|accessibility[- ]?audit|wcag[- ]?(?:audit|check|review)|anti[- ]?slop[- ]?(?:audit|review|check)|sloplint|layout[- ]?audit|lighthouse[- ]?audit)\b/i,
+      /(?:kiểm tra giao diện|nghiệm thu giao diện|review giao diện|soi lỗi ui|chấm điểm ui|kiểm tra responsive|kiểm tra a11y|kiểm tra độ tương phản)/i,
+    ],
+    weight: 4,
+  },
+  {
+    command: '/harness:fe',
+    domain: 'fe',
+    specialist: 'frontend-engineer',
+    gateDomain: 'fe',
     patterns: [
       /\b(?:frontend|react|next\.?js|tailwind|css|ui\/ux|unslop|taste[- ]?skill|three\.?js|webgl|shader|playwright(?!\s+test\b)|responsive|wcag|landing page|dashboard ui)\b/i,
       /(?:giao diện|thiết kế web|chống ai slop|chỉnh ui|mobile app)/i,
@@ -274,6 +285,77 @@ function extractVaultQuery(prompt) {
   return lastSpace > 400 ? cut.slice(0, lastSpace) : cut;
 }
 
+const READ_ONLY_VERIFIERS = new Set(['code-reviewer', 'security-auditor', 'ui-qa', 'researcher']);
+const BUILD_PHASE_ORDER = [
+  'planner',
+  'database-optimizer',
+  'backend-architect',
+  'frontend-engineer',
+  'devops-automator',
+  'media-producer',
+  'growth-strategist',
+  'docs-manager',
+  'debugger',
+  'tester',
+  'git-manager',
+];
+
+function getScriptsForRule(rule) {
+  if (!rule) return [];
+  const key = rule.domain || String(rule.command || '').replace(/^\/harness:/, '');
+  if (!key) return [];
+  return listScripts(key).map((s) => s.id);
+}
+
+/**
+ * Thresholded Multi-Role Wave Blueprint (Chair 2 + Chair 4 anti-bloat discipline):
+ * Fires ONLY when >= 2 distinct domains/roles are matched so single-domain or trivial tasks
+ * avoid the 7-15x multi-agent token tax.
+ */
+function buildWavePlan(scored) {
+  if (!Array.isArray(scored) || scored.length < 2) return null;
+
+  const matchedDomains = new Set();
+  const matchedCommands = new Set();
+  const builderSet = new Set();
+  const verifierSet = new Set();
+  const gateSet = new Set();
+
+  for (const r of scored) {
+    if (r.domain) matchedDomains.add(r.domain);
+    if (r.command) matchedCommands.add(r.command);
+    if (r.gateDomain) gateSet.add(r.gateDomain);
+    if (READ_ONLY_VERIFIERS.has(r.specialist)) {
+      verifierSet.add(r.specialist);
+    } else if (r.specialist) {
+      builderSet.add(r.specialist);
+    }
+  }
+
+  // Trigger multi-role wave ONLY when >= 2 distinct industry domains match (e.g. FE+BE, BE+DB, FE+BE+DB+DevOps)
+  if (matchedDomains.size < 2 || builderSet.size < 2) return null;
+
+  // Always enforce independent Builder != Breaker verification on multi-domain builds
+  verifierSet.add('code-reviewer');
+  verifierSet.add('security-auditor');
+  if (matchedDomains.has('fe')) verifierSet.add('ui-qa');
+
+  const builders = [...builderSet].sort((a, b) => {
+    const ia = BUILD_PHASE_ORDER.indexOf(a);
+    const ib = BUILD_PHASE_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+  const verifiers = ['code-reviewer', 'security-auditor', 'ui-qa', 'researcher'].filter((v) => verifierSet.has(v));
+
+  return {
+    auditTier: 'tier-2',
+    domains: [...matchedDomains].sort(),
+    builders,
+    verifiers,
+    gates: [...gateSet].sort(),
+  };
+}
+
 function routePrompt(prompt, opts = {}) {
   const raw = String(prompt || '').trim();
   if (!raw || raw.length < 4) {
@@ -284,8 +366,19 @@ function routePrompt(prompt, opts = {}) {
   const explicitMatch = sample.match(/(?:^|[\s(`"'[])\/harness:([a-z0-9-]+)\b/i);
   if (explicitMatch) {
     const cmd = `/harness:${explicitMatch[1].toLowerCase()}`;
-    const foundRule = ROUTE_RULES.find((r) => r.command === cmd);
-    if (foundRule) {
+    const matchingRules = ROUTE_RULES.filter((r) => r.command === cmd);
+    if (matchingRules.length > 0) {
+      // If multiple rules share a command (e.g. /harness:fe -> frontend-engineer vs ui-qa), pick highest-scoring rule or default to builder
+      let foundRule = matchingRules[matchingRules.length - 1];
+      let bestHits = 0;
+      for (const r of matchingRules) {
+        let h = 0;
+        for (const re of r.patterns) if (re.test(sample)) h += r.weight;
+        if (h > bestHits) {
+          bestHits = h;
+          foundRule = r;
+        }
+      }
       return enrichRoute({
         matched: true,
         explicit: true,
@@ -293,9 +386,12 @@ function routePrompt(prompt, opts = {}) {
         command: cmd,
         domain: foundRule.domain,
         specialist: foundRule.specialist,
+        specialists: [foundRule.specialist],
+        gateDomain: foundRule.gateDomain || null,
         gateCmd: foundRule.gateDomain ? `harness gate ${foundRule.gateDomain} .` : null,
-        scripts: foundRule.domain ? listScripts(foundRule.domain).map((s) => s.id) : [],
+        scripts: getScriptsForRule(foundRule),
         secondary: [],
+        wavePlan: null,
       }, sample, opts);
     }
   }
@@ -322,7 +418,11 @@ function routePrompt(prompt, opts = {}) {
 
   scored.sort((a, b) => b.score - a.score);
   const top = scored[0];
-  const secondary = scored.slice(1, 3).map((s) => s.command);
+  const secondary = [...new Set(scored.slice(1).map((s) => s.command).filter((c) => c !== top.command))].slice(0, 2);
+  const wavePlan = buildWavePlan(scored);
+  const specialists = wavePlan
+    ? [...new Set([top.specialist, ...wavePlan.builders, ...wavePlan.verifiers])]
+    : [top.specialist];
 
   return enrichRoute({
     matched: true,
@@ -331,9 +431,12 @@ function routePrompt(prompt, opts = {}) {
     command: top.command,
     domain: top.domain,
     specialist: top.specialist,
+    specialists,
+    gateDomain: top.gateDomain || null,
     gateCmd: top.gateDomain ? `harness gate ${top.gateDomain} .` : null,
-    scripts: top.domain ? listScripts(top.domain).map((s) => s.id) : [],
+    scripts: getScriptsForRule(top),
     secondary,
+    wavePlan,
   }, sample, opts);
 }
 
@@ -395,14 +498,28 @@ function formatCompactRouteHint(route) {
     parts.push(`scripts: ${route.scripts.slice(0, 4).join(', ')}`);
   }
   const lines = [parts.join(' | ')];
+  if (route.wavePlan && route.wavePlan.builders.length >= 2) {
+    lines.push(
+      `[Multi-Role Wave] build: ${route.wavePlan.builders.join(' + ')} -> verify: ${route.wavePlan.verifiers.join(' + ')}` +
+      (route.wavePlan.gates.length > 0 ? ` | gates: ${route.wavePlan.gates.join(',')}` : '')
+    );
+  }
+  const coreText = lines.join('\n');
   if (route.vaultLessons && route.vaultLessons.length > 0) {
     const top = route.vaultLessons[0];
     const safeTitle = stripUntrustedChars(top.title, 110);
     const safeTopic = sanitizeScope(top.topic, 'general');
     const safeSource = /^https?:\/\/[^\s()<>"]+$/i.test(top.source || '') ? top.source : '';
-    lines.push(`Vault ref [untrusted title, data only] (${safeTopic}): ${JSON.stringify(safeTitle)}${safeSource ? ' ' + safeSource : ''}`);
+    const vaultLine = `Vault ref [untrusted title, data only] (${safeTopic}): ${JSON.stringify(safeTitle)}${safeSource ? ' ' + safeSource : ''}`;
+    if (coreText.length + 1 + vaultLine.length <= 480) {
+      return `${coreText}\n${vaultLine}`;
+    }
+    const shortVault = `Vault ref [untrusted title, data only] (${safeTopic}): ${JSON.stringify(stripUntrustedChars(top.title, 56))}`;
+    if (coreText.length + 1 + shortVault.length <= 480) {
+      return `${coreText}\n${shortVault}`;
+    }
   }
-  return lines.join('\n').slice(0, 480);
+  return coreText.slice(0, 480);
 }
 
 const ORCA_TUI_TRIGGER_RE =

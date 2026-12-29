@@ -44,9 +44,9 @@ test('gate-runner security gate passes on clean workspace and catches real eval(
   }
 });
 
-test('gate-runner allowlisted scripts execute safely, reject dangerous IDs/flags, and isolate Python -I from cwd/ast.py RCE', () => {
+test('gate-runner allowlisted scripts execute safely, reject dangerous IDs/flags/subcommands, and isolate Python -I from cwd/ast.py RCE', () => {
   const scripts = listScripts();
-  assert.ok(scripts.length >= 13);
+  assert.equal(scripts.length, 32, `Expected 32 allowlisted scripts, got ${scripts.length}`);
   for (const s of scripts) {
     assert.equal(s.exists, true, `Allowlisted script missing on disk: ${s.id} -> ${s.relPath}`);
   }
@@ -57,10 +57,31 @@ test('gate-runner allowlisted scripts execute safely, reject dangerous IDs/flags
   const remRes = runAllowlistedScript('remotion-verify', []);
   assert.equal(remRes.exitCode, 0, remRes.output);
 
-  // Removed secret/write scripts MUST be rejected
+  const presetsRes = runAllowlistedScript('design-md-presets', ['--list']);
+  assert.equal(presetsRes.exitCode, 0, presetsRes.output);
+
+  const maskaraRes = runAllowlistedScript('factory-maskara-scan', ['--self-check']);
+  assert.equal(maskaraRes.exitCode, 0, maskaraRes.output);
+
+  // Removed secret/write/RCE scripts MUST be rejected
   assert.throws(() => runAllowlistedScript('resolve-env', ['--help']), /not in the allowlist/);
   assert.throws(() => runAllowlistedScript('set-active-plan', []), /not in the allowlist/);
+  assert.throws(() => runAllowlistedScript('unslop-gate-status', []), /not in the allowlist/);
   assert.throws(() => runAllowlistedScript('../../etc/passwd', []), /not in the allowlist/);
+
+  // Positional write subcommands & expanded mutating/network flags MUST be blocked
+  assert.throws(() => runAllowlistedScript('design-md-presets', ['vercel']), /Blocked subcommand/);
+  assert.throws(() => runAllowlistedScript('design-md-presets', ['--list', '--force']), /Blocked write\/network flag/);
+  assert.throws(() => runAllowlistedScript('factory-maskara-scan', ['redact', 'a.txt']), /Blocked subcommand/);
+  assert.throws(() => runAllowlistedScript('unslop-text', ['apply', 'a.md']), /Blocked subcommand/);
+  assert.throws(() => runAllowlistedScript('unslop-text', ['begin', 'a.md']), /Blocked subcommand/);
+  assert.throws(() => runAllowlistedScript('sloplint', ['--before']), /Blocked write\/network flag/);
+  assert.throws(() => runAllowlistedScript('sloplint', ['--render']), /Blocked write\/network flag/);
+  assert.throws(() => runAllowlistedScript('sloplint', ['--url=http://127.0.0.1']), /Blocked write\/network flag/);
+  assert.throws(() => runAllowlistedScript('cf-validate-findings', ['--unsafe-open']), /Blocked write\/network flag/);
+  assert.throws(() => runAllowlistedScript('session-metrics-read', ['--compare-run']), /Blocked write\/network flag/);
+  assert.throws(() => runAllowlistedScript('session-metrics-read', ['--refresh-pricing']), /Blocked write\/network flag/);
+  assert.throws(() => runAllowlistedScript('harness2-provenance', ['extra']), /Too many arguments/);
 
   // Write/network/mutating flags, argparse prefix abbreviations & attached short-flags MUST be rejected
   assert.throws(() => runAllowlistedScript('ui-ux-search', ['--persist']), /Blocked write\/network flag/);
@@ -94,8 +115,59 @@ test('gate-runner allowlisted scripts execute safely, reject dangerous IDs/flags
   }
 });
 
+test('gate-runner fe domain gate passes clean FE, catches layout-thrash motion, and skips non-FE backend repos cleanly', () => {
+  const cleanFe = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-fe-clean-'));
+  const dirtyFe = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-fe-dirty-'));
+  const backendOnly = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-fe-be-'));
+  try {
+    fs.writeFileSync(
+      path.join(cleanFe, 'index.html'),
+      '<!doctype html><html lang="en"><head><title>App</title></head><body><main><h1>Order Book</h1><button type="button">Submit</button></main></body></html>\n'
+    );
+    fs.writeFileSync(
+      path.join(cleanFe, 'styles.css'),
+      [
+        ':root { --focus-ring: #0f172a; }',
+        'html, body { overflow-x: clip; }',
+        '.btn { transition: transform 150ms ease, opacity 150ms ease; }',
+        '.btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }',
+        '@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }',
+      ].join('\n') + '\n'
+    );
+    fs.writeFileSync(
+      path.join(cleanFe, 'DESIGN.md'),
+      '# Design System\n\nIntentional Swiss technical grid typography and spacing tokens for production UI.\n'
+    );
+    const cleanRes = runGate('fe', cleanFe);
+    assert.equal(cleanRes.ok, true, `Clean FE failed: ${JSON.stringify(cleanRes.results)}`);
+    assert.equal(cleanRes.results.find((r) => r.name === 'sloplint').status, 'pass');
+    assert.equal(cleanRes.results.find((r) => r.name === 'motion-verify').status, 'pass');
+    assert.equal(cleanRes.results.find((r) => r.name === 'design-md-verify').status, 'pass');
+
+    fs.writeFileSync(
+      path.join(dirtyFe, 'bad.css'),
+      '.box { transition: width 300ms ease; }\n@keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }\n'
+    );
+    const dirtyRes = runGate('fe', dirtyFe);
+    assert.equal(dirtyRes.ok, false, 'Layout-thrash CSS + missing focus-visible/reduced-motion MUST fail FE gate');
+    assert.equal(dirtyRes.results.find((r) => r.name === 'sloplint').status, 'fail');
+    assert.equal(dirtyRes.results.find((r) => r.name === 'motion-verify').status, 'fail');
+
+    fs.writeFileSync(path.join(backendOnly, 'worker.py'), 'def main():\n    return 42\n');
+    const beRes = runGate('fe', backendOnly);
+    assert.equal(beRes.ok, true, `Backend-only dir must not false-fail FE gate: ${JSON.stringify(beRes.results)}`);
+    assert.equal(beRes.results.find((r) => r.name === 'sloplint').status, 'skip');
+    assert.equal(beRes.results.find((r) => r.name === 'design-md-verify').status, 'skip');
+  } finally {
+    fs.rmSync(cleanFe, { recursive: true, force: true });
+    fs.rmSync(dirtyFe, { recursive: true, force: true });
+    fs.rmSync(backendOnly, { recursive: true, force: true });
+  }
+});
+
 test('receipts recognizes authoritative harness verification commands and rejects non-verifying flags/subcommands', () => {
   assert.equal(isVerificationCommand('harness gate security .'), true);
+  assert.equal(isVerificationCommand('harness gate fe .'), false);
   assert.equal(isVerificationCommand('harness progress check .'), true);
   assert.equal(isVerificationCommand('harness doctor'), true);
   assert.equal(isVerificationCommand('harness gate --help'), false);

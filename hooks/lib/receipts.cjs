@@ -9,7 +9,7 @@ const HEX64_RE = /^[0-9a-f]{64}$/i;
 const SLEEP_BUF = new Int32Array(new SharedArrayBuffer(4));
 
 const PREFIX_RE = String.raw`(?:(?:[A-Za-z_]\w*=\S*|timeout\s+\S+|rtk|npx|bunx|pnpm\s+(?:exec|dlx)|uv\s+run|poetry\s+run|python3?\s+-m)\s+)*`;
-const TOOL_RE = String.raw`(?:node\s+--test|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|lint|build|verify|typecheck|check)(?::[\w:-]+)?|pytest|vitest|jest|tsc|cargo\s+(?:test|check|build|clippy)|go\s+(?:test|vet|build)|make\s+(?:test|check|lint)|harness\s+(?:doctor|verify|gate(?:\s+(?:--json|--deep))*\s+(?!-|(?:mmo|progress|growth|data)\b)[a-zA-Z0-9_-]+|progress\s+check))`;
+const TOOL_RE = String.raw`(?:node\s+--test|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|lint|build|verify|typecheck|check)(?::[\w:-]+)?|pytest|vitest|jest|tsc|cargo\s+(?:test|check|build|clippy)|go\s+(?:test|vet|build)|make\s+(?:test|check|lint)|harness\s+(?:doctor|verify|gate(?:\s+(?:--json|--deep))*\s+(?!-|(?:mmo|progress|growth|data|fe)\b)[a-zA-Z0-9_-]+|progress\s+check))`;
 const VERIFY_SEG_RE = new RegExp(`^\\s*${PREFIX_RE}${TOOL_RE}\\b`, 'i');
 const NON_EXEC_SHORT_FLAG_RE = /(?:^|\s)(?:-h|-V)(?=\s|$)/;
 const NON_EXEC_LONG_FLAG_RE = /(?:^|\s)(?:--help|--version|--list|--collect-only|--dry-run)(?=\s|$)/i;

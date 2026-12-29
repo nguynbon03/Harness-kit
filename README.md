@@ -1,6 +1,6 @@
 # Harness Kit (`v5.0.0` — Deterministic Executable Runtime)
 
-Full-stack, zero-happy-path, autonomous multi-harness AI engineering system combining **executable runtime enforcement** (zero-dep 11-tool `harness` MCP stdio server, **5 Core MCPs** `harness`/`graphify`/`serena`/`gitnexus`/`context-mode`, Always-On Accelerators `rtk` auto-rewrite/`ponytail`/`caveman`/`cognee-mac`, `harness gate` + `gitleaks`/`ast-grep`/`osv-scanner`, `PreInvocation`/`UserPromptSubmit` Universal Absorb + Orca TUI + Evidence directives, `PreToolUse` Security & Orca TUI Guard, `harness absorb-audit` & `harness inventory --check-drift`, `PostToolUse` edit/drift sensors + Doom-Loop Breaker, `Stop` HMAC Verification Gate) with **20 `/harness:*` commands**, **5-Angle Product Consulting**, and **14 Role-Matched Specialists** across **Antigravity**, **Claude Code**, **Codex CLI**, and **Orca**.
+Full-stack, zero-happy-path, autonomous multi-harness AI engineering system combining **executable runtime enforcement** (zero-dep 12-tool `harness` MCP stdio server, **5 Core MCPs** `harness`/`graphify`/`serena`/`gitnexus`/`context-mode`, Always-On Accelerators `rtk` auto-rewrite/`ponytail`/`caveman`/`cognee-mac`, `harness gate` + `gitleaks`/`ast-grep`/`osv-scanner`/`sloplint`, `PreInvocation`/`UserPromptSubmit` Universal Absorb + Multi-Role Wave + Orca TUI + Evidence + Shift-Left directives, `PreToolUse` Security & Orca TUI Guard, `harness absorb-audit`, `harness inventory --check-drift`, `harness explain` & `harness telemetry`, `PostToolUse` edit/drift/Shift-Left sensors + Doom-Loop Breaker, `Stop` HMAC Verification Gate) with **20 `/harness:*` commands**, **5-Angle Product Consulting**, and **15 Role-Matched Specialists** across **Antigravity**, **Claude Code**, **Codex CLI**, and **Orca**.
 
 ## 20 First-Class `/harness:*` Commands
 
@@ -22,8 +22,8 @@ Full-stack, zero-happy-path, autonomous multi-harness AI engineering system comb
 
 ## Cross-Harness Rendering & Autonomous Law
 - **Antigravity**: `/harness:<cmd>` natively in `~/.gemini/config/skills/harness-*` + plugin `~/.gemini/config/plugins/HarnessKit` + protojson hooks
-- **Claude Code**: `/harness:<cmd>` natively via `~/.claude/commands/harness/<cmd>.md` (all relative reference links auto-rewritten to verified absolute paths) + 14 native agents (`~/.claude/agents/*.md`, read-only strictly `Read, Grep, Glob`) + 7 hooks (incl. `UserPromptSubmit` router & `Stop` HMAC Verification Gate)
-- **Codex CLI**: Spec-compliant `$harness-<cmd>` skills (`^[a-z0-9-]{1,64}$`, symlinked `references/` & `scripts/`) in `~/.codex/skills/harness-*` + 14 `.toml` agents + 5 hooks (incl. `UserPromptSubmit` router & `Stop` HMAC Gate)
+- **Claude Code**: `/harness:<cmd>` natively via `~/.claude/commands/harness/<cmd>.md` (all relative reference links auto-rewritten to verified absolute paths) + 15 native agents (`~/.claude/agents/*.md`, read-only strictly `Read, Grep, Glob`) + 7 hooks (incl. `UserPromptSubmit` router & `Stop` HMAC Verification Gate)
+- **Codex CLI**: Spec-compliant `$harness-<cmd>` skills (`^[a-z0-9-]{1,64}$`, symlinked `references/` & `scripts/`) in `~/.codex/skills/harness-*` + 15 `.toml` agents + 5 hooks (incl. `UserPromptSubmit` router & `Stop` HMAC Gate)
 - **Orca**: Synced `CLAUDE.md` & `config/{CLAUDE,GEMINI}.md` mirror + autonomous multi-model review (`claude-opus-5-5`, `gemini-4-neon`, `gemini-4-carbon`, `gemini-helium`, `gemini-4-hydrogen` — zero idle `"ok"` loops)
 
 ## CLI Commands
@@ -39,10 +39,12 @@ harness route "<prompt>"                    # Deterministic VI/EN intent router 
 harness absorb-check "<urls or prompt>"     # Pre-check repos/posts/videos against CHERRY_PICK_MATRIX & infer 9-domain targets
 harness absorb-audit [--upstream <d> --repo]# Enforce 100% verbatim completeness against ABSORB_MANIFEST.json (or live upstream)
 harness inventory [--json|--md|--check-drift]# Live disk inventory (workflows, domains, skills, agents, KEEP repos) & zero-drift metric gate
-harness mcp                                 # Start zero-dep Harness Kit MCP stdio server (11 typed tools)
+harness explain [<target>|--all|--orphans]  # Trace Active 7-Layer Execution Graph (command/KEEP repo/agent) & verify zero orphan KEEP repos
+harness telemetry [--days N] [--repo] [--json]# Inspect secret-free activation telemetry (gate compliance, specialist dispatches, unused roles)
+harness mcp                                 # Start zero-dep Harness Kit MCP stdio server (12 typed tools)
 harness script list|run <id> [-- args...]   # List or safely execute allowlisted bundled operational scripts
 harness progress summary|check [dir]        # Check WBS/plan/spec progress sync against changed code files
-harness doctor                              # 19/19 full health, zero-404 link audit, ABSORB_MANIFEST, zero-drift inventory, 5 Core MCPs, Always-On Modes, Scanners, Vault & 19-CLI check
+harness doctor                              # 20/20 full health, zero-404 link audit, ABSORB_MANIFEST, zero-orphan graph, zero-drift inventory, 5 Core MCPs, Always-On Modes, Scanners, Vault & 19-CLI check
 harness domain list                         # List all 9 /harness:<domain> commands
 harness memory status|digest|learn|recall   # Always-on cross-harness Auto-Memory & Cognee-Mac GraphRAG (--graph)
 harness vault status|search|topics|pull     # Live connector to 317+ YouTube/GitHub lessons in lesson-everyday

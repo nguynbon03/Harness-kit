@@ -96,17 +96,17 @@ test('Real Vietnamese & English natural-language prompts route to the expected m
   }
 });
 
-test('100% reachability: EVERY ONE of 14 specialist agents and 20 /harness:* commands triggers via natural prompts & bridge hooks', () => {
+test('100% reachability: EVERY ONE of 15 specialist agents and 20 /harness:* commands triggers via natural prompts & bridge hooks', () => {
   const { spawnSync } = require('node:child_process');
-  const { routePrompt } = require('../scripts/intent-router.cjs');
+  const { routePrompt, formatCompactRouteHint } = require('../scripts/intent-router.cjs');
   const BRIDGE = path.join(ROOT, 'hooks', 'bridge.cjs');
 
-  // Load ALL 14 agent names from disk dynamically so no new/existing agent can ever go dead
+  // Load ALL 15 agent names from disk dynamically so no new/existing agent can ever go dead
   const allAgents = fs.readdirSync(path.join(ROOT, 'agents'))
     .filter((f) => f.endsWith('.md'))
     .map((f) => f.replace(/\.md$/, ''))
     .sort();
-  assert.equal(allAgents.length, 14);
+  assert.equal(allAgents.length, 15);
 
   // Load ALL 20 /harness:* commands (11 workflows + 9 domains) dynamically
   const allCommands = [
@@ -128,8 +128,9 @@ test('100% reachability: EVERY ONE of 14 specialist agents and 20 /harness:* com
     { prompt: 'Ship bản này tạo pr commit và push cùng git worktree giúp tôi', cmd: '/harness:ship', specialist: 'git-manager' },
     { prompt: 'Tổng kết phiên rút kinh nghiệm và cải tiến harness bằng contrastive refinement', cmd: '/harness:retro', specialist: 'planner' },
     { prompt: 'Học repo https://github.com/example/cool-agent và hấp thụ absorb vào harness kit', cmd: '/harness:absorb', specialist: 'researcher' },
-    // 9 Industry Domains
-    { prompt: 'Thiết kế giao diện React dashboard UI đẹp chống AI slop bằng Unslop', cmd: '/harness:fe', specialist: 'ui-qa' },
+    // 9 Industry Domains (both frontend-engineer build & ui-qa read-only visual audit reachable!)
+    { prompt: 'Thiết kế giao diện React dashboard UI đẹp chống AI slop bằng Unslop', cmd: '/harness:fe', specialist: 'frontend-engineer' },
+    { prompt: 'Kiểm tra giao diện responsive WCAG visual QA audit và chụp screenshot review', cmd: '/harness:fe', specialist: 'ui-qa' },
     { prompt: 'Xây API backend thanh toán VietQR và Stripe webhook kèm Better-Auth', cmd: '/harness:be', specialist: 'backend-architect' },
     { prompt: 'Tối ưu database PostgreSQL đánh index ESR và EXPLAIN ANALYZE chống deadlock', cmd: '/harness:db', specialist: 'database-optimizer' },
     { prompt: 'Deploy Cloudflare Workers bằng Docker và cấu hình CI/CD GitHub Actions', cmd: '/harness:devops', specialist: 'devops-automator' },
@@ -154,11 +155,40 @@ test('100% reachability: EVERY ONE of 14 specialist agents and 20 /harness:* com
     if (res.command.startsWith('/harness:')) seenCommands.add(res.command);
   }
 
-  // Verify 100% of all 14 agents & all 20 /harness:* commands were reached!
+  // Verify 100% of all 15 agents & all 20 /harness:* commands were reached!
   const missingAgents = allAgents.filter((a) => !seenAgents.has(a));
   const missingCommands = allCommands.filter((c) => !seenCommands.has(c));
   assert.deepEqual(missingAgents, [], `Unreachable specialist agents: ${missingAgents.join(', ')}`);
   assert.deepEqual(missingCommands, [], `Unreachable /harness:* commands: ${missingCommands.join(', ')}`);
+
+  // Thresholded Multi-Role Wave Blueprint: fires on >=2 domains, stays null on single-domain prompts
+  const singleDom = routePrompt('Xây API backend thanh toán VietQR', { cwd: ROOT, skipVault: true, skipMemory: true });
+  assert.equal(singleDom.wavePlan, null, 'Single-domain prompt must NOT emit multi-agent wave tax');
+
+  const fullStack = routePrompt(
+    'Thiết kế giao diện React Next.js dashboard, xây API backend thanh toán VietQR, tối ưu database PostgreSQL và deploy Cloudflare Workers',
+    { cwd: ROOT, skipVault: true, skipMemory: true }
+  );
+  assert.ok(fullStack.wavePlan, 'Full-stack multi-domain prompt MUST emit wavePlan');
+  assert.deepEqual(
+    fullStack.wavePlan.builders,
+    ['database-optimizer', 'backend-architect', 'frontend-engineer', 'devops-automator']
+  );
+  assert.deepEqual(fullStack.wavePlan.verifiers, ['code-reviewer', 'security-auditor', 'ui-qa']);
+  assert.deepEqual(fullStack.wavePlan.gates, ['be', 'db', 'devops', 'fe']);
+  const waveHint = formatCompactRouteHint(fullStack);
+  assert.match(waveHint, /\[Multi-Role Wave\]/);
+  assert.ok(waveHint.length <= 480, `Wave hint exceeded 480c cap: ${waveHint.length}`);
+
+  // Workflow & FE script surfacing
+  const buildRoute = routePrompt('/harness:build implement slice', { cwd: ROOT, skipVault: true, skipMemory: true });
+  assert.ok(buildRoute.scripts.includes('analyze-complexity'));
+  assert.ok(buildRoute.scripts.includes('ponytail-verify'));
+  const feRoute = routePrompt('/harness:fe build landing page', { cwd: ROOT, skipVault: true, skipMemory: true });
+  assert.equal(feRoute.specialist, 'frontend-engineer');
+  assert.equal(feRoute.gateCmd, 'harness gate fe .');
+  assert.ok(feRoute.scripts.includes('sloplint'));
+  assert.ok(feRoute.scripts.includes('motion-verify'));
 
   // Single-phrase collision & disambiguation checks
   const cpCommit = routePrompt('Please cherry-pick commit abc123 onto release branch', { cwd: ROOT, skipVault: true, skipMemory: true });

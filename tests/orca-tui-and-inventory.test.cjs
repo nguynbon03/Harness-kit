@@ -212,8 +212,8 @@ test('harness inventory & MCP tool #11 harness_inventory pass zero-drift on real
   assert.equal(inv.totals.workflows, 11);
   assert.equal(inv.totals.domains, 9);
   assert.equal(inv.totals.commands, 20);
-  assert.equal(inv.totals.agents, 14);
-  assert.equal(inv.totals.mcpTools, 11);
+  assert.equal(inv.totals.agents, 15);
+  assert.equal(inv.totals.mcpTools, 12);
   assert.equal(inv.totals.coreMcps, 5);
   assert.equal(inv.totals.keepRepos, 30);
   assert.ok(inv.absorb.detachedRepos.includes('~/MyKit'));
@@ -229,7 +229,7 @@ test('harness inventory & MCP tool #11 harness_inventory pass zero-drift on real
   // MCP tool #11 harness_inventory
   const mcpRes = handleToolCall('harness_inventory', { check_drift: true, format: 'summary' });
   assert.equal(mcpRes.ok, true);
-  assert.equal(mcpRes.totals.mcpTools, 11);
+  assert.equal(mcpRes.totals.mcpTools, 12);
   assert.equal('repoRoot' in mcpRes, false, 'MCP inventory must not leak absolute host repoRoot');
   assert.throws(() => handleToolCall('harness_inventory', { root_dir: '/etc' }), /Unknown argument/);
 

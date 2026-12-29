@@ -27,10 +27,10 @@ test('Stale unprefixed command scanner catches bare commands & table cells while
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-test('Harness Kit integrity passes (11 workflows, 9 domains, 14 core skills, 14 agents, <=8000c Layer-1, 0 stale prefixes, synced versions)', () => {
+test('Harness Kit integrity passes (11 workflows, 9 domains, 14 core skills, 15 agents, <=8000c Layer-1, 0 stale prefixes, synced versions)', () => {
   const res = verifyKit();
   assert.equal(res.ok, true, `Kit verification errors: ${res.errors.join('; ')}`);
-  assert.equal(res.agentCount, 14);
+  assert.equal(res.agentCount, 15);
   assert.equal(res.skillCount, 34);
   assert.ok(res.layer1Chars > 1000 && res.layer1Chars <= 8000, `Unexpected Layer-1 budget: ${res.layer1Chars}`);
 });

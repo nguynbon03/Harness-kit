@@ -17,9 +17,12 @@ const OSV_CONFIG = path.join(ROOT, 'rules', 'osv-scanner.toml');
 const BLOCKED_SCRIPT_FLAGS = [
   '--html', '--persist', '--output-dir', '--out', '-o',
   '--yes', '-y', '--fetch-sources', '--accept-symlinks', '--write', '--fix',
+  '--before', '--kept', '--render', '--url', '--force', '--approve', '--reverify',
+  '--claim', '--release', '--bind', '--shell', '--cleanup', '--compare-run',
+  '--refresh-pricing', '--export-dir', '--cache-dir', '--allow-outside', '--unsafe-open',
 ];
 // Blocks argparse prefix abbreviations (--pe, --outp, --htm...) and attached short flags (-o/tmp, -y...)
-const BLOCKED_FLAG_PREFIX_RE = /^(?:-(?:o|y)|--(?:html|pe|per|pers|out|yes|fetch|accept|write|fix|page))/i;
+const BLOCKED_FLAG_PREFIX_RE = /^(?:-(?:o|y)|--(?:html|pe|per|pers|out|yes|fetch|accept|write|fix|page|before|kept|render|url|force|approve|reverify|claim|release|bind|shell|cleanup|compare-run|refresh-pricing|export-dir|cache-dir|allow-outside|unsafe-open))/i;
 
 const ALLOWLISTED_SCRIPTS = {
   'inspect-pr-checks': {
@@ -119,6 +122,136 @@ const ALLOWLISTED_SCRIPTS = {
     relPath: 'skills/domains/harness-security/references/owasp-defense/scripts/security-gate.mjs',
     description: 'Deterministic OWASP & secret-hygiene verifier gate (read-only)',
   },
+  'sloplint': {
+    domain: 'fe',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-fe/references/hallmark-themes/vendor/scripts/sloplint.mjs',
+    description: 'Static anti-AI-slop HTML/CSS/JSX/TSX design linter (read-only static mode)',
+    allowedFlags: new Set(['--genre', '--scope', '--stage', '--tier', '--json', '-h', '--help']),
+  },
+  'motion-verify': {
+    domain: 'fe',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-fe/references/motion-3d/scripts/motion-verify.cjs',
+    description: '60fps GPU-composited transition & prefers-reduced-motion verifier (read-only)',
+    allowedFlags: new Set(['--self-check']),
+  },
+  'design-md-presets': {
+    domain: 'fe',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-fe/scripts/use-brand-design-md.cjs',
+    description: 'List 84 brand DESIGN.md presets, 5 archetypes, or verify existing DESIGN.md (read-only)',
+    allowedFirstArgs: new Set(['list', '--list', 'archetypes', '--archetypes', 'verify', '--verify']),
+    allowedFlags: new Set(['--list', '--archetypes', '--verify']),
+    maxArgs: 2,
+  },
+  'unslop-gate-lint': {
+    domain: 'fe',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-fe/references/unslop/scripts-extra/gate-lint.mjs',
+    description: 'Static linter for Unslop verification ledgers (read-only, never executes CHECK)',
+    allowedFlags: new Set(['--strict', '--json', '-h', '--help']),
+  },
+  'clean-arch-gate': {
+    domain: 'be',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-be/scripts/clean-arch-gate.cjs',
+    description: 'Sub-30ms Clean Architecture, Hex-DDD boundary & Kent Beck design gate (read-only)',
+    allowedFlags: new Set(['--json', '--strict', '-h', '--help']),
+  },
+  'analyze-complexity': {
+    domain: 'build',
+    runtime: 'python3',
+    relPath: 'workflows/harness-build/references/refactor/scripts/analyze-complexity.py',
+    description: 'Analyze cyclomatic complexity and file modularity metrics (read-only)',
+    allowedFlags: new Set(['-d', '--dir', '-v', '--verbose', '-j', '--json', '-h', '--help']),
+  },
+  'detect-smells': {
+    domain: 'build',
+    runtime: 'python3',
+    relPath: 'workflows/harness-build/references/refactor/scripts/detect-smells.py',
+    description: 'Detect code smells, long functions, and deep nesting statically (read-only)',
+    allowedFlags: new Set(['-d', '--dir', '-v', '--verbose', '-j', '--json', '-h', '--help']),
+  },
+  'ponytail-verify': {
+    domain: 'build',
+    runtime: 'node',
+    relPath: 'skills/core/ponytail/scripts/ponytail-verify.cjs',
+    description: 'Verify Ponytail minimal YAGNI discipline and zero bloat regressions (read-only)',
+    allowedFlags: new Set([]),
+    maxArgs: 1,
+  },
+  'factory-maskara-scan': {
+    domain: 'build',
+    runtime: 'node',
+    relPath: 'workflows/harness-build/scripts/factory-maskara-gate.mjs',
+    description: 'Factory Maskara governance, task-check, triage-check, and secret scan (read-only modes)',
+    allowedFirstArgs: new Set(['--self-check', 'govern-check', 'scan', 'task-check', 'triage-check', '-h', '--help']),
+    allowedFlags: new Set(['--self-check', '-h', '--help']),
+    blockedPositionals: new Set(['redact']),
+  },
+  'compare-complexity': {
+    domain: 'review',
+    runtime: 'python3',
+    relPath: 'workflows/harness-review/references/claude-howto-review/scripts/compare-complexity.py',
+    description: 'Compare code complexity delta between two file snapshots (read-only)',
+    allowedFlags: new Set(['-h', '--help']),
+    maxArgs: 2,
+  },
+  'ship-check': {
+    domain: 'ship',
+    runtime: 'node',
+    relPath: 'workflows/harness-ship/scripts/ship-check.mjs',
+    description: 'Pre-ship release hygiene and PR-body readiness verifier (read-only)',
+    allowedFlags: new Set(['--pr-body', '-h', '--help']),
+  },
+  'property-checker-demo': {
+    domain: 'tdd',
+    runtime: 'node',
+    relPath: 'skills/core/tdd/scripts/property-checker.mjs',
+    description: 'Explicit-state property invariant model checker (pure in-memory, 0 disk I/O)',
+    allowedFlags: new Set(['--json', '-h', '--help']),
+    maxArgs: 2,
+  },
+  'unslop-text': {
+    domain: 'growth',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-growth/references/unslop-text/scripts/unslop.mjs',
+    description: 'Analyze and lint prose for AI-slop clichés, voice, and claims (read-only modes)',
+    allowedFirstArgs: new Set(['lint', 'voice', 'plan', 'audit', 'check', 'claims', 'diff', 'words', 'rules', 'profiles', 'demo', '-h', '--help', '--version']),
+    allowedFlags: new Set([
+      '--profile', '--level', '--format', '--column', '--all-strings', '--json', '--max',
+      '--fail-above', '--summary', '--full', '--max-growth', '--strict', '--chunk', '--min',
+      '-h', '--help', '--version',
+    ]),
+    blockedPositionals: new Set(['begin', 'finish', 'restore', 'strings', 'apply']),
+  },
+  'cf-validate-findings': {
+    domain: 'security',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-security/references/cloudflare-audit/skills/security-audit/validate-findings.cjs',
+    description: 'Validate structured Cloudflare security audit findings JSON against repo (read-only)',
+    allowedFlags: new Set(['--repo', '-h', '--help']),
+  },
+  'session-metrics-read': {
+    domain: 'retro',
+    runtime: 'python3',
+    relPath: 'skills/core/power-tools/references/session-metrics/scripts/session-metrics.py',
+    description: 'Read-only session token, cache, and cost telemetry inspector',
+    allowedFlags: new Set([
+      '-h', '--help', '-l', '--list', '-s', '--session', '--slug', '-p', '--project-cost',
+      '-q', '--quiet', '--include-subagents', '--no-include-subagents', '--no-cache',
+      '--no-self-cost', '--invariants', '--tz', '--utc-offset',
+    ]),
+  },
+  'harness2-provenance': {
+    domain: 'retro',
+    runtime: 'python3',
+    relPath: 'workflows/harness-retro/references/harness2/scripts/check_provenance.py',
+    description: 'Verify SHA-256 provenance of harness2 benchmark & refinement assets (read-only)',
+    allowedFlags: new Set([]),
+    maxArgs: 0,
+  },
 };
 
 const LOCKFILE_NAMES = [
@@ -184,13 +317,15 @@ function validateTargetDir(rawDir) {
 function execStep(name, bin, args, opts = {}) {
   const start = Date.now();
   const timeout = opts.timeout || 30_000;
+  const maxOut = typeof opts.maxOutputChars === 'number' ? opts.maxOutputChars : 1200;
+  const maxBuffer = typeof opts.maxBuffer === 'number' ? opts.maxBuffer : 2 * 1024 * 1024;
   try {
     const out = execFileSync(bin, args, {
       cwd: opts.cwd || process.cwd(),
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout,
-      maxBuffer: 2 * 1024 * 1024,
+      maxBuffer,
       env: opts.env || buildSafeChildEnv(),
     });
     return {
@@ -199,19 +334,21 @@ function execStep(name, bin, args, opts = {}) {
       status: 'pass',
       exitCode: 0,
       durationMs: Date.now() - start,
-      output: sanitizeAndRedact((out || '').trim(), 1200),
+      output: sanitizeAndRedact((out || '').trim(), maxOut),
     };
   } catch (err) {
     const code = typeof err.status === 'number' ? err.status : 1;
     const raw = [err.stdout, err.stderr, err.message].filter(Boolean).join('\n').trim();
-    return {
+    const res = {
       name,
       ok: false,
       status: 'fail',
       exitCode: code,
       durationMs: Date.now() - start,
-      output: sanitizeAndRedact(raw, 1200),
+      output: sanitizeAndRedact(raw, maxOut),
     };
+    if (opts.captureStdout) res._stdout = String(err.stdout || '');
+    return res;
   }
 }
 
@@ -291,11 +428,100 @@ function runDomainSecurity(rawDir, opts = {}) {
   return results;
 }
 
+function runDomainFe(rawDir) {
+  const targetDir = validateTargetDir(rawDir);
+  const results = [];
+
+  // 1. Static anti-AI-slop linter (sloplint.mjs; convert exit-2 "no FE files" cleanly to skip,
+  //    and treat Hallmark-specific Gate 20 stamp as advisory for general non-Hallmark FE repos)
+  const sloplintPath = path.join(ROOT, ALLOWLISTED_SCRIPTS.sloplint.relPath);
+  let sloplintSkipped = false;
+  if (fs.existsSync(sloplintPath)) {
+    const rawRes = execStep('sloplint', process.execPath, [sloplintPath, targetDir, '--json', '--tier', 'floor'], {
+      cwd: targetDir,
+      maxOutputChars: 1200,
+      maxBuffer: 10 * 1024 * 1024,
+      captureStdout: true,
+    });
+    const stdoutText = rawRes._stdout || '';
+    delete rawRes._stdout;
+    if (!rawRes.ok && rawRes.exitCode === 2 && /no \.html, \.css/i.test(rawRes.output)) {
+      sloplintSkipped = true;
+      results.push({
+        ...rawRes,
+        ok: true,
+        status: 'skip',
+        exitCode: 0,
+        output: 'no FE UI files (.html/.css/.jsx/.tsx/.vue/.svelte/.astro) in targetDir',
+      });
+    } else if (!rawRes.ok && rawRes.exitCode === 1) {
+      let parsed = null;
+      try {
+        const jsonStart = stdoutText.indexOf('{');
+        const jsonEnd = stdoutText.lastIndexOf('}');
+        if (jsonStart >= 0 && jsonEnd > jsonStart) {
+          parsed = JSON.parse(stdoutText.slice(jsonStart, jsonEnd + 1));
+        }
+      } catch {}
+      if (parsed && Array.isArray(parsed.findings)) {
+        const blocking = parsed.findings.filter(
+          (f) => f && (f.grade === 'FAIL' || f.grade === 'REFLEX') && String(f.gate) !== '20'
+        );
+        if (blocking.length === 0) {
+          results.push({
+            ...rawRes,
+            ok: true,
+            status: 'pass',
+            exitCode: 0,
+            output: `sloplint floor passed (${parsed.summary && parsed.summary.files ? parsed.summary.files : 0} FE file(s); non-Hallmark Gate 20 advisory ignored)`,
+          });
+        } else {
+          const preview = blocking.slice(0, 6).map((b) => `[gate ${b.gate}] ${b.file}:${b.line} ${b.evidence}`).join('; ');
+          results.push({ ...rawRes, output: sanitizeAndRedact(preview || rawRes.output, 1200) });
+        }
+      } else {
+        results.push(rawRes);
+      }
+    } else {
+      results.push(rawRes);
+    }
+  } else {
+    sloplintSkipped = true;
+    results.push({ name: 'sloplint', ok: true, status: 'skip', exitCode: 0, durationMs: 0, output: 'sloplint.mjs not found' });
+  }
+
+  // 2. 60fps compositor & prefers-reduced-motion verifier
+  const motionPath = path.join(ROOT, ALLOWLISTED_SCRIPTS['motion-verify'].relPath);
+  if (fs.existsSync(motionPath)) {
+    const motionRes = execStep('motion-verify', process.execPath, [motionPath, targetDir], { cwd: targetDir });
+    if (sloplintSkipped && motionRes.ok && /scanned 0 file\(s\)/i.test(motionRes.output)) {
+      results.push({ ...motionRes, status: 'skip', output: 'no FE/motion files scanned in targetDir' });
+    } else {
+      results.push(motionRes);
+    }
+  }
+
+  // 3. Conditional DESIGN.md verification (when DESIGN.md exists in targetDir)
+  const designMdFile = path.join(targetDir, 'DESIGN.md');
+  const designVerifyPath = path.join(ROOT, ALLOWLISTED_SCRIPTS['design-md-presets'].relPath);
+  if (fs.existsSync(designMdFile) && fs.existsSync(designVerifyPath)) {
+    results.push(execStep('design-md-verify', process.execPath, [designVerifyPath, '--verify', targetDir], { cwd: targetDir }));
+  } else {
+    results.push({ name: 'design-md-verify', ok: true, status: 'skip', exitCode: 0, durationMs: 0, output: 'no DESIGN.md in targetDir' });
+  }
+
+  return results;
+}
+
 const DOMAIN_GATES = {
   security: runDomainSecurity,
+  fe: runDomainFe,
   be: (rawDir) => {
     const targetDir = validateTargetDir(rawDir);
-    return [execStep('payment-check', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['payment-check'].relPath), targetDir], { cwd: targetDir })];
+    return [
+      execStep('payment-check', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['payment-check'].relPath), targetDir], { cwd: targetDir }),
+      execStep('clean-arch-gate', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['clean-arch-gate'].relPath), targetDir], { cwd: targetDir }),
+    ];
   },
   payment: (rawDir) => {
     const targetDir = validateTargetDir(rawDir);
@@ -357,7 +583,7 @@ function runGate(domain, targetDir = process.cwd(), opts = {}) {
   const key = String(domain || 'security').toLowerCase();
   let results = [];
   if (key === 'all') {
-    for (const d of ['security', 'be', 'db', 'devops', 'growth', 'data', 'ai', 'mmo']) {
+    for (const d of ['security', 'fe', 'be', 'db', 'devops', 'growth', 'data', 'ai', 'mmo']) {
       results.push(...DOMAIN_GATES[d](resolvedTarget, opts));
     }
   } else if (Object.hasOwn(DOMAIN_GATES, key)) {
@@ -397,15 +623,40 @@ function listScripts(domainFilter = '') {
     });
 }
 
-function assertReadOnlyScriptArgs(safeArgs, allowedFlags = null, baseCwd = '') {
+function assertReadOnlyScriptArgs(safeArgs, policyOrFlags = null, baseCwd = '') {
   const { isSensitivePath } = require('../hooks/lib/security.cjs');
+  const policy = (policyOrFlags instanceof Set)
+    ? { allowedFlags: policyOrFlags }
+    : (policyOrFlags && typeof policyOrFlags === 'object' ? policyOrFlags : {});
+
+  if (typeof policy.maxArgs === 'number' && safeArgs.length > policy.maxArgs) {
+    throw new Error(`Too many arguments for read-only script (max ${policy.maxArgs}, got ${safeArgs.length})`);
+  }
+
+  if (policy.allowedFirstArgs instanceof Set && safeArgs.length > 0) {
+    const first = String(safeArgs[0] || '').trim().toLowerCase();
+    if (!policy.allowedFirstArgs.has(first) && !policy.allowedFirstArgs.has(String(safeArgs[0] || '').trim())) {
+      throw new Error(`Blocked subcommand or first argument "${safeArgs[0]}" in read-only script runner`);
+    }
+  }
+
+  if (policy.requiredAnyFlag instanceof Set) {
+    const hasRequired = safeArgs.some((a) => policy.requiredAnyFlag.has(String(a).split('=')[0].trim()));
+    if (!hasRequired) {
+      throw new Error(`Missing required read-only flag (${[...policy.requiredAnyFlag].join(', ')})`);
+    }
+  }
+
   for (const a of safeArgs) {
     const rawFlag = a.split('=')[0].trim();
     const lower = rawFlag.toLowerCase();
     if (BLOCKED_SCRIPT_FLAGS.includes(lower) || BLOCKED_FLAG_PREFIX_RE.test(lower)) {
       throw new Error(`Blocked write/network flag "${rawFlag}" in read-only script runner`);
     }
-    if (allowedFlags && rawFlag.startsWith('-') && !allowedFlags.has(rawFlag)) {
+    if (policy.blockedPositionals instanceof Set && !rawFlag.startsWith('-') && policy.blockedPositionals.has(lower)) {
+      throw new Error(`Blocked mutating subcommand "${rawFlag}" in read-only script runner`);
+    }
+    if (policy.allowedFlags instanceof Set && rawFlag.startsWith('-') && !policy.allowedFlags.has(rawFlag)) {
       throw new Error(`Flag "${rawFlag}" is not allowlisted for read-only script`);
     }
     const candidates = new Set([a]);
@@ -446,7 +697,13 @@ function runAllowlistedScript(scriptId, args = [], opts = {}) {
   const safeArgs = Array.isArray(args) ? args.map((a) => String(a)) : [];
   const safeCwd = opts.cwd ? validateTargetDir(opts.cwd) : process.cwd();
   if (opts.readOnly !== false) {
-    assertReadOnlyScriptArgs(safeArgs, meta.allowedFlags || null, safeCwd);
+    assertReadOnlyScriptArgs(safeArgs, {
+      allowedFlags: meta.allowedFlags || null,
+      allowedFirstArgs: meta.allowedFirstArgs || null,
+      requiredAnyFlag: meta.requiredAnyFlag || null,
+      blockedPositionals: meta.blockedPositionals || null,
+      maxArgs: typeof meta.maxArgs === 'number' ? meta.maxArgs : undefined,
+    }, safeCwd);
   }
   const bin = meta.runtime === 'python3' ? (findBin('python3') || 'python3') : process.execPath;
   // -s -E -B isolates user site-packages & PYTHON* env vars while still allowing sibling imports inside ROOT/scripts (never cwd)
@@ -462,5 +719,6 @@ module.exports = {
   GITLEAKS_CONFIG,
   runGate,
   listScripts,
+  assertReadOnlyScriptArgs,
   runAllowlistedScript,
 };

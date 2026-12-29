@@ -47,7 +47,7 @@ test('Installer fixes broken ~/.claude/agents symlink, sweeps dangling & regular
   assert.equal(res.workflows, 11);
   assert.equal(res.domains, 9);
   assert.equal(res.coreSkills, 14);
-  assert.equal(res.agents, 14);
+  assert.equal(res.agents, 15);
 
   // Regular AND dangling symlink .bak trash swept cleanly out of live agents dir
   assert.equal(fs.existsSync(path.join(codexAgentsDir, 'planner.toml.bak-harness-2026-01-01')), false);

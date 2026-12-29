@@ -10,7 +10,7 @@ Before complex planning or execution (`>= 3` files, unfamiliar domain, or >15 re
 
 ## Step 2 — Distill a Scoped Case Brief (Max ~40 Lines per Workstream)
 Each specialist receives ONLY its focused **Case Brief** (never a raw 200-file dump):
-- **Workstream & Assigned Role**: Exact 1 of 14 agents + disjoint owned files.
+- **Workstream & Assigned Role**: Exact 1 of 15 agents + disjoint owned files.
 - **5-Angle & Benchmark Constraints**: Exact user-facing, business, ops, 4-flow edge cases, and security requirements.
 - **Exact Deep References to Follow**: Concrete `file:line` paths distilled by scouts.
 - **Mandatory Bundled Scripts / Assets to Execute**: Exact commands to run & verify (`exit 0`).
@@ -20,14 +20,15 @@ Each specialist receives ONLY its focused **Case Brief** (never a raw 200-file d
 - Whenever a skill ships deterministic verifier gates (`*-gate.mjs`, `*-check.mjs`), CLI helpers (`*.py`, `*.cjs`), or sample assets, the assigned specialist **MUST execute them** and attach real stdout + `exit 0` (never paraphrase a script without running it).
 - **Read-Only Verifier Boundary (`Hunter != Verifier`)**: `researcher`, `code-reviewer`, `security-auditor`, and `ui-qa` keep `read_only: true`. When running in a read-only tool sandbox (e.g., Claude Code `Read, Grep, Glob`), the coordinator or execution specialist runs mutating/browser scripts and passes observed stdout/screenshots into the verifier's Case Brief.
 
-## 14-Specialist Role -> Domain -> Verified Runnable Scripts Matrix
+## 15-Specialist Role -> Domain -> Verified Runnable Scripts Matrix
 
 | Specialist Agent | Mode | Primary Domains / Workflows | Verified Bundled Scripts & Gates to Execute |
 |---|---|---|---|
 | **`planner`** | RW | `/harness:{init,grill,spec,plan,retro}`, `domain-modeling`, `architecture-diagrams` | `workflows/harness-plan/scripts/set-active-plan.cjs`, `workflows/harness-init/scripts/validate-harness.mjs` |
 | **`researcher`** | RO | `/harness:{research,absorb}`, `power-tools`, `video-and-memory`, `agent-reach`, `autoresearch`, `graphify`, `gitnexus`, `repomix` | `harness absorb-check`, `harness vault search`, `agent-reach`, `gitnexus analyze`, `skills/core/power-tools/references/audit-session-metrics/scripts/audit-extract.py`, `skills/domains/harness-mmo/references/agent-reach/scripts/agent-reach-verify.cjs` |
 | **`docs-manager`** | RW | `/harness:init`, `writing-for-agents`, `mermaidjs-v11`, `excalidraw`, `llms` | `skills/domains/harness-data/references/excalidraw/references/render_excalidraw.py`, `skills/domains/harness-ai/references/llms/scripts/generate-llms-txt.py`, `workflows/harness-init/scripts/validate-harness.mjs` |
-| **`ui-qa`** | RO* | `/harness:fe` (`unslop`, `taste-skill`, `ui-ux-pro-max`, `threejs`, `shader`, `mobile`), `web-cloner-4stage` | `skills/domains/harness-fe/references/ui-ux-pro-max/scripts/search.py`, `unslop/scripts/{snapshot,story}.mjs`, `threejs/scripts/search.py`, `skills/domains/harness-mmo/references/web-cloner-4stage/scripts/clone-check.mjs` |
+| **`frontend-engineer`** | RW | `/harness:fe` UI/Design-System build (`design-md`, `hallmark-themes`, `unslop`, `taste-skill`, `ui-ux-pro-max`, `react-best-practices`, `tanstack`, `motion-3d`, `threejs`, `mobile`) | `harness gate fe .` (`sloplint.mjs` + `motion-verify.cjs` + `use-brand-design-md.cjs --verify`), `harness script run ui-ux-search`, `harness script run design-md-presets -- --list`, `harness script run threejs-search` |
+| **`ui-qa`** | RO* | `/harness:fe` Visual/A11y/Anti-Slop QA (`unslop`, `taste-skill`, WCAG 2.1 AA, responsive browser verification), `web-cloner-4stage` | `harness gate fe .`, `skills/domains/harness-fe/references/unslop/scripts/{snapshot,story}.mjs`, `skills/domains/harness-mmo/references/web-cloner-4stage/scripts/clone-check.mjs` |
 | **`backend-architect`** | RW | `/harness:be`, `/harness:build`, `/harness:ai` (MCP/ADK/GraphRAG), `/harness:mmo` (Scrapling/CLI-Anything) | `skills/domains/harness-be/references/payment-vietqr-stripe/scripts/payment-check.mjs`, `payment-integration/scripts/{checkout-helper,sepay-webhook-verify,polar-webhook-verify}.js`, `better-auth/scripts/better_auth_init.py`, `shopify/scripts/shopify_init.py`, `skills/domains/harness-ai/references/codemode-mcp/scripts/{codemode-mcp-gate,vault-exec}.mjs`, `cognee-graphrag/scripts/cognee-check.mjs` |
 | **`database-optimizer`** | RW | `/harness:db`, `polars-analytics`, `colab-operator` | `skills/domains/harness-db/references/db-sql-tuning/scripts/db-gate.mjs`, `databases/scripts/{db_performance_check,db_migrate,db_backup}.py`, `skills/domains/harness-data/references/polars-analytics/scripts/polars-check.mjs` |
 | **`devops-automator`** | RW | `/harness:devops` (Workers/Docker/CI-CD/gh-fix-ci) | `skills/domains/harness-devops/scripts/resolve_env.py`, `references/cloudflare-docker-deploy/scripts/devops-gate.mjs`, `references/devops/scripts/{cloudflare_deploy,docker_optimize}.py`, `references/gh-fix-ci/scripts/inspect_pr_checks.py` |

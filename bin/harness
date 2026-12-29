@@ -35,6 +35,8 @@ const { routePrompt, formatCompactRouteHint } = require('../scripts/intent-route
 const { precheckAbsorbInput, formatAbsorbHookContext } = require('../scripts/absorb-precheck.cjs');
 const { runAbsorbAuditCli } = require('../scripts/absorb-audit.cjs');
 const { runInventoryCli } = require('../scripts/inventory.cjs');
+const { runExplainCli } = require('../scripts/activation-graph.cjs');
+const { summarizeTelemetry } = require('../hooks/lib/activation-telemetry.cjs');
 const { summarizeTrackers, checkCommitProgressSync, installGitPreCommitHook } = require('../hooks/lib/progress-sync.cjs');
 
 const argv = process.argv.slice(2);
@@ -55,7 +57,9 @@ Usage:
   harness absorb-check "<urls or prompt>" [--json]      Pre-check repos/posts/videos/links against CHERRY_PICK_MATRIX & infer 9-domain merge targets
   harness absorb-audit [--upstream <dir> --repo <slug>] Verify 100% verbatim completeness against ABSORB_MANIFEST.json (or diff live cloned upstream)
   harness inventory [--json|--md|--check-drift]         Compute 100% live disk inventory (workflows, domains, skills, agents, KEEP repos) & check zero metric drift
-  harness mcp                                           Start zero-dep Harness Kit MCP stdio server (11 typed tools)
+  harness explain [<target>|--all|--orphans] [--json]   Trace Active 7-Layer Execution Graph (command/KEEP repo/agent) & verify zero orphan KEEP repos
+  harness telemetry [--days N] [--repo] [--json]        Inspect local secret-free activation ledger (gate compliance, specialist dispatches, unused roles)
+  harness mcp                                           Start zero-dep Harness Kit MCP stdio server (12 typed tools)
   harness script list [domain] | run <id> [-- args...]  List or run allowlisted bundled operational scripts safely
   harness progress summary|check|install-hook [dir]     Check WBS/plan/spec progress sync against changed code files
   harness memory status|digest|learn|exp|recall|handoff Always-on cross-harness Auto-Memory & Cognee-Mac GraphRAG (--graph)
@@ -481,6 +485,59 @@ try {
 
   if (cmd === 'inventory') {
     process.exit(runInventoryCli(argv.slice(1)));
+  }
+
+  if (cmd === 'explain') {
+    process.exit(runExplainCli(argv.slice(1)));
+  }
+
+  if (cmd === 'telemetry') {
+    const rawArgs = argv.slice(1);
+    if (rawArgs.includes('-h') || rawArgs.includes('--help')) {
+      console.log('Usage: harness telemetry [--days N] [--repo] [--json]');
+      process.exit(0);
+    }
+    const { values } = parseArgs({
+      args: rawArgs,
+      allowPositionals: false,
+      strict: true,
+      options: {
+        days: { type: 'string' },
+        repo: { type: 'boolean' },
+        json: { type: 'boolean' },
+      },
+    });
+    const days = Math.max(1, Math.min(90, Number(values.days) || 7));
+    const repoScope = values.repo ? deriveProjectScope(process.cwd()) : '';
+    const summary = summarizeTelemetry({ days, repo: repoScope });
+    if (values.json) {
+      console.log(JSON.stringify(summary, null, 2));
+      process.exit(0);
+    }
+    const compliancePct = summary.gateComplianceRatio === null ? 'n/a' : `${Math.round(summary.gateComplianceRatio * 100)}%`;
+    console.log(`=== Harness Activation Telemetry (last ${summary.windowDays}d${summary.repoFilter ? `, repo=${summary.repoFilter}` : ''}) ===`);
+    console.log(`  • Total events:         ${summary.totalEvents}`);
+    console.log(`  • Gate compliance:      ${compliancePct}`);
+    console.log(`  • Specialists on disk:  ${summary.specialistCountOnDisk}`);
+    console.log(`  • Allowlisted scripts:  ${summary.scripts.totalRuns} run(s)`);
+    const domEntries = Object.entries(summary.domains);
+    if (domEntries.length > 0) {
+      console.log('  • Domain activity:');
+      for (const [d, s] of domEntries.sort((a, b) => a[0].localeCompare(b[0]))) {
+        console.log(`      /harness:${d.padEnd(9)} routed=${s.routed} reads=${s.skillReads} gates=${s.gateRuns} (pass=${s.gatePasses}) nudges=${s.nudges}`);
+      }
+    }
+    const activeSp = summary.specialists.filter((s) => s.dispatched > 0 || s.routed > 0);
+    if (activeSp.length > 0) {
+      console.log('  • Specialist dispatch:');
+      for (const s of activeSp) {
+        console.log(`      ${s.name.padEnd(20)} [${s.status.padEnd(11)}] routed=${s.routed} dispatched=${s.dispatched}`);
+      }
+    }
+    if (summary.alerts.routedNotVerified.length > 0) {
+      console.log(`  • Alert (routed without gate): ${summary.alerts.routedNotVerified.join(', ')}`);
+    }
+    process.exit(0);
   }
 
   if (cmd === 'absorb-check') {

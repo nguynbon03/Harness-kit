@@ -8,6 +8,7 @@ const { verifyKit } = require('./verify-kit.cjs');
 const { verifySkillLinks, verifyDeepReferences } = require('./verify-refs.cjs');
 const { auditAbsorbManifest } = require('./absorb-audit.cjs');
 const { collectInventory, checkReadmeDrift } = require('./inventory.cjs');
+const { auditActivationGraph } = require('./activation-graph.cjs');
 const { checkAllClis, checkScanners } = require('./check-clis.cjs');
 const { resolveMemoryDir, recallMemory } = require('./memory-engine.cjs');
 const { loadVaultIndex } = require('./lesson-vault.cjs');
@@ -464,6 +465,15 @@ function runDoctor(opts = {}) {
         : `missing: ${scanCheck.missing.join(', ')} (brew install ${scanCheck.missing.join(' ')})`,
     });
   }
+
+  const actAudit = auditActivationGraph(root);
+  checks.push({
+    name: 'Active 7-Layer Execution Graph (Zero-Orphan KEEP Repos & Domain Gates)',
+    ok: actAudit.ok,
+    detail: actAudit.ok
+      ? `${actAudit.totals.activeRuntime} ACTIVE_RUNTIME + ${actAudit.totals.activePlaybook} ACTIVE_PLAYBOOK = ${actAudit.totals.keepRepos}/${actAudit.totals.keepRepos} KEEP repos (0 orphans), ${actAudit.totals.domainGates} gates, ${actAudit.totals.allowlistedScripts} scripts, ${actAudit.totals.agents} agents`
+      : actAudit.errors.slice(0, 4).join('; '),
+  });
 
   const expectedDoctorChecks = !opts.home ? checks.length + 1 : undefined;
   const invCheck = checkReadmeDrift(root, liveInv, { expectedDoctorChecks });

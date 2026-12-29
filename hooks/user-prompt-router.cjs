@@ -8,6 +8,9 @@ const { readStdinSync } = require('./lib/stdin.cjs');
 const { resolveStateDir } = require('../scripts/pack-manager.cjs');
 const { routePrompt, formatCompactRouteHint, detectPromptDirectives } = require('../scripts/intent-router.cjs');
 const { precheckAbsorbInput, formatAbsorbHookContext } = require('../scripts/absorb-precheck.cjs');
+const { deriveProjectScope } = require('../scripts/memory-engine.cjs');
+const { getDirtyDomains } = require('./lib/turn-state.cjs');
+const { recordActivation } = require('./lib/activation-telemetry.cjs');
 
 const TARGET = process.env.HARNESS_BRIDGE_TARGET || '';
 const HOOK_EVENT = process.env.HARNESS_HOOK_EVENT || '';
@@ -83,7 +86,7 @@ function extractStringPrompt(payload, fields) {
   return '';
 }
 
-function buildContextForPrompt(prompt, cwd) {
+function buildContextForPrompt(prompt, cwd, opts = {}) {
   const directives = detectPromptDirectives(prompt);
 
   // 1. Respect explicit NON-absorb `/harness:<workflow>` commands (never hijack /harness:fix, /harness:review, etc.)
@@ -107,15 +110,44 @@ function buildContextForPrompt(prompt, cwd) {
     }
   }
 
-  // 3. General VI/EN intent router + Vault lesson hint
+  // 3. General VI/EN intent router + Vault lesson hint (+ secret-free activation telemetry)
   if (!baseContext) {
     const routed = routePrompt(prompt, { cwd, vaultLimit: 2 });
     if (routed.matched) {
       baseContext = formatCompactRouteHint(routed);
+      try {
+        recordActivation({
+          op: 'route',
+          harness: opts.harness || (IS_AGY_ENV ? 'antigravity' : (TARGET || 'unknown')),
+          repo: deriveProjectScope(cwd),
+          sessionId: opts.sessionId || '',
+          attrs: {
+            command: routed.command,
+            domain: routed.domain,
+            specialist: routed.specialist,
+            specialists: routed.specialists || [routed.specialist],
+            secondary: routed.secondary || [],
+            explicit: Boolean(routed.explicit),
+            gateDomain: routed.gateDomain || null,
+          },
+        });
+      } catch {}
     }
   }
 
-  return [baseContext, ...directives.lines].filter(Boolean).join('\n');
+  // 4. Antigravity Shift-Left Reminder (AGY PostToolUse keeps strict {} protojson, so unverified domain edits surface once on next Turn-0 PreInvocation)
+  let shiftLeftLine = '';
+  if (opts.includeShiftLeft && opts.sessionId) {
+    try {
+      const dirty = getDirtyDomains(cwd, { sessionId: opts.sessionId });
+      if (dirty.length > 0) {
+        const top = dirty[0];
+        shiftLeftLine = `[Shift-Left] Unverified ${top.domain} edits (${top.fileCount} files) -> run \`${top.gateCmd}\` or dispatch ${top.specialist}.`.slice(0, 140);
+      }
+    } catch {}
+  }
+
+  return [baseContext, shiftLeftLine, ...directives.lines].filter(Boolean).join('\n');
 }
 
 function main() {
@@ -168,7 +200,12 @@ function main() {
     }
 
     const cwd = (typeof payload.cwd === 'string' && payload.cwd) ? payload.cwd : process.cwd();
-    const message = buildContextForPrompt(prompt, cwd);
+    const convSessionId = (turnMeta && turnMeta.convId) || (typeof payload.conversationId === 'string' ? payload.conversationId.trim() : '');
+    const message = buildContextForPrompt(prompt, cwd, {
+      harness: 'antigravity',
+      sessionId: convSessionId,
+      includeShiftLeft: Boolean(convSessionId),
+    });
 
     if (turnMeta && statePath) {
       writePreInvTurnKeyAtomic(statePath, turnMeta.turnKey);
@@ -192,7 +229,12 @@ function main() {
   if (!prompt) return;
 
   const cwd = (typeof payload.cwd === 'string' && payload.cwd) ? payload.cwd : process.cwd();
-  const hint = buildContextForPrompt(prompt, cwd);
+  const sessionId = String(payload.session_id || payload.conversationId || '');
+  const hint = buildContextForPrompt(prompt, cwd, {
+    harness: TARGET || 'claude',
+    sessionId,
+    includeShiftLeft: false,
+  });
   if (!hint) return;
 
   process.stdout.write(JSON.stringify({

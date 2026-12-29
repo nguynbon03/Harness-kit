@@ -35,7 +35,7 @@ function evaluateVerifyScope(cwd, command) {
   let verifySeg = '';
   let verifyCwd = baseCwd;
   for (const seg of splitShellSegmentsPreservingQuotes(cmdStr)) {
-    if (isValidVerifySegment(seg)) {
+    if (isValidVerifySegment(seg) || ANCHORED_HARNESS_GATE_RE.test(seg)) {
       verifySeg = seg;
       verifyCwd = activeCwd;
     }
@@ -49,9 +49,9 @@ function evaluateVerifyScope(cwd, command) {
     return { fullRepo: isKitRepo, clearsTurnState: isKitRepo };
   }
 
-  const gateMatch = targetSeg.match(/\bharness\s+gate\b(.*)$/i);
+  const gateMatch = targetSeg.match(ANCHORED_HARNESS_GATE_RE);
   if (gateMatch) {
-    const tokens = gateMatch[1]
+    const tokens = (gateMatch[1] || '')
       .trim()
       .split(/\s+/)
       .filter(Boolean)
@@ -73,7 +73,7 @@ function evaluateVerifyScope(cwd, command) {
 }
 
 const EDIT_TOOL_RE = /^(?:write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content|write|edit|multiedit|apply_patch|create_file)$/i;
-const CODE_EDIT_EXT_RE = /\.(?:js|cjs|mjs|ts|tsx|jsx|py|go|rs|java|kt|rb|php|sql|sh|bash|yml|yaml|json)$/i;
+const CODE_EDIT_EXT_RE = /\.(?:js|cjs|mjs|ts|tsx|jsx|css|scss|less|html|htm|vue|svelte|astro|py|go|rs|java|kt|rb|php|sql|prisma|sh|bash|yml|yaml|json|toml)$/i;
 const PATCH_FILE_RE = /^\*\*\*\s+(?:(?:Update|Add|Delete)\s+File|Move to):\s*(.+)$/gm;
 const JSONC_PATH_RE = /(?:^|\/)(?:tsconfig(?:\.[^/]+)?|jsconfig)\.json$|(?:^|\/)\.vscode\/[^/]+\.json$/i;
 const SCRATCH_ARTIFACT_RE = /\/\.gemini\/antigravity\/brain\/[^/]+(?:\/|$)|\/orca\/chat-scratch\/[^/]+(?:\/|$)/;
@@ -81,8 +81,127 @@ const REDACTION_TEST_RE = /(?:^|\/)(?:tests?|__tests__)\/.*(?:security|secret|re
 
 const EDIT_DOOM_THRESHOLD = 5;
 const FAIL_DOOM_THRESHOLD = 3;
+const DOMAIN_NUDGE_THRESHOLD = 3;
 const MAX_STOP_BLOCKS = 2;
 const EDIT_TTL_MS = 4 * 3600 * 1000;
+
+const DOMAIN_SPECIALIST_MAP = {
+  fe: 'frontend-engineer/ui-qa',
+  be: 'backend-architect',
+  db: 'database-optimizer',
+  devops: 'devops-automator',
+  security: 'security-auditor',
+};
+
+function classifyFileDomain(relPath) {
+  const norm = String(relPath || '').replace(/\\/g, '/').replace(/^\/+/, '');
+  if (!norm) return null;
+  if (/(?:^|\/)(?:Dockerfile(?:\.[^/]+)?|docker-compose\.ya?ml|wrangler\.(?:toml|jsonc?)|\.github\/workflows\/[^/]+\.ya?ml)$/i.test(norm)) {
+    return 'devops';
+  }
+  if (/\.(?:sql|prisma)$/i.test(norm) || /(?:^|\/)(?:migrations?|prisma|drizzle)\//i.test(norm)) {
+    return 'db';
+  }
+  if (/(?:^|\/)(?:auth|security|rbac|acl|oauth|jwt|webhook|crypto)[^/]*\.(?:js|cjs|mjs|ts|py|go|rs|php|rb)$/i.test(norm)) {
+    return 'security';
+  }
+  if (/\.(?:tsx|jsx|css|scss|less|html|htm|vue|svelte|astro)$/i.test(norm) || /(?:^|\/)(?:components|pages|views|styles|frontend)\//i.test(norm)) {
+    return 'fe';
+  }
+  if (/(?:^|\/)(?:api|routes?|controllers?|services?|server|backend|handlers?|middleware)\//i.test(norm)) {
+    return 'be';
+  }
+  return null;
+}
+
+const ANCHORED_CMD_PREFIX_RE = String.raw`^\s*(?:(?:[A-Za-z_]\w*=\S*|timeout\s+\S+|rtk|npx|bunx|pnpm\s+(?:exec|dlx)|node)\s+)*`;
+const ANCHORED_HARNESS_GATE_RE = new RegExp(`${ANCHORED_CMD_PREFIX_RE}(?:\\S*\\/)?(?:bin\\/)?harness\\s+gate\\b(.*)$`, 'i');
+const ANCHORED_HARNESS_SCRIPT_RE = new RegExp(`${ANCHORED_CMD_PREFIX_RE}(?:\\S*\\/)?(?:bin\\/)?harness\\s+script\\s+run\\s+([a-z][a-z0-9_-]{1,63})(?=\\s|$)(.*)$`, 'i');
+const NON_EXEC_HELP_RE = /(?:^|\s)(?:-h|-V|--help|--version|--dry-run)(?=\s|$)/i;
+const FORBIDDEN_DOMAIN_NAMES = new Set(['__proto__', 'constructor', 'prototype', 'tostring', 'valueof', 'hasownproperty']);
+
+function extractGateDomainFromCommand(command) {
+  const cmd = String(command || '').trim();
+  if (!cmd) return null;
+  let found = null;
+  for (const seg of splitShellSegmentsPreservingQuotes(cmd)) {
+    const trimmed = seg.trim();
+    if (!trimmed || trimmed.startsWith('!')) continue;
+    const m = trimmed.match(ANCHORED_HARNESS_GATE_RE);
+    if (!m) continue;
+    const tail = m[1] || '';
+    if (NON_EXEC_HELP_RE.test(tail)) continue;
+    const tokens = tail
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((t) => t.replace(/^["']|["']$/g, ''));
+    const domainTok = tokens.find((t) => t && !t.startsWith('-'));
+    if (!domainTok || !/^[a-z][a-z0-9_-]{0,23}$/i.test(domainTok)) continue;
+    const lower = domainTok.toLowerCase();
+    if (FORBIDDEN_DOMAIN_NAMES.has(lower)) continue;
+    found = lower;
+  }
+  return found;
+}
+
+function isGateSegmentAuthoritative(command) {
+  const cmd = String(command || '').trim();
+  if (!cmd) return false;
+  const masked = cmd.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, '""');
+  const parts = masked.split(/(\|\||&&|;|\n|\||(?<![<>&|0-9])&(?![>&]))/);
+  let lastGateIdx = -1;
+  for (let i = 0; i < parts.length; i += 2) {
+    const seg = parts[i].trim();
+    if (seg && !seg.startsWith('!') && ANCHORED_HARNESS_GATE_RE.test(seg) && !NON_EXEC_HELP_RE.test(seg)) {
+      lastGateIdx = i;
+    }
+  }
+  if (lastGateIdx < 0) return false;
+  for (let i = 1; i < lastGateIdx; i += 2) {
+    if (parts[i] === '||' || parts[i] === '&') return false;
+  }
+  for (let i = lastGateIdx + 1; i < parts.length; i += 2) {
+    if (parts[i] !== '&&') return false;
+  }
+  return true;
+}
+
+function extractScriptRunFromCommand(command) {
+  const cmd = String(command || '').trim();
+  if (!cmd) return null;
+  let found = null;
+  for (const seg of splitShellSegmentsPreservingQuotes(cmd)) {
+    const trimmed = seg.trim();
+    if (!trimmed || trimmed.startsWith('!')) continue;
+    const m = trimmed.match(ANCHORED_HARNESS_SCRIPT_RE);
+    if (!m) continue;
+    const tail = m[2] || '';
+    if (NON_EXEC_HELP_RE.test(tail)) continue;
+    const sid = m[1].toLowerCase();
+    if (FORBIDDEN_DOMAIN_NAMES.has(sid)) continue;
+    found = sid;
+  }
+  return found;
+}
+
+function hasRecentDomainGateReceipt(repoRoot, domain, minTs, opts = {}) {
+  const receipts = readRecentReceipts({ ...opts, limit: 100 });
+  const rootCache = new Map();
+  const cachedRoot = (dir) => {
+    if (!rootCache.has(dir)) rootCache.set(dir, resolveCanonicalRepoRoot(dir));
+    return rootCache.get(dir);
+  };
+  return receipts.some((r) => {
+    if (!r || r.exitCode !== 0 || !r.cwd || r.fullRepo === false) return false;
+    const gDom = extractGateDomainFromCommand(r.command);
+    if (gDom !== domain && gDom !== 'all') return false;
+    const rTs = Date.parse(r.ts || '');
+    if (!Number.isFinite(rTs) || rTs < minTs) return false;
+    if (cachedRoot(r.cwd) !== repoRoot) return false;
+    return verifyReceipt(r, opts);
+  });
+}
 
 const INLINE_SECRET_PATTERNS = [
   { label: 'PEM private key', re: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/ },
@@ -127,6 +246,9 @@ function emptyState() {
     lastEditTs: 0,
     editedFiles: [],
     editCounts: {},
+    domainEdits: {},
+    domainEditTs: {},
+    nudgedDomains: [],
     failCmd: '',
     failStreak: 0,
     stopBlocks: 0,
@@ -195,16 +317,19 @@ function extractEditedFilePath(args, cwd) {
 }
 
 function isCodeFile(filePath) {
-  return Boolean(filePath && CODE_EDIT_EXT_RE.test(filePath));
+  if (!filePath) return false;
+  const base = path.basename(String(filePath));
+  if (/^Dockerfile(?:\.[a-z0-9_-]+)?$/i.test(base)) return true;
+  return CODE_EDIT_EXT_RE.test(filePath);
 }
 
 function recordCodeEdit(cwd, filePath, opts = {}) {
   if (!isCodeFile(filePath)) {
-    return { tracked: false, doomLoopWarning: '', editCount: 0 };
+    return { tracked: false, doomLoopWarning: '', domainGateWarning: '', shiftLeftNudge: null, editCount: 0 };
   }
   const normFile = path.resolve(filePath).replace(/\\/g, '/');
   if (SCRATCH_ARTIFACT_RE.test(normFile)) {
-    return { tracked: false, doomLoopWarning: '', editCount: 0 };
+    return { tracked: false, doomLoopWarning: '', domainGateWarning: '', shiftLeftNudge: null, editCount: 0 };
   }
 
   const { stateDir, repoRoot, filePath: sf } = stateFilePath(cwd || process.cwd(), opts);
@@ -212,16 +337,20 @@ function recordCodeEdit(cwd, filePath, opts = {}) {
   try { resolvedFile = resolveNearestRealpath(resolvedFile); } catch {}
   const rel = path.relative(repoRoot, resolvedFile).replace(/\\/g, '/');
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
-    return { tracked: false, doomLoopWarning: '', editCount: 0 };
+    return { tracked: false, doomLoopWarning: '', domainGateWarning: '', shiftLeftNudge: null, editCount: 0 };
   }
 
   const now = typeof opts.now === 'number' ? opts.now : Date.now();
+  const domain = classifyFileDomain(rel);
 
   return withMemoryLock(stateDir, () => {
     const st = readStateUnlocked(sf);
     if (st.lastEditTs > 0 && now - st.lastEditTs > EDIT_TTL_MS) {
       st.editedFiles = [];
       st.editCounts = {};
+      st.domainEdits = {};
+      st.domainEditTs = {};
+      st.nudgedDomains = [];
       st.stopBlocks = 0;
     }
     st.lastEditTs = now;
@@ -231,13 +360,37 @@ function recordCodeEdit(cwd, filePath, opts = {}) {
     st.editedFiles = files.slice(-20);
     st.editCounts = st.editCounts && typeof st.editCounts === 'object' ? st.editCounts : {};
     st.editCounts[rel] = (Number(st.editCounts[rel]) || 0) + 1;
+
+    st.domainEdits = st.domainEdits && typeof st.domainEdits === 'object' && !Array.isArray(st.domainEdits) ? st.domainEdits : {};
+    st.domainEditTs = st.domainEditTs && typeof st.domainEditTs === 'object' && !Array.isArray(st.domainEditTs) ? st.domainEditTs : {};
+    st.nudgedDomains = Array.isArray(st.nudgedDomains) ? st.nudgedDomains : [];
+
+    let domainGateWarning = '';
+    let shiftLeftNudge = null;
+    if (domain) {
+      const list = Array.isArray(st.domainEdits[domain]) ? st.domainEdits[domain] : [];
+      if (!list.includes(rel)) list.push(rel);
+      st.domainEdits[domain] = list.slice(-30);
+      st.domainEditTs[domain] = now;
+
+      if (list.length >= DOMAIN_NUDGE_THRESHOLD && !st.nudgedDomains.includes(domain)) {
+        const verified = hasRecentDomainGateReceipt(repoRoot, domain, now - 15 * 60 * 1000, opts);
+        if (!verified) {
+          st.nudgedDomains.push(domain);
+          const specialist = DOMAIN_SPECIALIST_MAP[domain] || 'code-reviewer';
+          domainGateWarning = `[Shift-Left] ${list.length} ${domain} files edited without gate -> run \`harness gate ${domain} .\` or dispatch ${specialist}.`;
+          shiftLeftNudge = { domain, fileCount: list.length, specialist, gateCmd: `harness gate ${domain} .` };
+        }
+      }
+    }
+
     writeFileAtomic(sf, JSON.stringify(st, null, 2) + '\n', 0o600);
 
     const editCount = st.editCounts[rel];
     const doomLoopWarning = editCount >= EDIT_DOOM_THRESHOLD
       ? `[HarnessKit Doom-Loop Breaker] "${rel}" edited ${editCount} times without a clean pass. Step back, re-read the root cause (/harness:fix), and verify assumptions before editing again.`
       : '';
-    return { tracked: true, rel, editCount, doomLoopWarning };
+    return { tracked: true, rel, domain, editCount, doomLoopWarning, domainGateWarning, shiftLeftNudge };
   });
 }
 
@@ -245,16 +398,40 @@ function recordVerifyOutcomeUnlocked(cwd, command, exitCode, opts = {}) {
   const { filePath: sf } = stateFilePath(cwd || process.cwd(), opts);
   const norm = normalizeVerificationCommand(command) || String(command || '').slice(0, 120);
   const eventTs = typeof opts.eventTs === 'number' && Number.isFinite(opts.eventTs) ? opts.eventTs : Date.now();
+  const evalScope = evaluateVerifyScope(cwd, command);
   const clearsTurnState = typeof opts.clearsTurnState === 'boolean'
     ? opts.clearsTurnState
-    : evaluateVerifyScope(cwd, command).clearsTurnState;
+    : evalScope.clearsTurnState;
+  const fullRepo = typeof opts.fullRepo === 'boolean' ? opts.fullRepo : evalScope.fullRepo;
   const st = readStateUnlocked(sf);
   if (exitCode === 0) {
+    const gateDom = extractGateDomainFromCommand(command);
     if (clearsTurnState && (!st.lastEditTs || eventTs >= st.lastEditTs)) {
       st.lastEditTs = 0;
       st.editedFiles = [];
       st.editCounts = {};
+      st.domainEdits = {};
+      st.domainEditTs = {};
+      st.nudgedDomains = [];
       st.stopBlocks = 0;
+    } else if (gateDom && fullRepo) {
+      st.domainEdits = st.domainEdits && typeof st.domainEdits === 'object' ? st.domainEdits : {};
+      st.domainEditTs = st.domainEditTs && typeof st.domainEditTs === 'object' ? st.domainEditTs : {};
+      st.nudgedDomains = Array.isArray(st.nudgedDomains) ? st.nudgedDomains : [];
+      if (gateDom === 'all') {
+        if (!st.lastEditTs || eventTs >= st.lastEditTs) {
+          st.domainEdits = {};
+          st.domainEditTs = {};
+          st.nudgedDomains = [];
+        }
+      } else {
+        const domTs = Number(st.domainEditTs[gateDom]) || Number(st.lastEditTs) || 0;
+        if (eventTs >= domTs) {
+          delete st.domainEdits[gateDom];
+          delete st.domainEditTs[gateDom];
+          st.nudgedDomains = st.nudgedDomains.filter((d) => d !== gateDom);
+        }
+      }
     }
     st.failCmd = '';
     st.failStreak = 0;
@@ -392,6 +569,56 @@ function getTurnStateStatus(cwd, opts = {}) {
   };
 }
 
+function getDirtyDomains(cwd, opts = {}) {
+  const { stateDir, repoRoot, scope, filePath: sf } = stateFilePath(cwd || process.cwd(), opts);
+  const now = typeof opts.now === 'number' ? opts.now : Date.now();
+  const threshold = typeof opts.threshold === 'number' ? opts.threshold : DOMAIN_NUDGE_THRESHOLD;
+  const candidates = [];
+
+  if (opts.sessionId) {
+    if (fs.existsSync(sf)) candidates.push(sf);
+  } else if (fs.existsSync(stateDir)) {
+    const prefix = `turn-state-${scope}`;
+    try {
+      for (const name of fs.readdirSync(stateDir)) {
+        if (name === `${prefix}.json` || (name.startsWith(`${prefix}-`) && name.endsWith('.json'))) {
+          candidates.push(path.join(stateDir, name));
+        }
+      }
+    } catch {}
+  }
+
+  const byDomain = new Map();
+  const latestTsByDomain = new Map();
+  for (const fp of candidates) {
+    const st = readStateUnlocked(fp);
+    if (!st.lastEditTs || st.lastEditTs <= 0 || now - st.lastEditTs > EDIT_TTL_MS) continue;
+    const dMap = st.domainEdits && typeof st.domainEdits === 'object' ? st.domainEdits : {};
+    const tsMap = st.domainEditTs && typeof st.domainEditTs === 'object' ? st.domainEditTs : {};
+    for (const [dom, files] of Object.entries(dMap)) {
+      if (!Array.isArray(files) || files.length === 0) continue;
+      if (!byDomain.has(dom)) byDomain.set(dom, new Set());
+      for (const f of files) byDomain.get(dom).add(f);
+      const domTs = Number(tsMap[dom]) || st.lastEditTs;
+      if (domTs > (latestTsByDomain.get(dom) || 0)) latestTsByDomain.set(dom, domTs);
+    }
+  }
+
+  const out = [];
+  for (const [domain, fileSet] of byDomain.entries()) {
+    if (fileSet.size < threshold) continue;
+    const domTs = latestTsByDomain.get(domain) || 0;
+    if (hasRecentDomainGateReceipt(repoRoot, domain, domTs, opts)) continue;
+    out.push({
+      domain,
+      fileCount: fileSet.size,
+      specialist: DOMAIN_SPECIALIST_MAP[domain] || 'code-reviewer',
+      gateCmd: `harness gate ${domain} .`,
+    });
+  }
+  return out.sort((a, b) => b.fileCount - a.fileCount || a.domain.localeCompare(b.domain));
+}
+
 function checkStopVerificationGate(cwd, opts = {}) {
   if (process.env.HARNESS_SKIP_STOP_GATE === '1') {
     return { shouldBlock: false, skipped: 'env' };
@@ -442,6 +669,9 @@ function checkStopVerificationGate(cwd, opts = {}) {
       st.lastEditTs = 0;
       st.editedFiles = [];
       st.editCounts = {};
+      st.domainEdits = {};
+      st.domainEditTs = {};
+      st.nudgedDomains = [];
       st.stopBlocks = 0;
       writeFileAtomic(sf, JSON.stringify(st, null, 2) + '\n', 0o600);
       return { shouldBlock: false, verified: true };
@@ -467,10 +697,15 @@ function checkStopVerificationGate(cwd, opts = {}) {
 module.exports = {
   EDIT_DOOM_THRESHOLD,
   FAIL_DOOM_THRESHOLD,
+  DOMAIN_NUDGE_THRESHOLD,
   MAX_STOP_BLOCKS,
   EDIT_TTL_MS,
   resolveCanonicalRepoRoot,
   evaluateVerifyScope,
+  classifyFileDomain,
+  extractGateDomainFromCommand,
+  isGateSegmentAuthoritative,
+  extractScriptRunFromCommand,
   isEditToolName,
   extractEditedFilePath,
   extractEditedFilePaths,
@@ -480,5 +715,6 @@ module.exports = {
   recordVerifyOutcomeUnlocked,
   runFastEditSensors,
   getTurnStateStatus,
+  getDirtyDomains,
   checkStopVerificationGate,
 };

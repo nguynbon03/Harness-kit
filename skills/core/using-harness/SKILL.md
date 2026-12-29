@@ -1,6 +1,6 @@
 ---
 name: using-harness
-description: Use on every session start — auto-routes ideas, bugs, URLs, 9 domains, 5-angle consulting, deep-reference fan-out to 14 specialists, and incremental repo absorb to /harness:*.
+description: Use on every session start — auto-routes ideas, bugs, URLs, 9 domains, 5-angle consulting, deep-reference fan-out to 15 specialists, and incremental repo absorb to /harness:*.
 ---
 
 # Using Harness Kit v5.0 (Executable Runtime, 5-Angle Consultant & Deep-Ref Fan-Out)
@@ -14,7 +14,7 @@ Even a 1% chance a skill or `/harness:*` workflow applies means read and follow 
 | **New project / khởi tạo / MMO / repo mới** | `/harness:init` (`workflows/harness-init/SKILL.md`) — `LAW/ARCHITECTURE/WBS/OPENAPI_V1`. |
 | **Vague idea / ý tưởng mới / xây app / SaaS** | `/harness:research` (3–5 benchmark sites) $\rightarrow$ `/harness:grill` (5-angle + defaults) $\rightarrow$ `/harness:spec` $\rightarrow$ `/harness:plan` (Scout Case Briefs) $\rightarrow$ `/harness:build` (role scripts + `tdd` + `ponytail`) $\rightarrow$ `/harness:review` $\rightarrow$ `/harness:ship`. |
 | **Deep domain / >20 refs / bundled scripts** | Parallel `researcher` Scouts $\rightarrow$ Case Brief $\rightarrow$ Exact Specialist (`references/deep-fanout-dispatch.md`). |
-| **Frontend / UI / React / Mobile / 3D** | `/harness:fe` (`skills/domains/harness-fe/SKILL.md`) $\rightarrow$ `ui-qa` / `tester`. |
+| **Frontend / UI / React / Mobile / 3D** | `/harness:fe` (`skills/domains/harness-fe/SKILL.md`) $\rightarrow$ `frontend-engineer` (build) + `ui-qa` (QA). |
 | **Backend / API / Auth / Stripe / VietQR / Shopify** | `/harness:be` (`skills/domains/harness-be/SKILL.md`) $\rightarrow$ `backend-architect`. |
 | **Database / SQL / index / migration** | `/harness:db` (`skills/domains/harness-db/SKILL.md`) $\rightarrow$ `database-optimizer`. |
 | **DevOps / Workers / Docker / CI fail** | `/harness:devops` (`skills/domains/harness-devops/SKILL.md`) $\rightarrow$ `devops-automator`. |

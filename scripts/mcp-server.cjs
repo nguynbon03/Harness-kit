@@ -2,18 +2,19 @@
 /**
  * Harness Kit Zero-Dependency Stdio MCP Server (`harness mcp`)
  *
- * Exposes 11 coarse-grained typed tools over newline-delimited JSON-RPC 2.0 stdio:
+ * Exposes 12 coarse-grained typed tools over newline-delimited JSON-RPC 2.0 stdio:
  *   1. harness_route          — deterministic prompt -> /harness:* + specialist + Vault matches
- *   2. harness_gate           — execute real deterministic domain gates (gitleaks, ast-grep, osv-scanner, etc.)
+ *   2. harness_gate           — execute real deterministic domain gates (gitleaks, ast-grep, osv-scanner, sloplint, etc.)
  *   3. harness_vault_search   — search 317+ curated YouTube/GitHub lessons & instincts in lesson-everyday
  *   4. harness_memory_recall  — recall cross-harness Auto-Memory lessons, Failure DNA & handoffs
  *   5. harness_memory_learn   — record a verified project-scoped lesson (c<=3) into Auto-Memory
  *   6. harness_script_list    — list allowlisted bundled operational scripts
  *   7. harness_script_run     — safely run an allowlisted bundled script (execFileSync, realpath contained)
- *   8. harness_receipt_status — inspect signed HMAC verification receipts & dirty edit status
+ *   8. harness_receipt_status — inspect signed HMAC verification receipts, dirty edits & optional activation telemetry
  *   9. harness_absorb_check   — deduplicate repos/posts/videos/links against CHERRY_PICK_MATRIX & infer 9-domain targets
  *  10. harness_absorb_audit   — verify 100% verbatim completeness against ABSORB_MANIFEST.json (or diff cloned upstream repo)
  *  11. harness_inventory      — compute 100% live disk inventory (workflows/domains/skills/agents/MCP/CLIs/KEEP repos) & zero-drift check
+ *  12. harness_explain        — inspect the live Active 7-Layer Execution Graph (command / KEEP repo / specialist / zero-orphan audit)
  *
  * Security invariants:
  * - stdout is strictly pure JSON-RPC 2.0 frames (zero stray console.log).
@@ -30,11 +31,13 @@ const { routePrompt } = require('./intent-router.cjs');
 const { precheckAbsorbInput } = require('./absorb-precheck.cjs');
 const { auditAbsorbManifest, auditUpstreamRepo } = require('./absorb-audit.cjs');
 const { collectInventory, checkReadmeDrift } = require('./inventory.cjs');
+const { auditActivationGraph, resolveExplainTarget } = require('./activation-graph.cjs');
 const { runGate, listScripts, runAllowlistedScript } = require('./gate-runner.cjs');
 const { searchVault } = require('./lesson-vault.cjs');
 const { recallMemory, recordLesson, deriveProjectScope } = require('./memory-engine.cjs');
 const { isSensitivePath } = require('../hooks/lib/security.cjs');
 const { readRecentReceipts, verifyReceipt, recordReceipt } = require('../hooks/lib/receipts.cjs');
+const { recordActivation, summarizeTelemetry } = require('../hooks/lib/activation-telemetry.cjs');
 const {
   resolveCanonicalRepoRoot,
   recordVerifyOutcome,
@@ -60,13 +63,13 @@ const TOOLS = [
   },
   {
     name: 'harness_gate',
-    description: 'Run deterministic verification gates (security: gitleaks + ast-grep + osv-scanner + OWASP; or be, db, devops, growth, mmo, data, ai, progress, all), record signed HMAC receipt, and return structured PASS/FAIL JSON.',
+    description: 'Run deterministic verification gates (security: gitleaks + ast-grep + osv-scanner + OWASP; fe: sloplint + motion-verify + design-md; or be, db, devops, growth, mmo, data, ai, progress, all), record signed HMAC receipt, and return structured PASS/FAIL JSON.',
     inputSchema: {
       type: 'object',
       properties: {
         domain: {
           type: 'string',
-          enum: ['security', 'be', 'payment', 'db', 'devops', 'growth', 'mmo', 'data', 'ai', 'progress', 'all'],
+          enum: ['security', 'fe', 'be', 'payment', 'db', 'devops', 'growth', 'mmo', 'data', 'ai', 'progress', 'all'],
           description: 'Target domain gate suite to execute.',
         },
         target_dir: { type: 'string', description: 'Target project directory to scan (defaults to cwd).' },
@@ -146,12 +149,14 @@ const TOOLS = [
   },
   {
     name: 'harness_receipt_status',
-    description: 'Inspect verified HMAC-SHA256 verification receipts and dirty edited-file status for a repository.',
+    description: 'Inspect verified HMAC-SHA256 verification receipts, dirty edited-file status, and optional activation telemetry summary for a repository.',
     inputSchema: {
       type: 'object',
       properties: {
         cwd: { type: 'string', description: 'Repository directory to filter receipts (defaults to cwd).' },
         limit: { type: 'integer', minimum: 1, maximum: 50, description: 'Max recent receipts to inspect (default 10).' },
+        include_telemetry: { type: 'boolean', description: 'When true, attach activation telemetry summary (gate compliance, specialist dispatches, unused roles).' },
+        days: { type: 'integer', minimum: 1, maximum: 90, description: 'Lookback window in days when include_telemetry is true (default 7).' },
       },
       additionalProperties: false,
     },
@@ -188,6 +193,18 @@ const TOOLS = [
       properties: {
         check_drift: { type: 'boolean', description: 'When true, run fail-closed drift verification against README.md & CHERRY_PICK_MATRIX.md.' },
         format: { type: 'string', enum: ['summary', 'full'], description: 'Return compact totals summary (default) or full per-command breakdown.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'harness_explain',
+    description: 'Inspect the live Active 7-Layer Execution Graph mapping any /harness:* command, KEEP repo, or specialist agent across hooks, gates, scripts, and CLIs, or verify zero orphan KEEP repos.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        target: { type: 'string', description: 'Optional /harness:* command, KEEP repo slug/id, or specialist agent name.' },
+        kind: { type: 'string', enum: ['auto', 'command', 'repo', 'agent', 'summary', 'orphans'], description: 'Lookup mode (default auto).' },
       },
       additionalProperties: false,
     },
@@ -252,18 +269,36 @@ function handleToolCall(name, args = {}) {
       }
       assertSafePathArg(args.target_dir, 'target_dir');
       const res = runGate(args.domain, args.target_dir || process.cwd(), { deep: Boolean(args.deep) });
-      // Only full-repo audits on non-vacuous domains can clear the Stop Verification Gate
+      // Only full-repo audits on non-vacuous Stop-Gate domains can clear the Stop Verification Gate
+      // (`fe` only clears its own Shift-Left domain state, never bypassing full-repo test/security Stop Gate)
       const STOP_GATE_DOMAINS = new Set(['security', 'be', 'payment', 'db', 'devops', 'ai', 'all']);
+      const canonicalRoot = res && res.targetDir ? resolveCanonicalRepoRoot(res.targetDir) : '';
+      const fullRepo = Boolean(res && res.targetDir && res.targetDir === canonicalRoot);
       if (res && res.targetDir && STOP_GATE_DOMAINS.has(res.domain) && (res.passed > 0 || res.failed > 0)) {
         const cmdLabel = `harness gate ${res.domain}`;
         const exitCode = res.ok ? 0 : 1;
-        const canonicalRoot = resolveCanonicalRepoRoot(res.targetDir);
-        const fullRepo = res.targetDir === canonicalRoot;
         try {
           recordReceipt({ cwd: res.targetDir, command: cmdLabel, exitCode, harness: 'harness-mcp', fullRepo });
           if (fullRepo || exitCode !== 0) {
-            recordVerifyOutcome(res.targetDir, cmdLabel, exitCode);
+            recordVerifyOutcome(res.targetDir, cmdLabel, exitCode, { fullRepo });
           }
+        } catch {}
+      } else if (res && res.targetDir && res.domain === 'fe' && res.ok && fullRepo) {
+        const nonVacuousFe = Array.isArray(res.results) && res.results.some((r) => r.name === 'sloplint' && r.status === 'pass');
+        if (nonVacuousFe) {
+          try {
+            recordVerifyOutcome(res.targetDir, 'harness gate fe .', 0, { clearsTurnState: false, fullRepo: true });
+          } catch {}
+        }
+      }
+      if (res && res.targetDir) {
+        try {
+          recordActivation({
+            op: 'gate_run',
+            harness: 'harness-mcp',
+            repo: deriveProjectScope(res.targetDir),
+            attrs: { domain: res.domain, exitCode: res.ok ? 0 : 1, fullRepo },
+          });
         } catch {}
       }
       return res;
@@ -313,7 +348,16 @@ function handleToolCall(name, args = {}) {
       const effectiveCwd = args.cwd || process.cwd();
       const rawArgs = Array.isArray(args.args) ? args.args : [];
       for (const a of rawArgs) assertSafePathArg(String(a), 'args', effectiveCwd);
-      return runAllowlistedScript(args.script_id, rawArgs, { cwd: effectiveCwd });
+      const runRes = runAllowlistedScript(args.script_id, rawArgs, { cwd: effectiveCwd });
+      try {
+        recordActivation({
+          op: 'script_run',
+          harness: 'harness-mcp',
+          repo: deriveProjectScope(effectiveCwd),
+          attrs: { scriptId: args.script_id, exitCode: runRes.exitCode },
+        });
+      } catch {}
+      return runRes;
     }
     case 'harness_receipt_status': {
       assertSafePathArg(args.cwd, 'cwd');
@@ -342,7 +386,7 @@ function handleToolCall(name, args = {}) {
       const lastPassTs = lastPass ? Date.parse(lastPass.ts || '') : 0;
       const hasValidPass = Boolean(lastPass && Number.isFinite(lastPassTs) && lastPassTs >= turnStatus.lastEditTs);
       const dirtyEditedFiles = turnStatus.lastEditTs > lastPassTs ? turnStatus.editedFiles : [];
-      return {
+      const payload = {
         cwd: targetCwd,
         repoRoot,
         totalMatched: matched.length,
@@ -352,6 +396,11 @@ function handleToolCall(name, args = {}) {
         dirtyEditedFiles,
         receipts: matched,
       };
+      if (args.include_telemetry === true) {
+        const days = Math.max(1, Math.min(90, Number(args.days) || 7));
+        payload.telemetry = summarizeTelemetry({ days, repo: deriveProjectScope(repoRoot) });
+      }
+      return payload;
     }
     case 'harness_absorb_check': {
       if (typeof args.input !== 'string' || !args.input.trim()) {
@@ -414,6 +463,27 @@ function handleToolCall(name, args = {}) {
         };
       }
       return { ok: true, ...payload };
+    }
+    case 'harness_explain': {
+      const allowedKeys = new Set(['target', 'kind']);
+      for (const k of Object.keys(args)) {
+        if (!allowedKeys.has(k)) {
+          throw Object.assign(new Error(`Unknown argument "${k}" for harness_explain`), { rpcCode: -32602 });
+        }
+      }
+      if (args.target !== undefined && typeof args.target !== 'string') {
+        throw Object.assign(new Error('target must be a string'), { rpcCode: -32602 });
+      }
+      const validKinds = new Set(['auto', 'command', 'repo', 'agent', 'summary', 'orphans']);
+      const kind = args.kind || 'auto';
+      if (!validKinds.has(kind)) {
+        throw Object.assign(new Error(`Invalid kind "${kind}" for harness_explain`), { rpcCode: -32602 });
+      }
+      const audit = auditActivationGraph();
+      if (kind === 'orphans') {
+        return { ok: audit.ok, kind: 'orphans', errors: audit.errors, orphans: audit.graph.orphans, totals: audit.totals };
+      }
+      return resolveExplainTarget(args.target || '', audit.graph, kind);
     }
     default:
       throw Object.assign(new Error(`Unknown tool: ${name}`), { rpcCode: -32602 });

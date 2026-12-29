@@ -15,12 +15,30 @@ const {
 const {
   isEditToolName,
   extractEditedFilePaths,
+  extractGateDomainFromCommand,
+  isGateSegmentAuthoritative,
+  extractScriptRunFromCommand,
   evaluateVerifyScope,
   recordCodeEdit,
   recordVerifyOutcome,
   runFastEditSensors,
 } = require('./lib/turn-state.cjs');
-const { recordCommandOutcome } = require('../scripts/memory-engine.cjs');
+const {
+  extractAssetRef,
+  extractAgentDispatch,
+  recordActivation,
+} = require('./lib/activation-telemetry.cjs');
+const { recordCommandOutcome, deriveProjectScope } = require('../scripts/memory-engine.cjs');
+
+const READ_TOOL_RE = /^(?:read_file|read|view_file|view_file_outline|view_code_item)$/i;
+
+function extractReadFilePath(args) {
+  if (!args || typeof args !== 'object') return '';
+  for (const k of ['Path', 'file_path', 'filePath', 'path', 'AbsolutePath']) {
+    if (typeof args[k] === 'string' && args[k].trim()) return args[k].trim();
+  }
+  return '';
+}
 
 const TARGET = process.env.HARNESS_BRIDGE_TARGET || '';
 const IS_AGY_ENV = TARGET === 'antigravity' || (!TARGET && Boolean(process.env.PLUGIN_ROOT));
@@ -53,35 +71,87 @@ function main() {
     (payload.toolCall && typeof payload.toolCall.cwd === 'string' && payload.toolCall.cwd) ||
     process.cwd();
 
+  const harness = TARGET || (isAgy ? 'antigravity' : 'unknown');
+  const repoScope = deriveProjectScope(cwd);
+
   // Resolve any previously deferred Antigravity receipts whose transcript steps have now flushed
   if (isAgy) {
     resolvePending();
   }
 
-  // 1. Fast Computational Sensors + Doom-Loop Tracking for File-Edit Tools (incl. Codex apply_patch & AGY quoted Path)
+  // 0a. Lightweight secret-free Activation Telemetry for specialist dispatches & playbook reads (<5ms, fail-open)
+  const dispatch = extractAgentDispatch(call.toolName, call.args, call.command);
+  if (dispatch) {
+    recordActivation({ op: 'agent_dispatch', harness, repo: repoScope, sessionId, attrs: dispatch });
+  }
+  if (READ_TOOL_RE.test(String(call.toolName || '').trim())) {
+    const assetRef = extractAssetRef(extractReadFilePath(call.args));
+    if (assetRef) {
+      recordActivation({ op: 'skill_read', harness, repo: repoScope, sessionId, attrs: assetRef });
+    }
+    return;
+  }
+
+  // 1. Fast Computational Sensors + Shift-Left Domain Nudge + Doom-Loop Tracking for File-Edit Tools
   if (isEditToolName(call.toolName)) {
     const editedPaths = extractEditedFilePaths(call.toolName, call.args, cwd);
     if (editedPaths.length > 0) {
       const warnings = [];
+      const nudges = [];
       for (const editedPath of editedPaths) {
         const editTrack = recordCodeEdit(cwd, editedPath, { sessionId });
         if (editTrack.doomLoopWarning) warnings.push(editTrack.doomLoopWarning);
+        if (editTrack.domainGateWarning) warnings.push(editTrack.domainGateWarning);
+        if (editTrack.shiftLeftNudge) nudges.push(editTrack.shiftLeftNudge);
         const sensor = runFastEditSensors(editedPath);
         if (sensor.warnings.length > 0) warnings.push(...sensor.warnings);
+      }
+      // Record telemetry strictly AFTER turn-state lock release to prevent recursive lock deadlock
+      for (const n of nudges) {
+        recordActivation({
+          op: 'shift_left_nudge',
+          harness,
+          repo: repoScope,
+          sessionId,
+          attrs: { domain: n.domain, fileCount: n.fileCount, specialist: n.specialist, emitted: !isAgy },
+        });
       }
       emitFeedback(isAgy, warnings, eventName);
     }
     return;
   }
 
+  // 1b. Track anchored `harness script run <id>` runs in telemetry (ignores echo/commit/help strings)
+  if (call.command) {
+    const scriptId = extractScriptRunFromCommand(call.command);
+    if (scriptId) {
+      const sInf = inferExit(payload, call, TARGET);
+      const sCode = sInf && typeof sInf.exitCode === 'number' && Number.isFinite(sInf.exitCode) ? sInf.exitCode : null;
+      recordActivation({ op: 'script_run', harness, repo: repoScope, sessionId, attrs: { scriptId, exitCode: sCode } });
+    }
+  }
+
   // 2. Verification Command HMAC Receipts + Failure DNA + Command Doom-Loop Tracking
-  if (!isVerificationCommand(call.command) || !isExitAuthoritative(call.command)) return;
+  if (!isVerificationCommand(call.command) || !isExitAuthoritative(call.command)) {
+    const nonVerifyGate = extractGateDomainFromCommand(call.command);
+    if (nonVerifyGate && isGateSegmentAuthoritative(call.command)) {
+      const gInf = inferExit(payload, call, TARGET);
+      const gCode = gInf && typeof gInf.exitCode === 'number' && Number.isFinite(gInf.exitCode) ? gInf.exitCode : null;
+      const gScope = evaluateVerifyScope(cwd, call.command);
+      recordActivation({ op: 'gate_run', harness, repo: repoScope, sessionId, attrs: { domain: nonVerifyGate, exitCode: gCode, fullRepo: gScope.fullRepo } });
+      // Non-Stop-Gate domain gates (e.g. `harness gate fe .`) clear only their own Shift-Left domain state on full-repo pass (never bypassing Stop Gate!)
+      if (gCode === 0 && gScope.fullRepo) {
+        recordVerifyOutcome(cwd, call.command, 0, { sessionId, eventTs: Date.now(), clearsTurnState: false, fullRepo: true });
+      }
+    }
+    return;
+  }
 
   const inf = inferExit(payload, call, TARGET);
   if (!inf) return;
 
-  const harness = TARGET || (isAgy ? 'antigravity' : 'unknown');
   const key = makeReceiptKey(payload.conversationId || payload.session_id, call.toolUseId, payload.stepIdx);
+  const gateDomain = extractGateDomainFromCommand(call.command);
 
   if (inf.pending) {
     const step = readAgyStep(payload.transcriptPath, payload.stepIdx);
@@ -92,6 +162,9 @@ function main() {
       recordReceipt({ cwd, command: call.command, exitCode: step.exitCode, toolUseId: call.toolUseId, harness, ts: now, fullRepo: scope.fullRepo });
       recordCommandOutcome({ cwd, command: call.command, exitCode: step.exitCode, errorHint: step.errorHint || '' });
       recordVerifyOutcome(cwd, call.command, step.exitCode, { sessionId, eventTs: now, clearsTurnState: scope.clearsTurnState });
+      if (gateDomain) {
+        recordActivation({ op: 'gate_run', harness, repo: repoScope, sessionId, attrs: { domain: gateDomain, exitCode: step.exitCode, fullRepo: scope.fullRepo } });
+      }
       return;
     }
     enqueuePending({
@@ -114,6 +187,9 @@ function main() {
     recordReceipt({ cwd, command: call.command, exitCode: inf.exitCode, toolUseId: call.toolUseId, harness, ts: now, fullRepo: scope.fullRepo });
     recordCommandOutcome({ cwd, command: call.command, exitCode: inf.exitCode, errorHint: inf.errorHint || '' });
     const outcome = recordVerifyOutcome(cwd, call.command, inf.exitCode, { sessionId, eventTs: now, clearsTurnState: scope.clearsTurnState });
+    if (gateDomain) {
+      recordActivation({ op: 'gate_run', harness, repo: repoScope, sessionId, attrs: { domain: gateDomain, exitCode: inf.exitCode, fullRepo: scope.fullRepo } });
+    }
     if (outcome.doomLoopWarning) {
       emitFeedback(isAgy, [outcome.doomLoopWarning], eventName);
     }
