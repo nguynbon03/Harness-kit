@@ -14,53 +14,21 @@ Features:
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
+from fractions import Fraction
 from pathlib import Path
 from typing import Optional, Dict, Any, List
 
-try:
-    from dotenv import load_dotenv
-except ImportError:
-    load_dotenv = None
+SAFE_RESOLUTION_RE = re.compile(r'^-?\d{1,5}[:x]-?\d{1,5}$')
+SAFE_BITRATE_RE = re.compile(r'^\d{1,6}[kKmM]$')
+MAX_SPLIT_CHUNKS = 100
 
 
-def load_env_files():
-    """Load .env files in correct priority order.
-
-    Priority order (highest to lowest):
-    1. process.env (runtime environment variables)
-    2. .claude/skills/ai-multimodal/.env (skill-specific config)
-    3. .claude/skills/.env (shared skills config)
-    4. .claude/.env (Claude global config)
-    """
-    if not load_dotenv:
-        return
-
-    # Determine base paths
-    script_dir = Path(__file__).parent
-    skill_dir = script_dir.parent  # .claude/skills/ai-multimodal
-    skills_dir = skill_dir.parent   # .claude/skills
-    claude_dir = skills_dir.parent  # .claude
-
-    # Priority 2: Skill-specific .env
-    env_file = skill_dir / '.env'
-    if env_file.exists():
-        load_dotenv(env_file)
-
-    # Priority 3: Shared skills .env
-    env_file = skills_dir / '.env'
-    if env_file.exists():
-        load_dotenv(env_file)
-
-    # Priority 4: Claude global .env
-    env_file = claude_dir / '.env'
-    if env_file.exists():
-        load_dotenv(env_file)
-
-
-# Load environment variables at module level
-load_env_files()
+def _safe_media_path(p: str) -> str:
+    """Resolve local path to absolute path so filenames starting with '-' or containing ':' cannot inject flags/protocols."""
+    return os.path.abspath(str(p))
 
 
 def check_ffmpeg() -> bool:
@@ -69,6 +37,7 @@ def check_ffmpeg() -> bool:
         subprocess.run(['ffmpeg', '-version'],
                       stdout=subprocess.DEVNULL,
                       stderr=subprocess.DEVNULL,
+                      timeout=15,
                       check=True)
         return True
     except (subprocess.CalledProcessError, FileNotFoundError, Exception):
@@ -81,16 +50,18 @@ def get_media_info(file_path: str) -> Dict[str, Any]:
         return {}
 
     try:
+        safe_input = _safe_media_path(file_path)
         cmd = [
             'ffprobe',
+            '-protocol_whitelist', 'file',
             '-v', 'quiet',
             '-print_format', 'json',
             '-show_format',
             '-show_streams',
-            file_path
+            '-i', safe_input,
         ]
 
-        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=True)
         data = json.loads(result.stdout)
 
         info = {
@@ -104,7 +75,11 @@ def get_media_info(file_path: str) -> Dict[str, Any]:
             if stream['codec_type'] == 'video':
                 info['width'] = stream.get('width', 0)
                 info['height'] = stream.get('height', 0)
-                info['fps'] = eval(stream.get('r_frame_rate', '0/1'))
+                raw_fps = str(stream.get('r_frame_rate', '0/1')).strip()
+                try:
+                    info['fps'] = float(Fraction(raw_fps)) if raw_fps and not raw_fps.endswith('/0') else 0.0
+                except (ValueError, ZeroDivisionError):
+                    info['fps'] = 0.0
             elif stream['codec_type'] == 'audio':
                 info['sample_rate'] = int(stream.get('sample_rate', 0))
                 info['channels'] = stream.get('channels', 0)
@@ -143,15 +118,23 @@ def optimize_video(
             print(f"  Resolution: {info['width']}x{info['height']}")
         print(f"  Bit rate: {info['bit_rate'] / 1000:.0f} kbps")
 
-    # Build ffmpeg command
-    cmd = ['ffmpeg', '-i', input_path, '-y']
+    # Validate optional resolution to prevent FFmpeg filtergraph injection
+    if resolution and not SAFE_RESOLUTION_RE.match(str(resolution)):
+        print(f"Error: Invalid resolution format '{resolution}' (expected e.g. 1920x1080 or 1920:-2)")
+        return False
+
+    safe_in = _safe_media_path(input_path)
+    safe_out = _safe_media_path(output_path)
+
+    # Build ffmpeg command (restrict protocol whitelist to local file only)
+    cmd = ['ffmpeg', '-protocol_whitelist', 'file', '-i', safe_in, '-y']
 
     # Video codec
-    cmd.extend(['-c:v', 'libx264', '-crf', str(quality)])
+    cmd.extend(['-c:v', 'libx264', '-crf', str(int(quality))])
 
     # Resolution
     if resolution:
-        cmd.extend(['-vf', f'scale={resolution}'])
+        cmd.extend(['-vf', f'scale={resolution.replace("x", ":")}'])
     elif 'width' in info and info['width'] > 1920:
         cmd.extend(['-vf', 'scale=1920:-2'])  # Max 1080p
 
@@ -166,30 +149,32 @@ def optimize_video(
     if target_size_mb:
         target_bits = target_size_mb * 8 * 1024 * 1024
         duration = min(info['duration'], max_duration) if max_duration else info['duration']
-        target_bitrate = int(target_bits / duration)
-        # Reserve some for audio (128kbps)
-        video_bitrate = max(target_bitrate - 128000, 500000)
-        cmd.extend(['-b:v', str(video_bitrate)])
+        if duration > 0:
+            target_bitrate = int(target_bits / duration)
+            # Reserve some for audio (128kbps)
+            video_bitrate = max(target_bitrate - 128000, 500000)
+            cmd.extend(['-b:v', str(video_bitrate)])
 
-    cmd.append(output_path)
+    cmd.append(safe_out)
 
     if verbose:
         print(f"\nOptimizing...")
         print(f"  Command: {' '.join(cmd)}")
 
     try:
-        subprocess.run(cmd, check=True, capture_output=not verbose)
+        subprocess.run(cmd, check=True, timeout=600, capture_output=not verbose)
 
         # Check output
-        output_info = get_media_info(output_path)
+        output_info = get_media_info(safe_out)
         if output_info and verbose:
-            print(f"\nOutput: {Path(output_path).name}")
+            print(f"\nOutput: {Path(safe_out).name}")
             print(f"  Size: {output_info['size'] / (1024*1024):.2f} MB")
             print(f"  Duration: {output_info['duration']:.2f}s")
             if 'width' in output_info:
                 print(f"  Resolution: {output_info['width']}x{output_info['height']}")
-            compression = (1 - output_info['size'] / info['size']) * 100
-            print(f"  Compression: {compression:.1f}%")
+            if info.get('size', 0) > 0:
+                compression = (1 - output_info['size'] / info['size']) * 100
+                print(f"  Compression: {compression:.1f}%")
 
         return True
 
@@ -221,28 +206,36 @@ def optimize_audio(
         print(f"  Size: {info['size'] / (1024*1024):.2f} MB")
         print(f"  Duration: {info['duration']:.2f}s")
 
+    if not SAFE_BITRATE_RE.match(str(bitrate)):
+        print(f"Error: Invalid bitrate format '{bitrate}' (expected e.g. 64k, 128k, 1M)")
+        return False
+
+    safe_in = _safe_media_path(input_path)
+    safe_out = _safe_media_path(output_path)
+
     # Build command
     cmd = [
-        'ffmpeg', '-i', input_path, '-y',
+        'ffmpeg', '-protocol_whitelist', 'file', '-i', safe_in, '-y',
         '-c:a', 'aac',
-        '-b:a', bitrate,
-        '-ar', str(sample_rate),
+        '-b:a', str(bitrate),
+        '-ar', str(int(sample_rate)),
         '-ac', '1',  # Mono (Gemini uses mono anyway)
-        output_path
+        safe_out
     ]
 
     if verbose:
         print(f"\nOptimizing...")
 
     try:
-        subprocess.run(cmd, check=True, capture_output=not verbose)
+        subprocess.run(cmd, check=True, timeout=600, capture_output=not verbose)
 
-        output_info = get_media_info(output_path)
+        output_info = get_media_info(safe_out)
         if output_info and verbose:
-            print(f"\nOutput: {Path(output_path).name}")
+            print(f"\nOutput: {Path(safe_out).name}")
             print(f"  Size: {output_info['size'] / (1024*1024):.2f} MB")
-            compression = (1 - output_info['size'] / info['size']) * 100
-            print(f"  Compression: {compression:.1f}%")
+            if info.get('size', 0) > 0:
+                compression = (1 - output_info['size'] / info['size']) * 100
+                print(f"  Compression: {compression:.1f}%")
 
         return True
 
@@ -320,8 +313,17 @@ def split_video(
     if not info:
         return []
 
-    total_duration = info['duration']
+    if chunk_duration <= 0:
+        print(f"Error: chunk_duration must be > 0, got {chunk_duration}")
+        return []
+
+    total_duration = info.get('duration', 0)
+    if total_duration <= 0:
+        return []
     num_chunks = int(total_duration / chunk_duration) + 1
+    if num_chunks > MAX_SPLIT_CHUNKS:
+        print(f"Error: Refusing to spawn {num_chunks} chunks (exceeds safety cap {MAX_SPLIT_CHUNKS})")
+        return []
 
     if num_chunks == 1:
         if verbose:
@@ -329,26 +331,27 @@ def split_video(
         return [input_path]
 
     Path(output_dir).mkdir(parents=True, exist_ok=True)
+    safe_in = _safe_media_path(input_path)
     output_files = []
 
     for i in range(num_chunks):
         start_time = i * chunk_duration
-        output_file = Path(output_dir) / f"{Path(input_path).stem}_chunk_{i+1}.mp4"
+        output_file = _safe_media_path(str(Path(output_dir) / f"{Path(input_path).stem}_chunk_{i+1}.mp4"))
 
         cmd = [
-            'ffmpeg', '-i', input_path, '-y',
+            'ffmpeg', '-protocol_whitelist', 'file', '-i', safe_in, '-y',
             '-ss', str(start_time),
             '-t', str(chunk_duration),
             '-c', 'copy',
-            str(output_file)
+            output_file
         ]
 
         if verbose:
             print(f"Creating chunk {i+1}/{num_chunks}...")
 
         try:
-            subprocess.run(cmd, check=True, capture_output=not verbose)
-            output_files.append(str(output_file))
+            subprocess.run(cmd, check=True, timeout=600, capture_output=not verbose)
+            output_files.append(output_file)
         except subprocess.CalledProcessError as e:
             print(f"Error creating chunk {i+1}: {e}")
 

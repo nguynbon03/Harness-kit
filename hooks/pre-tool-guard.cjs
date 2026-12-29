@@ -46,6 +46,9 @@ function main() {
   } catch {
     return deny('invalid hook JSON payload', IS_AGY_ENV);
   }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return deny('non-object hook JSON payload', IS_AGY_ENV);
+  }
 
   const antigravityMode = isAntigravityPayload(payload);
   const verdict = evaluateToolCall(payload);

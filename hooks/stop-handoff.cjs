@@ -35,9 +35,12 @@ function main() {
   }
 
   // Deterministic Stop Verification Gate (reuses HMAC receipt ledger; bounded max 2 blocks, honors stop_hook_active)
+  const isStop = /^stop$/i.test(String(event || ''));
+  const isPreCompact = /^pre[-_]?compact$/i.test(String(event || ''));
   let unverifiedSummary = '';
+  let verifiedCleanStop = false;
   const stopHookActive = payload.stop_hook_active === true || payload.stopHookActive === true;
-  if (event === 'Stop' && !stopHookActive) {
+  if (isStop && !stopHookActive) {
     const gate = checkStopVerificationGate(cwd, { sessionId });
     if (gate.shouldBlock) {
       if (!isAgy) {
@@ -46,16 +49,20 @@ function main() {
         return;
       }
       unverifiedSummary = `[UNVERIFIED_CODE_EDIT] Edited ${(gate.editedFiles || []).join(', ')} without fresh exit-0 receipt`;
+    } else if (gate.capped) {
+      unverifiedSummary = `[UNVERIFIED_CODE_EDIT] Edited ${(gate.editedFiles || []).join(', ')} without fresh exit-0 receipt (stop-block cap reached)`;
+    } else if (gate.clean || gate.verified || gate.expired) {
+      verifiedCleanStop = true;
     }
   }
 
-  // Persist cross-harness handoff snapshot on Stop/PreCompact (clear stale [BLOCKED_STOP] summary on clean Stop)
+  // Persist cross-harness handoff snapshot on Stop/PreCompact (clear stale [BLOCKED_STOP] ONLY on verified clean Stop)
   saveHandoff(
     { cwd, event, summary: unverifiedSummary },
-    { clearGateSummary: event === 'Stop' && !unverifiedSummary }
+    { clearGateSummary: verifiedCleanStop }
   );
 
-  if (event === 'PreCompact' && !isEphemeralCwd(cwd)) {
+  if (isPreCompact && !isEphemeralCwd(cwd)) {
     const stateDir = resolveStateDir();
     const snapPath = path.join(stateDir, 'last-compact.json');
     writeFileAtomic(snapPath, JSON.stringify({

@@ -11,7 +11,7 @@ const {
   sanitizeAndRedact,
 } = require('../../scripts/memory-engine.cjs');
 const { recordReceipt } = require('./receipts.cjs');
-const { recordVerifyOutcome } = require('./turn-state.cjs');
+const { evaluateVerifyScope, recordVerifyOutcomeUnlocked } = require('./turn-state.cjs');
 
 const SHELL_TOOL_RE = /^(?:run_command|bash|shell|shell_command|exec_command|local_shell|powershell)$/i;
 const EXIT_LINE_RE = /(?:^|\n)\s*(?:Exit code:?|Process exited with code|Command exited with code)\s+(-?\d+)/i;
@@ -144,6 +144,10 @@ function inferExit(payload, call, target = '') {
 function isAllowedTranscriptPath(realPath, opts = {}) {
   if (!realPath || !realPath.endsWith('.jsonl')) return false;
   const roots = [os.homedir()];
+  try {
+    const realHome = fs.realpathSync(os.homedir());
+    if (realHome !== os.homedir()) roots.push(realHome);
+  } catch {}
   if (Array.isArray(opts.allowedTranscriptRoots)) {
     for (const r of opts.allowedTranscriptRoots) {
       if (typeof r === 'string' && r) {
@@ -191,7 +195,7 @@ function readAgyStep(transcriptPath, stepIdx, opts = {}) {
         return { exitCode: code, errorHint: code !== 0 ? extractErrorHint(d.content) : '' };
       }
       if (typeof d.content === 'string') {
-        const m = d.content.match(/(?:^|\n)Command exited with code (-?\d+)\./);
+        const m = d.content.match(/(?:^|\n)Command exited with code (-?\d+)\.\s*$/);
         if (m) {
           const code = Number(m[1]);
           return { exitCode: code, errorHint: code !== 0 ? extractErrorHint(d.content) : '' };
@@ -291,6 +295,27 @@ function resolvePending(opts = {}) {
       }
       const step = readAgyStep(item.transcriptPath, item.stepIdx, opts);
       if (step && typeof step.exitCode === 'number' && Number.isFinite(step.exitCode)) {
+        const eventMs = Number(item.ts) || Date.now();
+        const scope = evaluateVerifyScope(item.cwd, item.command);
+        // Record signed receipt & update turn-state atomically BEFORE popping from pending queue
+        recordReceipt(
+          {
+            cwd: item.cwd,
+            command: item.command,
+            exitCode: step.exitCode,
+            toolUseId: item.toolUseId,
+            harness: item.harness,
+            ts: eventMs,
+            fullRepo: scope.fullRepo,
+          },
+          opts
+        );
+        recordVerifyOutcomeUnlocked(item.cwd, item.command, step.exitCode, {
+          ...opts,
+          sessionId: item.sessionId || '',
+          eventTs: eventMs,
+          clearsTurnState: scope.clearsTurnState,
+        });
         if (item.key) state.seen.push(item.key);
         resolvedItems.push({ ...item, exitCode: step.exitCode, errorHint: step.errorHint || '' });
         mutated = true;
@@ -311,27 +336,10 @@ function resolvePending(opts = {}) {
   });
 
   for (const r of resolvedItems) {
-    const eventMs = Number(r.ts) || Date.now();
-    recordReceipt(
-      {
-        cwd: r.cwd,
-        command: r.command,
-        exitCode: r.exitCode,
-        toolUseId: r.toolUseId,
-        harness: r.harness,
-        ts: eventMs,
-      },
-      opts
-    );
     recordCommandOutcome(
       { cwd: r.cwd, command: r.command, exitCode: r.exitCode, errorHint: r.errorHint },
       opts
     );
-    recordVerifyOutcome(r.cwd, r.command, r.exitCode, {
-      ...opts,
-      sessionId: r.sessionId || '',
-      eventTs: eventMs,
-    });
   }
   return resolvedItems;
 }

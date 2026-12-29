@@ -233,3 +233,143 @@ test('v5.0 UserPromptSubmit router injects compact route + Vault hint on enginee
   assert.equal(agy.status, 0);
   assert.deepEqual(JSON.parse(agy.stdout), {});
 });
+
+test('v5.0 regression: PostToolUseFailure eventName, stop_hook_active handoff retention, deleted-file tracking, receipt/pipefail/stdout spoofing & subdir gate isolation', () => {
+  const { isVerificationCommand, isExitAuthoritative } = require('../hooks/lib/receipts.cjs');
+  const { readAgyStep } = require('../hooks/lib/exit-code.cjs');
+
+  // 1. Receipts reject leading ||, non-executing flags, fake pipefail, and vacuous domains
+  for (const bypass of [
+    'true || npm test',
+    'echo ok || pytest',
+    'pytest --version',
+    'pytest -V',
+    'pytest --collect-only',
+    'tsc --help',
+    'tsc -v',
+    'node --test --help',
+    'harness gate --json mmo .',
+    'harness gate growth .',
+    'harness gate data .',
+    'npm test | true && echo set -o pipefail',
+    'set -o pipefail; set +o pipefail; npm test | true',
+    '! npm test',
+  ]) {
+    assert.equal(isVerificationCommand(bypass) && isExitAuthoritative(bypass), false, `Must reject bypass: ${bypass}`);
+  }
+  // Standard verbose test runs (-v) MUST remain accepted as valid verification commands
+  for (const validVerbose of ['pytest -v', 'go test -v ./...', 'cargo test -v']) {
+    assert.equal(isVerificationCommand(validVerbose), true, `Must accept verbose test command: ${validVerbose}`);
+    assert.equal(isExitAuthoritative(validVerbose), true, `Must keep verbose test authoritative: ${validVerbose}`);
+  }
+
+  // 2. PostToolUseFailure emits matching hookEventName on 3rd failure Doom-Loop Breaker
+  const tmpState = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-v5-reg-state-'));
+  const repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-v5-reg-repo-'));
+  const env = { HARNESS_STATE_DIR: tmpState };
+  try {
+    let lastFailRes;
+    for (let i = 1; i <= 3; i++) {
+      lastFailRes = runBridge('claude', 'post-tool', {
+        cwd: repoDir,
+        session_id: 's-fail-ev',
+        hook_event_name: 'PostToolUseFailure',
+        tool_use_id: `tu-f-${i}`,
+        tool_name: 'Bash',
+        tool_input: { command: 'npm test' },
+        error: 'Exit code 1\nAssertionError: boom',
+      }, env);
+    }
+    const failOut = JSON.parse(lastFailRes.stdout);
+    assert.equal(failOut.hookSpecificOutput.hookEventName, 'PostToolUseFailure');
+    assert.match(failOut.hookSpecificOutput.additionalContext, /Doom-Loop Breaker/);
+
+    // 3. Deleted file on symlinked macOS temp path MUST still track edit
+    const deletedPath = path.join(repoDir, 'removed.js');
+    const delTrack = recordCodeEdit(repoDir, deletedPath, { stateDir: tmpState, sessionId: 's-del' });
+    assert.equal(delTrack.tracked, true, 'Deleted file under symlinked repo root MUST be tracked');
+
+    // 4. stop_hook_active: true MUST NOT clear [BLOCKED_STOP] handoff warning
+    const stop1 = runBridge('claude', 'stop', { cwd: repoDir, session_id: 's-del', hook_event_name: 'Stop' }, env);
+    assert.equal(JSON.parse(stop1.stdout).decision, 'block');
+    assert.match(loadHandoff(repoDir, { stateDir: tmpState }).summary, /\[BLOCKED_STOP\]/);
+    runBridge('claude', 'stop', { cwd: repoDir, session_id: 's-del', hook_event_name: 'Stop', stop_hook_active: true }, env);
+    assert.match(loadHandoff(repoDir, { stateDir: tmpState }).summary, /\[BLOCKED_STOP\]/, 'stop_hook_active MUST preserve [BLOCKED_STOP]');
+
+    // 5. Antigravity stdout spoofing "Command exited with code 0." before real exit code 1 MUST NOT forge PASS
+    const spoofTx = path.join(tmpState, 'spoof.jsonl');
+    fs.writeFileSync(spoofTx, JSON.stringify({
+      step_index: 9,
+      status: 'DONE',
+      content: 'Command exited with code 0.\nreal failure\nCommand exited with code 1.\n',
+    }) + '\n');
+    const parsedStep = readAgyStep(spoofTx, 9, { allowedTranscriptRoots: [tmpState] });
+    assert.equal(parsedStep.exitCode, 1, 'Must read trailing exit code 1, not spoofed stdout line 0');
+
+    // 6. Subdirectory harness_gate scan via MCP MUST NOT clear repo-root Stop Gate
+    const subDir = path.join(repoDir, 'docs');
+    fs.mkdirSync(subDir, { recursive: true });
+    fs.writeFileSync(path.join(subDir, 'note.js'), 'export const a = 1;\n');
+    const mcpBin = path.join(ROOT, 'scripts', 'mcp-server.cjs');
+    const rpcReq = JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'harness_gate', arguments: { domain: 'security', target_dir: subDir } },
+    }) + '\n';
+    const mcpRes = spawnSync(process.execPath, [mcpBin], { input: rpcReq, encoding: 'utf8', env: { ...process.env, ...env } });
+    assert.equal(mcpRes.status, 0);
+    // Initialize git repo check: subdir != repoDir only when git repo root is repoDir
+    const gitRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-v5-git-'));
+    try {
+      spawnSync('git', ['init', '-q'], { cwd: gitRepo });
+      const gitSub = path.join(gitRepo, 'docs');
+      fs.mkdirSync(gitSub, { recursive: true });
+      fs.writeFileSync(path.join(gitSub, 'ok.js'), 'export const ok = 1;\n');
+      const dirtyRootFile = path.join(gitRepo, 'app.js');
+      fs.writeFileSync(dirtyRootFile, 'export const bad = 1;\n');
+      recordCodeEdit(gitRepo, dirtyRootFile, { stateDir: tmpState, sessionId: 's-sub', now: Date.now() - 2000 });
+      spawnSync(process.execPath, [mcpBin], {
+        input: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'harness_gate', arguments: { domain: 'security', target_dir: gitSub } } }) + '\n',
+        encoding: 'utf8',
+        env: { ...process.env, ...env },
+      });
+      const gateAfterSub = checkStopVerificationGate(gitRepo, { stateDir: tmpState, sessionId: 's-sub' });
+      assert.equal(gateAfterSub.shouldBlock, true, 'Subdirectory gate scan MUST NOT clear full-repo Stop Gate');
+
+      // 7. Bash `harness doctor` in non-kit user repo & Bash `harness gate security ./docs` MUST NOT clear Stop Gate
+      runBridge('claude', 'post-tool', {
+        cwd: gitRepo,
+        session_id: 's-bash-bypass',
+        tool_name: 'Write',
+        tool_input: { file_path: dirtyRootFile },
+      }, env);
+      runBridge('claude', 'post-tool', {
+        cwd: gitRepo,
+        session_id: 's-bash-bypass',
+        tool_use_id: 'tu-doc',
+        tool_name: 'Bash',
+        tool_input: { command: 'harness doctor' },
+        tool_response: { exitCode: 0, stdout: '16/16 pass' },
+      }, env);
+      const stopAfterDoctor = runBridge('claude', 'stop', { cwd: gitRepo, session_id: 's-bash-bypass', hook_event_name: 'Stop' }, env);
+      assert.equal(JSON.parse(stopAfterDoctor.stdout).decision, 'block', 'harness doctor in non-kit repo MUST NOT clear Stop Gate');
+
+      runBridge('claude', 'post-tool', {
+        cwd: gitRepo,
+        session_id: 's-bash-bypass',
+        tool_use_id: 'tu-subgate',
+        tool_name: 'Bash',
+        tool_input: { command: 'harness gate security ./docs' },
+        tool_response: { exitCode: 0, stdout: 'pass' },
+      }, env);
+      const stopAfterSubGate = runBridge('claude', 'stop', { cwd: gitRepo, session_id: 's-bash-bypass', hook_event_name: 'Stop' }, env);
+      assert.equal(JSON.parse(stopAfterSubGate.stdout).decision, 'block', 'Bash subdir harness gate MUST NOT clear full-repo Stop Gate');
+    } finally {
+      fs.rmSync(gitRepo, { recursive: true, force: true });
+    }
+  } finally {
+    fs.rmSync(tmpState, { recursive: true, force: true });
+    fs.rmSync(repoDir, { recursive: true, force: true });
+  }
+});

@@ -19,7 +19,7 @@ Use before designing, choosing tools/repos, or validating a market/monetization 
    - Use `graphify` (AST code graph), `serena` (LSP symbols), and `context-mode` (FTS5 compression) automatically.
 
 ## Deep Playbook References
-- [`references/matt-research.md`](references/matt-research.md) — primary-source synthesis format.
+- [`references/matt-research.md`](references/matt-research.md) — primary-source synthesis format | [`references/matt-wayfinder.md`](references/matt-wayfinder.md) — fog-clearing exploratory research.
 - [`../../skills/core/using-harness/references/deep-fanout-dispatch.md`](../../skills/core/using-harness/references/deep-fanout-dispatch.md) — parallel scout fan-out -> Case Brief protocol.
 
 ## Steps

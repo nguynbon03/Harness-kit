@@ -15,10 +15,13 @@ Phase 2: python-docx post-processes to add CTI styling, cover page, TOC, and
 """
 import sys
 import os
+import re
 import json
+import shutil
 import subprocess
 import tempfile
 import datetime
+from pathlib import Path
 
 SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, SCRIPTS_DIR)
@@ -26,37 +29,47 @@ sys.path.insert(0, SCRIPTS_DIR)
 
 def ensure_deps():
     required = {"python-docx": "docx", "matplotlib": "matplotlib", "networkx": "networkx"}
+    missing = []
     for pkg, mod in required.items():
         try:
             __import__(mod)
         except ImportError:
-            subprocess.check_call(
-                [sys.executable, "-m", "pip", "install", "--break-system-packages", pkg],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            )
-
-
-ensure_deps()
-
-from docx import Document
-from cti_docx_postprocess import (
-    apply_cti_styles, rebuild_with_cover_toc_and_charts, setup_header_footer_compat,
-)
+            missing.append(pkg)
+    if missing:
+        print(
+            f"Error: Missing required Python packages: {', '.join(missing)}. "
+            f"Install in a virtualenv: pip install {' '.join(missing)}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
 
 def ensure_pandoc():
-    if subprocess.run(["command", "-v", "pandoc"], shell=True, capture_output=True).returncode != 0:
-        subprocess.check_call(["apt", "install", "-y", "pandoc"],
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if shutil.which("pandoc") is None:
+        print(
+            "Error: pandoc is not installed. Install via brew install pandoc (macOS) or apt install pandoc (Linux).",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
 
 def convert_md_to_docx(md_path: str) -> str:
-    """Run pandoc to convert Markdown to a temporary DOCX file."""
+    """Run pandoc in sandbox mode to convert Markdown to a temporary DOCX file."""
     tmp = tempfile.NamedTemporaryFile(suffix=".docx", delete=False)
     tmp.close()
+    safe_md = os.path.abspath(md_path)
     subprocess.run(
-        ["pandoc", md_path, "-o", tmp.name, "--from", "markdown", "--to", "docx", "--standalone"],
+        [
+            "pandoc",
+            "--sandbox",
+            "--from", "markdown-raw_html-raw_tex",
+            "--to", "docx",
+            "--standalone",
+            "-o", tmp.name,
+            "--", safe_md,
+        ],
         check=True,
+        timeout=60,
         capture_output=True,
     )
     return tmp.name
@@ -96,12 +109,20 @@ def build_minimal_json_from_md(md_path: str) -> dict:
     }
 
 
+def _sanitize_slug(val: object, fallback: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", str(val or "")).strip("._-")
+    return cleaned[:80] if cleaned else fallback
+
+
 def resolve_output_path(md_path: str, json_data: dict) -> str:
     case = json_data.get("case", {})
-    case_id = case.get("id", "CTI-001")
-    date = case.get("date", datetime.date.today().isoformat())
-    directory = os.path.dirname(md_path) or "."
-    return os.path.join(directory, f"CTI-REPORT-{case_id}-{date}.docx")
+    case_id = _sanitize_slug(case.get("id"), "CTI-001")
+    date = _sanitize_slug(case.get("date"), datetime.date.today().isoformat())
+    directory = Path(os.path.dirname(os.path.abspath(md_path)) or ".").resolve()
+    candidate = (directory / f"CTI-REPORT-{case_id}-{date}.docx").resolve()
+    if candidate.parent != directory:
+        raise ValueError(f"Refusing output path outside target directory: {candidate}")
+    return str(candidate)
 
 
 def parse_args():
@@ -131,13 +152,23 @@ def main():
         print(f"Error: MD file not found: {md_path}")
         sys.exit(1)
 
+    ensure_deps()
     ensure_pandoc()
+
+    from docx import Document
+    from cti_docx_postprocess import (
+        apply_cti_styles, rebuild_with_cover_toc_and_charts, setup_header_footer_compat,
+    )
 
     json_data = load_json(json_path) if json_path and os.path.exists(json_path) else build_minimal_json_from_md(md_path)
     has_json = json_path is not None and os.path.exists(json_path)
 
     if not output_path:
         output_path = resolve_output_path(md_path, json_data)
+
+    if os.path.islink(output_path):
+        print(f"Error: Refusing to write through symlink: {output_path}", file=sys.stderr)
+        sys.exit(1)
 
     print(f"[Phase 1] pandoc: {os.path.basename(md_path)} → temp.docx")
     pandoc_docx = convert_md_to_docx(md_path)

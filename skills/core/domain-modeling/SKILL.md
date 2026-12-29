@@ -13,7 +13,7 @@ Use when designing new modules, refactoring messy boundaries, or aligning domain
 3. **Record non-obvious decisions**: Create a short `docs/adr/NNNN-<slug>.md` (Context, Decision, Consequences) only when a choice is hard to reverse or contradicts defaults.
 
 ## Deep Playbook References
-- [`references/matt-domain-modeling.md`](references/matt-domain-modeling.md), [`references/matt-codebase-design.md`](references/matt-codebase-design.md)
+- [`references/matt-domain-modeling.md`](references/matt-domain-modeling.md), [`references/matt-codebase-design.md`](references/matt-codebase-design.md), [`references/improve-codebase-architecture/SKILL.md`](references/improve-codebase-architecture/SKILL.md) ([`HTML-REPORT.md`](references/improve-codebase-architecture/HTML-REPORT.md))
 
 ## Done means
 - Public interfaces are small, testable through their boundary, and consistent with the project glossary.

@@ -15,6 +15,7 @@ const {
 const {
   isEditToolName,
   extractEditedFilePaths,
+  evaluateVerifyScope,
   recordCodeEdit,
   recordVerifyOutcome,
   runFastEditSensors,
@@ -24,12 +25,12 @@ const { recordCommandOutcome } = require('../scripts/memory-engine.cjs');
 const TARGET = process.env.HARNESS_BRIDGE_TARGET || '';
 const IS_AGY_ENV = TARGET === 'antigravity' || (!TARGET && Boolean(process.env.PLUGIN_ROOT));
 
-function emitFeedback(isAgy, warnings) {
+function emitFeedback(isAgy, warnings, eventName = 'PostToolUse') {
   if (isAgy) return; // Antigravity PostToolUse keeps strict {} protojson output
   if (!Array.isArray(warnings) || warnings.length === 0) return;
   process.stdout.write(JSON.stringify({
     hookSpecificOutput: {
-      hookEventName: 'PostToolUse',
+      hookEventName: eventName || 'PostToolUse',
       additionalContext: warnings.join('\n').slice(0, 800),
     },
   }) + '\n');
@@ -42,6 +43,10 @@ function main() {
   const payload = JSON.parse(raw);
   const call = extractCall(payload);
   const isAgy = call.agy || IS_AGY_ENV;
+  const eventName =
+    payload.hook_event_name ||
+    payload.hookEventName ||
+    (typeof payload.error === 'string' && payload.error.trim() ? 'PostToolUseFailure' : 'PostToolUse');
   const sessionId = String(payload.session_id || payload.conversationId || '');
   const cwd =
     (typeof payload.cwd === 'string' && payload.cwd) ||
@@ -64,7 +69,7 @@ function main() {
         const sensor = runFastEditSensors(editedPath);
         if (sensor.warnings.length > 0) warnings.push(...sensor.warnings);
       }
-      emitFeedback(isAgy, warnings);
+      emitFeedback(isAgy, warnings, eventName);
     }
     return;
   }
@@ -83,9 +88,10 @@ function main() {
     if (step && typeof step.exitCode === 'number' && Number.isFinite(step.exitCode)) {
       if (!claimReceiptKey(key)) return;
       const now = Date.now();
-      recordReceipt({ cwd, command: call.command, exitCode: step.exitCode, toolUseId: call.toolUseId, harness, ts: now });
+      const scope = evaluateVerifyScope(cwd, call.command);
+      recordReceipt({ cwd, command: call.command, exitCode: step.exitCode, toolUseId: call.toolUseId, harness, ts: now, fullRepo: scope.fullRepo });
       recordCommandOutcome({ cwd, command: call.command, exitCode: step.exitCode, errorHint: step.errorHint || '' });
-      recordVerifyOutcome(cwd, call.command, step.exitCode, { sessionId, eventTs: now });
+      recordVerifyOutcome(cwd, call.command, step.exitCode, { sessionId, eventTs: now, clearsTurnState: scope.clearsTurnState });
       return;
     }
     enqueuePending({
@@ -104,11 +110,12 @@ function main() {
   if (typeof inf.exitCode === 'number' && Number.isFinite(inf.exitCode)) {
     if (!claimReceiptKey(key)) return;
     const now = Date.now();
-    recordReceipt({ cwd, command: call.command, exitCode: inf.exitCode, toolUseId: call.toolUseId, harness, ts: now });
+    const scope = evaluateVerifyScope(cwd, call.command);
+    recordReceipt({ cwd, command: call.command, exitCode: inf.exitCode, toolUseId: call.toolUseId, harness, ts: now, fullRepo: scope.fullRepo });
     recordCommandOutcome({ cwd, command: call.command, exitCode: inf.exitCode, errorHint: inf.errorHint || '' });
-    const outcome = recordVerifyOutcome(cwd, call.command, inf.exitCode, { sessionId, eventTs: now });
+    const outcome = recordVerifyOutcome(cwd, call.command, inf.exitCode, { sessionId, eventTs: now, clearsTurnState: scope.clearsTurnState });
     if (outcome.doomLoopWarning) {
-      emitFeedback(isAgy, [outcome.doomLoopWarning]);
+      emitFeedback(isAgy, [outcome.doomLoopWarning], eventName);
     }
   }
 }

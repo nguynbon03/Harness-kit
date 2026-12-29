@@ -25,3 +25,4 @@ Inspect every caller, test, fixture, config, and export touched by the change, p
 ## Modes & Closeout
 - Levels: `lite` (flag smaller option), `full` (default), `ultra` (challenge unjustified scope upfront).
 - End non-trivial changes with 1–2 lines stating what was intentionally skipped/reused and any remaining risk.
+- **Verbatim Origin Playbooks (`DietrichGebert/ponytail`)**: [`references/ponytail-full.md`](references/ponytail-full.md) | [`references/ponytail-audit.md`](references/ponytail-audit.md) | [`references/ponytail-review.md`](references/ponytail-review.md) | [`references/ponytail-debt.md`](references/ponytail-debt.md) | [`references/ponytail-gain.md`](references/ponytail-gain.md) | [`references/ponytail-task-to-pr.md`](references/ponytail-task-to-pr.md) | [`references/ponytail-help.md`](references/ponytail-help.md)

@@ -34,7 +34,7 @@ function isExecutableFile(bin) {
 
 function findBinary(candidates) {
   const home = os.homedir();
-  const pathDirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  const pathDirs = (process.env.PATH || '').split(path.delimiter).filter((d) => d && path.isAbsolute(d));
   const dirs = [...new Set([
     path.join(home, '.local', 'bin'),
     '/opt/homebrew/bin',
@@ -44,9 +44,7 @@ function findBinary(candidates) {
   for (const name of candidates) {
     for (const d of dirs) {
       const full = path.join(d, name);
-      try {
-        if (fs.existsSync(full) && fs.statSync(full).isFile()) return full;
-      } catch {}
+      if (isExecutableFile(full)) return full;
     }
   }
   return null;
@@ -107,9 +105,10 @@ function atomicWriteWithBackup(filePath, content, stateOpts = {}, mode = 0o600) 
     if (existing === content) return false;
     const backupsDir = path.join(resolveStateDir(stateOpts), 'backups');
     fs.mkdirSync(backupsDir, { recursive: true, mode: 0o700 });
+    try { fs.chmodSync(backupsDir, 0o700); } catch {}
     const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const dest = path.join(backupsDir, `${path.basename(realTarget)}.${ts}.${crypto.randomBytes(2).toString('hex')}`);
-    fs.copyFileSync(realTarget, dest);
+    fs.writeFileSync(dest, existing, { flag: 'wx', mode: 0o600 });
     try { fs.chmodSync(dest, 0o600); } catch {}
   }
   const tmp = `${realTarget}.tmp.${process.pid}.${crypto.randomBytes(4).toString('hex')}`;

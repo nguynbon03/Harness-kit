@@ -14,7 +14,7 @@ Use before any change touching `>= 3` files, new subsystems, or risky refactors.
 - **CEO scope challenge**: [`references/gstack-plan-ceo-review.md`](references/gstack-plan-ceo-review.md)
 - **Engineering rigor & failure modes**: [`references/gstack-plan-eng-review.md`](references/gstack-plan-eng-review.md)
 - **Step-by-step plan authoring**: [`references/superpowers-writing-plans.md`](references/superpowers-writing-plans.md)
-- **Vertical tracer-bullet tickets**: [`references/matt-to-tickets.md`](references/matt-to-tickets.md)
+- **Vertical tracer-bullet tickets & triage**: [`references/matt-to-tickets.md`](references/matt-to-tickets.md) | [`references/matt-triage/SKILL.md`](references/matt-triage/SKILL.md)
 - **Active plan tracker**: `node workflows/harness-plan/scripts/set-active-plan.cjs <plan-dir>`
 
 ## Steps

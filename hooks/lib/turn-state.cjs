@@ -14,8 +14,63 @@ const {
   normalizeVerificationCommand,
   sanitizeAndRedact,
 } = require('../../scripts/memory-engine.cjs');
-const { isSensitivePath, decodeQuotedString } = require('./security.cjs');
-const { readRecentReceipts, verifyReceipt } = require('./receipts.cjs');
+const {
+  isSensitivePath,
+  decodeQuotedString,
+  resolveNearestRealpath,
+  splitShellSegmentsPreservingQuotes,
+  resolveCdTarget,
+} = require('./security.cjs');
+const { isValidVerifySegment, readRecentReceipts, verifyReceipt } = require('./receipts.cjs');
+
+const KIT_CANONICAL_ROOT = resolveCanonicalRepoRoot(path.resolve(__dirname, '..', '..'));
+
+function evaluateVerifyScope(cwd, command) {
+  const baseCwd = path.resolve(cwd || process.cwd());
+  const repoRoot = resolveCanonicalRepoRoot(baseCwd);
+  const cmdStr = String(command || '').trim();
+  if (!cmdStr) return { fullRepo: true, clearsTurnState: true };
+
+  let activeCwd = baseCwd;
+  let verifySeg = '';
+  let verifyCwd = baseCwd;
+  for (const seg of splitShellSegmentsPreservingQuotes(cmdStr)) {
+    if (isValidVerifySegment(seg)) {
+      verifySeg = seg;
+      verifyCwd = activeCwd;
+    }
+    const nextDir = resolveCdTarget(seg, activeCwd);
+    if (nextDir) activeCwd = nextDir;
+  }
+
+  const targetSeg = verifySeg || cmdStr;
+  if (/\bharness\s+(?:doctor|verify)\b/i.test(targetSeg)) {
+    const isKitRepo = repoRoot === KIT_CANONICAL_ROOT;
+    return { fullRepo: isKitRepo, clearsTurnState: isKitRepo };
+  }
+
+  const gateMatch = targetSeg.match(/\bharness\s+gate\b(.*)$/i);
+  if (gateMatch) {
+    const tokens = gateMatch[1]
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((t) => t.replace(/\\(.)/g, '$1').replace(/^["']|["']$/g, ''));
+    const positionals = tokens.filter((t) => t && !t.startsWith('-'));
+    // positionals[0] is domain, positionals[1] (optional) is target dir
+    const rawDirArg = positionals[1] || '.';
+    const expanded = rawDirArg === '~'
+      ? os.homedir()
+      : (rawDirArg.startsWith('~/') ? path.join(os.homedir(), rawDirArg.slice(2)) : rawDirArg);
+    const resolvedDir = path.isAbsolute(expanded) ? path.resolve(expanded) : path.resolve(verifyCwd, expanded);
+    let canonicalTarget = resolvedDir;
+    try { canonicalTarget = resolveNearestRealpath(resolvedDir); } catch {}
+    const isFull = canonicalTarget === repoRoot;
+    return { fullRepo: isFull, clearsTurnState: isFull };
+  }
+
+  return { fullRepo: true, clearsTurnState: true };
+}
 
 const EDIT_TOOL_RE = /^(?:write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content|write|edit|multiedit|apply_patch|create_file)$/i;
 const CODE_EDIT_EXT_RE = /\.(?:js|cjs|mjs|ts|tsx|jsx|py|go|rs|java|kt|rb|php|sql|sh|bash|yml|yaml|json)$/i;
@@ -154,7 +209,7 @@ function recordCodeEdit(cwd, filePath, opts = {}) {
 
   const { stateDir, repoRoot, filePath: sf } = stateFilePath(cwd || process.cwd(), opts);
   let resolvedFile = path.resolve(filePath);
-  try { resolvedFile = fs.realpathSync(resolvedFile); } catch {}
+  try { resolvedFile = resolveNearestRealpath(resolvedFile); } catch {}
   const rel = path.relative(repoRoot, resolvedFile).replace(/\\/g, '/');
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
     return { tracked: false, doomLoopWarning: '', editCount: 0 };
@@ -186,37 +241,42 @@ function recordCodeEdit(cwd, filePath, opts = {}) {
   });
 }
 
-function recordVerifyOutcome(cwd, command, exitCode, opts = {}) {
-  const { stateDir, filePath: sf } = stateFilePath(cwd || process.cwd(), opts);
+function recordVerifyOutcomeUnlocked(cwd, command, exitCode, opts = {}) {
+  const { filePath: sf } = stateFilePath(cwd || process.cwd(), opts);
   const norm = normalizeVerificationCommand(command) || String(command || '').slice(0, 120);
   const eventTs = typeof opts.eventTs === 'number' && Number.isFinite(opts.eventTs) ? opts.eventTs : Date.now();
-
-  return withMemoryLock(stateDir, () => {
-    const st = readStateUnlocked(sf);
-    if (exitCode === 0) {
-      if (!st.lastEditTs || eventTs >= st.lastEditTs) {
-        st.lastEditTs = 0;
-        st.editedFiles = [];
-        st.editCounts = {};
-        st.stopBlocks = 0;
-      }
-      st.failCmd = '';
-      st.failStreak = 0;
-      writeFileAtomic(sf, JSON.stringify(st, null, 2) + '\n', 0o600);
-      return { doomLoopWarning: '', streak: 0 };
+  const clearsTurnState = typeof opts.clearsTurnState === 'boolean'
+    ? opts.clearsTurnState
+    : evaluateVerifyScope(cwd, command).clearsTurnState;
+  const st = readStateUnlocked(sf);
+  if (exitCode === 0) {
+    if (clearsTurnState && (!st.lastEditTs || eventTs >= st.lastEditTs)) {
+      st.lastEditTs = 0;
+      st.editedFiles = [];
+      st.editCounts = {};
+      st.stopBlocks = 0;
     }
-    if (st.failCmd === norm) {
-      st.failStreak = (Number(st.failStreak) || 0) + 1;
-    } else {
-      st.failCmd = norm;
-      st.failStreak = 1;
-    }
+    st.failCmd = '';
+    st.failStreak = 0;
     writeFileAtomic(sf, JSON.stringify(st, null, 2) + '\n', 0o600);
-    const doomLoopWarning = st.failStreak >= FAIL_DOOM_THRESHOLD
-      ? `[HarnessKit Doom-Loop Breaker] Verification command "${norm}" failed ${st.failStreak} consecutive times. Stop retrying blindly — switch to 4-phase root-cause analysis (/harness:fix).`
-      : '';
-    return { doomLoopWarning, streak: st.failStreak };
-  });
+    return { doomLoopWarning: '', streak: 0 };
+  }
+  if (st.failCmd === norm) {
+    st.failStreak = (Number(st.failStreak) || 0) + 1;
+  } else {
+    st.failCmd = norm;
+    st.failStreak = 1;
+  }
+  writeFileAtomic(sf, JSON.stringify(st, null, 2) + '\n', 0o600);
+  const doomLoopWarning = st.failStreak >= FAIL_DOOM_THRESHOLD
+    ? `[HarnessKit Doom-Loop Breaker] Verification command "${norm}" failed ${st.failStreak} consecutive times. Stop retrying blindly — switch to 4-phase root-cause analysis (/harness:fix).`
+    : '';
+  return { doomLoopWarning, streak: st.failStreak };
+}
+
+function recordVerifyOutcome(cwd, command, exitCode, opts = {}) {
+  const { stateDir } = stateFilePath(cwd || process.cwd(), opts);
+  return withMemoryLock(stateDir, () => recordVerifyOutcomeUnlocked(cwd, command, exitCode, opts));
 }
 
 function runFastEditSensors(filePath) {
@@ -240,7 +300,7 @@ function runFastEditSensors(filePath) {
   // 1. Fast syntax sensor (<150ms)
   if (ext === '.js' || ext === '.cjs' || ext === '.mjs') {
     const r = spawnSync(process.execPath, ['--check', '--', resolved], { encoding: 'utf8', timeout: 2500 });
-    if (r.status !== 0) {
+    if (!r.error && r.status !== 0) {
       const msg = sanitizeAndRedact((r.stderr || r.stdout || 'syntax error').split('\n').slice(0, 3).join(' '), 220);
       warnings.push(`[Syntax Sensor] ${base}: ${msg}`);
     }
@@ -339,12 +399,22 @@ function checkStopVerificationGate(cwd, opts = {}) {
 
     // Verify against signed HMAC receipts ledger scoped strictly to the same canonical repo root
     const receipts = readRecentReceipts({ ...opts, limit: 150 });
+    const rootCache = new Map();
+    const cachedRoot = (dir) => {
+      if (!rootCache.has(dir)) rootCache.set(dir, resolveCanonicalRepoRoot(dir));
+      return rootCache.get(dir);
+    };
     const hasFreshValidPass = receipts.some((r) => {
       if (!r || r.exitCode !== 0) return false;
+      if (r.fullRepo === false) return false;
+      // `harness doctor` and `harness verify` validate Harness Kit itself, not arbitrary user projects
+      if (/\bharness\s+(?:doctor|verify)\b/i.test(String(r.command || '')) && repoRoot !== KIT_CANONICAL_ROOT) {
+        return false;
+      }
       const rTs = Date.parse(r.ts || '');
       if (!Number.isFinite(rTs) || rTs < st.lastEditTs) return false;
       if (!r.cwd) return false;
-      if (resolveCanonicalRepoRoot(r.cwd) !== repoRoot) return false;
+      if (cachedRoot(r.cwd) !== repoRoot) return false;
       return verifyReceipt(r, opts);
     });
 
@@ -380,12 +450,14 @@ module.exports = {
   MAX_STOP_BLOCKS,
   EDIT_TTL_MS,
   resolveCanonicalRepoRoot,
+  evaluateVerifyScope,
   isEditToolName,
   extractEditedFilePath,
   extractEditedFilePaths,
   isCodeFile,
   recordCodeEdit,
   recordVerifyOutcome,
+  recordVerifyOutcomeUnlocked,
   runFastEditSensors,
   getTurnStateStatus,
   checkStopVerificationGate,

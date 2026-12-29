@@ -11,8 +11,9 @@ Use before `/harness:spec` and `/harness:plan` whenever requirements are ambiguo
 
 ## Verbatim Playbooks (Read Matching Branch)
 - **5-Angle Consultant & Benchmark Parity**: [`references/multi-angle-consultant.md`](references/multi-angle-consultant.md)
+- **Design-Tree Frontier Interview (core `grilling` engine)**: [`references/matt-grilling.md`](references/matt-grilling.md)
 - **Code & domain modeling**: [`references/matt-grill-with-docs.md`](references/matt-grill-with-docs.md) (updates `GLOSSARY.md` & ADRs inline)
-- **Non-code / general grilling**: [`references/matt-grill-me.md`](references/matt-grill-me.md)
+- **Non-code / general grilling & questionnaires**: [`references/matt-grill-me.md`](references/matt-grill-me.md) | [`references/matt-to-questionnaire.md`](references/matt-to-questionnaire.md) | [`references/matt-ask/SKILL.md`](references/matt-ask/SKILL.md) ([`PHASE-BOUNDARIES.md`](references/matt-ask/PHASE-BOUNDARIES.md))
 - **Startup / monetization product framing**: [`references/gstack-office-hours.md`](references/gstack-office-hours.md)
 
 ## Steps

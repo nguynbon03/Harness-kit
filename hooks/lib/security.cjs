@@ -18,6 +18,7 @@ const SENSITIVE_BASENAME_PATTERNS = [
   /^credentials\.json$/i,
   /^secrets?\.(json|ya?ml|env|toml)$/i,
   /^vault\.env$/i,
+  /^\.hmac-key$/i,
   /\.(pem|key|p12|pfx|jks)$/i,
 ];
 
@@ -30,15 +31,15 @@ const HOME_ESCAPED = escapeRegExp(HOME_NORM);
 
 const SENSITIVE_PATH_PATTERNS = [
   /(?:^|[\\/])\.ssh(?:[\\/]|$)/i,
-  /(?:^|[\\/])\.aws[\\/]credentials$/i,
+  /(?:^|[\\/])\.aws(?:[\\/]|$)/i,
   /(?:^|[\\/])\.gnupg(?:[\\/]|$)/i,
   /(?:^|[\\/])\.mykit[\\/]personal(?:[\\/]|$)/i,
   /(?:^|[\\/])\.mykit[\\/]vault\.env$/i,
-  /(?:^|[\\/])\.harness-kit[\\/]\.hmac-key$/i,
+  /(?:^|[\\/])\.harness-kit[\\/](?:\.hmac-key|receipts\.jsonl|pending-receipts\.json|turn-state-[^\\/]+\.json)$/i,
   new RegExp(`^${HOME_ESCAPED}\\/\\.npmrc$`, 'i'),
-  new RegExp(`^${HOME_ESCAPED}\\/\\.docker\\/config\\.json$`, 'i'),
-  new RegExp(`^${HOME_ESCAPED}\\/\\.kube\\/config$`, 'i'),
-  new RegExp(`^${HOME_ESCAPED}\\/\\.config\\/gh\\/hosts\\.ya?ml$`, 'i'),
+  new RegExp(`^${HOME_ESCAPED}\\/\\.docker(?:\\/|$)`, 'i'),
+  new RegExp(`^${HOME_ESCAPED}\\/\\.kube(?:\\/|$)`, 'i'),
+  new RegExp(`^${HOME_ESCAPED}\\/\\.config\\/gh(?:\\/|$)`, 'i'),
 ];
 
 const DESTRUCTIVE_SHELL_PATTERNS = [
@@ -120,7 +121,7 @@ function stripCommandWrappers(seg) {
 
 function isDestructiveRmSegment(seg) {
   const stripped = stripCommandWrappers(seg);
-  if (!/^rm(?:\s|$)/i.test(stripped)) return false;
+  if (!/^(?:[^\s]*\/)?rm(?:\s|$)/i.test(stripped)) return false;
   const parts = stripped.split(/\s+/);
   let endOfFlags = false;
   const dangerRe = new RegExp(`^(?:\\/|~|\\$HOME|\\$\\{HOME\\}|${HOME_ESCAPED})\\/?\\*?$`);
@@ -177,14 +178,15 @@ function expandHome(p) {
 function checkNormalizedPath(normalized) {
   if (!normalized) return null;
   const base = path.posix.basename(normalized);
-  if (/^\.env/i.test(base) && SAFE_ENV_SUFFIX_RE.test(base)) {
-    return null;
-  }
 
   for (const re of SENSITIVE_PATH_PATTERNS) {
     if (re.test(normalized)) {
       return `Sensitive path blocked: ${base || normalized}`;
     }
+  }
+
+  if (/^\.env/i.test(base) && SAFE_ENV_SUFFIX_RE.test(base)) {
+    return null;
   }
 
   for (const re of SENSITIVE_BASENAME_PATTERNS) {
@@ -254,6 +256,78 @@ function checkPatchText(text, baseCwd = '') {
   return null;
 }
 
+function sanitizeGitCommitMessageOnly(seg) {
+  const stripped = stripCommandWrappers(seg);
+  if (!/^(?:[^\s]*\/)?git\s+(?:(?:-C|-c|--git-dir|--work-tree)\s+\S+\s+|--[\w-]+(?:=\S+)?\s+)*commit(?:\s|$)/i.test(stripped)) {
+    return seg;
+  }
+  // Strip ONLY the literal quoted message text immediately following -m/--message (never tokens before -m or command substitutions)
+  return seg.replace(/(^|\s)((?:-m|--message)(?:=|\s+))(?:'[^']*'|"(?:[^"\\`$]|\\.)*")/gi, '$1$2""');
+}
+
+function splitShellSegmentsPreservingQuotes(cmd) {
+  const segs = [];
+  let cur = '';
+  let inSingle = false;
+  let inDouble = false;
+  let escaped = false;
+  for (let i = 0; i < cmd.length; i++) {
+    const ch = cmd[i];
+    if (escaped) {
+      cur += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === '\\' && !inSingle) {
+      cur += ch;
+      escaped = true;
+      continue;
+    }
+    if (ch === "'" && !inDouble) {
+      inSingle = !inSingle;
+      cur += ch;
+      continue;
+    }
+    if (ch === '"' && !inSingle) {
+      inDouble = !inDouble;
+      cur += ch;
+      continue;
+    }
+    if (!inSingle && !inDouble) {
+      const two = cmd.slice(i, i + 2);
+      if (two === '&&' || two === '||') {
+        if (cur.trim()) segs.push(cur);
+        cur = '';
+        i++;
+        continue;
+      }
+      if (ch === ';' || ch === '\n' || ch === '|') {
+        if (cur.trim()) segs.push(cur);
+        cur = '';
+        continue;
+      }
+    }
+    cur += ch;
+  }
+  if (cur.trim()) segs.push(cur);
+  return segs;
+}
+
+function resolveCdTarget(seg, activeCwd) {
+  const stripped = stripCommandWrappers(seg);
+  const m = stripped.match(/^cd(?:\s+-[LP]+)?(?:\s+--)?(?:\s+(.+))?$/i);
+  if (!m) return null;
+  const rawArg = (m[1] || '~').trim().split(/\s+/)[0] || '~';
+  const unquoted = rawArg
+    .replace(/\\(.)/g, '$1')
+    .replace(/["']/g, '')
+    .replace(/^\$HOME(?=\/|$)/, os.homedir())
+    .replace(/^\$\{HOME\}(?=\/|$)/, os.homedir());
+  if (!unquoted || unquoted === '-') return null;
+  const expanded = expandHome(unquoted);
+  return path.isAbsolute(expanded) ? path.resolve(expanded) : path.resolve(activeCwd || process.cwd(), expanded);
+}
+
 function checkShellCommand(cmd, baseCwd = '') {
   if (!cmd || typeof cmd !== 'string') return null;
   const trimmed = decodeQuotedString(cmd.trim());
@@ -277,28 +351,34 @@ function checkShellCommand(cmd, baseCwd = '') {
     }
   }
 
-  const tokenSource = trimmed.replace(/\bgit\s+commit\b[^;&|\n]*?\s(?:-m|--message)(?:=|\s+)(?:'[^']*'|"(?:[^"\\`$]|\\.)*")/gi, 'git commit');
-  const tokens = tokenSource.split(/[\s|;&()<>`]+/);
-  for (const rawTok of tokens) {
-    const cleaned = rawTok
-      .replace(/\\(.)/g, '$1')
-      .replace(/["']/g, '')
-      .replace(/^[={]+|[}]+$/g, '')
-      .replace(/^\$HOME(?=\/|$)/, os.homedir())
-      .replace(/^\$\{HOME\}(?=\/|$)/, os.homedir());
-    if (!cleaned) continue;
+  let activeCwd = baseCwd || process.cwd();
+  const segments = splitShellSegmentsPreservingQuotes(trimmed);
+  for (const rawSeg of segments) {
+    const safeSeg = sanitizeGitCommitMessageOnly(rawSeg);
+    const tokens = safeSeg.split(/[\s|;&()<>`]+/);
+    for (const rawTok of tokens) {
+      const cleaned = rawTok
+        .replace(/\\(.)/g, '$1')
+        .replace(/["']/g, '')
+        .replace(/^[={]+|[}]+$/g, '')
+        .replace(/^\$HOME(?=\/|$)/, os.homedir())
+        .replace(/^\$\{HOME\}(?=\/|$)/, os.homedir());
+      if (!cleaned) continue;
 
-    const parts = cleaned.split(',');
-    for (const part of parts) {
-      const eqIdx = part.indexOf('=');
-      const candidates = eqIdx > 0 ? [part, part.slice(eqIdx + 1)] : [part];
-      for (const candidate of candidates) {
-        const hit = isSensitivePath(candidate, baseCwd);
-        if (hit) {
-          return `${hit} (in shell command)`;
+      const parts = cleaned.split(',');
+      for (const part of parts) {
+        const eqIdx = part.indexOf('=');
+        const candidates = eqIdx > 0 ? [part, part.slice(eqIdx + 1)] : [part];
+        for (const candidate of candidates) {
+          const hit = isSensitivePath(candidate, activeCwd);
+          if (hit) {
+            return `${hit} (in shell command)`;
+          }
         }
       }
     }
+    const nextDir = resolveCdTarget(rawSeg, activeCwd);
+    if (nextDir) activeCwd = nextDir;
   }
 
   return null;
@@ -345,7 +425,9 @@ function scanArgsRecursive(node, baseCwd, toolName, state = { nodes: 0 }, depth 
 }
 
 function evaluateToolCall(payload) {
-  if (!payload || typeof payload !== 'object') return { allow: true };
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return { allow: false, reason: 'Invalid non-object hook payload (fail-closed)' };
+  }
 
   const tc = payload.toolCall && typeof payload.toolCall === 'object' ? payload.toolCall : null;
   const toolName = String(
@@ -397,6 +479,9 @@ function evaluateToolCall(payload) {
 
 module.exports = {
   decodeQuotedString,
+  resolveNearestRealpath,
+  splitShellSegmentsPreservingQuotes,
+  resolveCdTarget,
   isSensitivePath,
   checkShellCommand,
   checkPatchText,

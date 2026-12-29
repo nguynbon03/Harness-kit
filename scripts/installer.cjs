@@ -86,7 +86,8 @@ function backupToCentralDir(srcPath, stateOpts = {}, isMove = false) {
   } else if (st.isSymbolicLink()) {
     fs.symlinkSync(fs.readlinkSync(srcPath), dest);
   } else {
-    fs.copyFileSync(srcPath, dest);
+    const content = fs.readFileSync(srcPath);
+    fs.writeFileSync(dest, content, { flag: 'wx', mode: 0o600 });
     try { fs.chmodSync(dest, 0o600); } catch {}
   }
   try {
@@ -107,6 +108,33 @@ function backupToCentralDir(srcPath, stateOpts = {}, isMove = false) {
   return dest;
 }
 
+function writeTextAtomicNoFollow(filePath, content, mode = 0o644) {
+  try {
+    const st = fs.lstatSync(filePath);
+    if (st.isSymbolicLink()) fs.unlinkSync(filePath);
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+  }
+  const tmp = `${filePath}.tmp.${process.pid}.${crypto.randomBytes(6).toString('hex')}`;
+  try {
+    fs.writeFileSync(tmp, content, { flag: 'wx', mode });
+    fs.renameSync(tmp, filePath);
+  } catch (err) {
+    try { fs.unlinkSync(tmp); } catch {}
+    throw err;
+  }
+}
+
+function ensureRealDir(dir) {
+  try {
+    const st = fs.lstatSync(dir);
+    if (st.isSymbolicLink()) fs.unlinkSync(dir);
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+  }
+  ensureDir(dir);
+}
+
 function safeSymlink(target, linkPath, stateOpts = {}, rootDir = ROOT) {
   ensureDir(path.dirname(linkPath));
   try {
@@ -115,7 +143,12 @@ function safeSymlink(target, linkPath, stateOpts = {}, rootDir = ROOT) {
       if (fs.readlinkSync(linkPath) === target) return;
       const tmpLink = `${linkPath}.tmp.${process.pid}.${crypto.randomBytes(4).toString('hex')}`;
       fs.symlinkSync(target, tmpLink);
-      fs.renameSync(tmpLink, linkPath);
+      try {
+        fs.renameSync(tmpLink, linkPath);
+      } catch (err) {
+        try { fs.unlinkSync(tmpLink); } catch {}
+        throw err;
+      }
       return;
     }
     backupToCentralDir(linkPath, stateOpts, true);
@@ -124,7 +157,12 @@ function safeSymlink(target, linkPath, stateOpts = {}, rootDir = ROOT) {
   }
   const tmpLink = `${linkPath}.tmp.${process.pid}.${crypto.randomBytes(4).toString('hex')}`;
   fs.symlinkSync(target, tmpLink);
-  fs.renameSync(tmpLink, linkPath);
+  try {
+    fs.renameSync(tmpLink, linkPath);
+  } catch (err) {
+    try { fs.unlinkSync(tmpLink); } catch {}
+    throw err;
+  }
 }
 
 function cleanManagedSymlinks(dir, rootDir = ROOT) {
@@ -203,10 +241,16 @@ function stripManagedHooks(entries, bridgePath) {
 
 function generateClaudeCommands(commandItems, targetDir) {
   // Native Claude Code slash command namespace: ~/.claude/commands/harness/<cmd>.md -> /harness:<cmd>
-  ensureDir(targetDir);
+  ensureRealDir(targetDir);
   for (const f of fs.readdirSync(targetDir).filter((x) => x.endsWith('.md'))) {
     const full = path.join(targetDir, f);
-    if (fs.readFileSync(full, 'utf8').includes(CLAUDE_MANAGED_MARKER)) {
+    let st;
+    try { st = fs.lstatSync(full); } catch { continue; }
+    if (st.isSymbolicLink()) {
+      if (!fs.existsSync(full) || isManagedSymlink(full)) fs.unlinkSync(full);
+      continue;
+    }
+    if (st.isFile() && fs.readFileSync(full, 'utf8').includes(CLAUDE_MANAGED_MARKER)) {
       fs.unlinkSync(full);
     }
   }
@@ -235,25 +279,27 @@ function generateClaudeCommands(commandItems, targetDir) {
       body,
       '',
     ].filter((x) => x !== null).join('\n');
-    fs.writeFileSync(path.join(targetDir, `${cmdSlug}.md`), out, 'utf8');
+    writeTextAtomicNoFollow(path.join(targetDir, `${cmdSlug}.md`), out, 0o644);
   }
 }
 
 function generateCodexSkills(commandItems, codexSkillsDir, stateOpts, rootDir) {
   // Codex Agent Skills spec requires ^[a-z0-9-]{1,64}$ (no colon) matching directory name
-  ensureDir(codexSkillsDir);
+  ensureRealDir(codexSkillsDir);
   cleanManagedSymlinks(codexSkillsDir, rootDir);
   // Prune previously generated managed harness-* wrapper dirs
   for (const entry of fs.readdirSync(codexSkillsDir, { withFileTypes: true })) {
     if (!entry.isDirectory() || !entry.name.startsWith('harness-')) continue;
     const skFile = path.join(codexSkillsDir, entry.name, 'SKILL.md');
-    if (fs.existsSync(skFile) && fs.readFileSync(skFile, 'utf8').includes(CLAUDE_MANAGED_MARKER)) {
+    let st;
+    try { st = fs.lstatSync(skFile); } catch { continue; }
+    if (st.isFile() && fs.readFileSync(skFile, 'utf8').includes(CLAUDE_MANAGED_MARKER)) {
       fs.rmSync(path.join(codexSkillsDir, entry.name), { recursive: true, force: true });
     }
   }
   for (const item of commandItems) {
     const destDir = path.join(codexSkillsDir, item.name);
-    ensureDir(destDir);
+    ensureRealDir(destDir);
     const raw = fs.readFileSync(path.join(item.fullPath, 'SKILL.md'), 'utf8');
     const fm = parseFrontmatter(raw) || {};
     const body = raw
@@ -274,7 +320,7 @@ function generateCodexSkills(commandItems, codexSkillsDir, stateOpts, rootDir) {
       body,
       '',
     ].filter((x) => x !== null).join('\n');
-    fs.writeFileSync(path.join(destDir, 'SKILL.md'), out, 'utf8');
+    writeTextAtomicNoFollow(path.join(destDir, 'SKILL.md'), out, 0o644);
     // Symlink sibling references/ and scripts/ if present so relative links resolve inside Codex too
     for (const sub of ['references', 'scripts']) {
       const srcSub = path.join(item.fullPath, sub);
@@ -352,10 +398,17 @@ function generateClaudeAgents(agentsSrcDir, targetDir, stateOpts, rootDir = ROOT
       '',
     ].join('\n');
     const dest = path.join(targetDir, `${name}.md`);
-    if (fs.existsSync(dest) && !fs.readFileSync(dest, 'utf8').includes(CLAUDE_MANAGED_MARKER)) {
-      backupToCentralDir(dest, stateOpts, true);
+    try {
+      const st = fs.lstatSync(dest);
+      if (st.isSymbolicLink()) {
+        fs.unlinkSync(dest);
+      } else if (st.isFile() && !fs.readFileSync(dest, 'utf8').includes(CLAUDE_MANAGED_MARKER)) {
+        backupToCentralDir(dest, stateOpts, true);
+      }
+    } catch (e) {
+      if (e.code !== 'ENOENT') throw e;
     }
-    fs.writeFileSync(dest, out, 'utf8');
+    writeTextAtomicNoFollow(dest, out, 0o644);
   }
 }
 
@@ -368,18 +421,22 @@ function formatTomlMultiline(body) {
 }
 
 function generateCodexAgents(agentsSrcDir, targetDir, stateOpts, rootDir = ROOT) {
-  try {
-    const st = fs.lstatSync(targetDir);
-    if (st.isSymbolicLink()) fs.unlinkSync(targetDir);
-  } catch {}
-  ensureDir(targetDir);
+  ensureRealDir(targetDir);
   sweepLegacyBackupFiles(targetDir, stateOpts, rootDir);
 
   for (const f of fs.readdirSync(targetDir).filter((x) => x.endsWith('.toml'))) {
     const full = path.join(targetDir, f);
-    const content = fs.readFileSync(full, 'utf8');
-    if (content.includes(CODEX_MANAGED_MARKER)) {
-      fs.unlinkSync(full);
+    let st;
+    try { st = fs.lstatSync(full); } catch { continue; }
+    if (st.isSymbolicLink()) {
+      if (!fs.existsSync(full) || isManagedSymlink(full, rootDir)) fs.unlinkSync(full);
+      continue;
+    }
+    if (st.isFile()) {
+      const content = fs.readFileSync(full, 'utf8');
+      if (content.includes(CODEX_MANAGED_MARKER)) {
+        fs.unlinkSync(full);
+      }
     }
   }
 
@@ -397,10 +454,17 @@ function generateCodexAgents(agentsSrcDir, targetDir, stateOpts, rootDir = ROOT)
       '',
     ].join('\n');
     const dest = path.join(targetDir, `${name}.toml`);
-    if (fs.existsSync(dest) && !fs.readFileSync(dest, 'utf8').includes(CODEX_MANAGED_MARKER)) {
-      backupToCentralDir(dest, stateOpts, true);
+    try {
+      const st = fs.lstatSync(dest);
+      if (st.isSymbolicLink()) {
+        fs.unlinkSync(dest);
+      } else if (st.isFile() && !fs.readFileSync(dest, 'utf8').includes(CODEX_MANAGED_MARKER)) {
+        backupToCentralDir(dest, stateOpts, true);
+      }
+    } catch (e) {
+      if (e.code !== 'ENOENT') throw e;
     }
-    fs.writeFileSync(dest, toml, 'utf8');
+    writeTextAtomicNoFollow(dest, toml, 0o644);
   }
 }
 
@@ -458,14 +522,76 @@ function mergeCodexHooks(hooksPath, bridgePath, preloadedCfg, stateOpts) {
   writeJsonAtomic(hooksPath, cfg, stateOpts, 0o600);
 }
 
+function migrateLegacyHumanizerSymlink(dir, rootDir, stateOpts) {
+  const linkPath = path.join(dir, 'humanizer-tieng-viet');
+  const canonicalTarget = path.join(
+    rootDir,
+    'skills',
+    'domains',
+    'harness-growth',
+    'references',
+    'humanizer-tieng-viet'
+  );
+  if (!fs.existsSync(path.join(canonicalTarget, 'SKILL.md'))) return false;
+  try {
+    const st = fs.lstatSync(linkPath);
+    if (!st.isSymbolicLink()) return false;
+    const curTarget = fs.readlinkSync(linkPath).replace(/\\/g, '/');
+    if (/(?:^|\/)scratch\/MyKit\//.test(curTarget) || !fs.existsSync(linkPath)) {
+      safeSymlink(canonicalTarget, linkPath, stateOpts, rootDir);
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
+function sweepLegacyHookBridges(hooksDir, rootDir) {
+  if (!fs.existsSync(hooksDir)) return;
+  for (const legacyName of ['mykit-claude-bridge.cjs', 'nguyen-claude-bridge.cjs', 'mykit-codex-bridge.cjs']) {
+    const full = path.join(hooksDir, legacyName);
+    if (isManagedSymlink(full, rootDir)) {
+      try { fs.unlinkSync(full); } catch {}
+    }
+  }
+}
+
+function syncAntigravityPluginConfig(agyConfigDir, stateOpts, preloadedCfg = null) {
+  const cfgPath = path.join(agyConfigDir, 'config.json');
+  if (!preloadedCfg && !fs.existsSync(cfgPath)) return false;
+  const cfg = preloadedCfg || readJsonObject(cfgPath);
+  if (!cfg.plugins || typeof cfg.plugins !== 'object' || Array.isArray(cfg.plugins)) {
+    cfg.plugins = {};
+  }
+  let changed = false;
+  const existingHk = cfg.plugins.HarnessKit;
+  const hkObj = (existingHk && typeof existingHk === 'object' && !Array.isArray(existingHk)) ? existingHk : {};
+  if (hkObj.enabled !== true || existingHk !== hkObj) {
+    cfg.plugins.HarnessKit = { ...hkObj, enabled: true };
+    changed = true;
+  }
+  const myKitPluginDir = path.join(agyConfigDir, 'plugins', 'MyKit');
+  if (Object.hasOwn(cfg.plugins, 'MyKit') && !fs.existsSync(myKitPluginDir)) {
+    delete cfg.plugins.MyKit;
+    changed = true;
+  }
+  if (changed) {
+    writeJsonAtomic(cfgPath, cfg, stateOpts, 0o600);
+  }
+  return changed;
+}
+
 function installAll(opts = {}) {
   const home = opts.home || os.homedir();
   const root = opts.root || ROOT;
   // Preserve explicit caller overrides only so HARNESS_STATE_DIR env is honored when opts.home is omitted
   const stateOpts = { home: opts.home, stateDir: opts.stateDir };
+  const agyConfigDir = path.join(home, '.gemini', 'config');
+  const agyConfigJsonPath = path.join(agyConfigDir, 'config.json');
   const claudeSettingsPath = path.join(home, '.claude', 'settings.json');
   const codexHooksPath = path.join(home, '.codex', 'hooks.json');
 
+  // Pre-read all mutable JSON configs BEFORE any disk mutation (strict fail-fast invariant)
+  const agyCfg = fs.existsSync(agyConfigJsonPath) ? readJsonObject(agyConfigJsonPath) : null;
   const claudeCfg = readJsonObject(claudeSettingsPath);
   // Fail-fast pre-install syntax gate across all hooks/**/*.cjs so broken hooks never overwrite active runtimes
   const hooksDir = path.join(root, 'hooks');
@@ -496,6 +622,9 @@ function installAll(opts = {}) {
   for (const key of enabledDomains) {
     const def = domainsManifest.domains && domainsManifest.domains[key];
     if (!def) continue;
+    if (!SAFE_AGENT_NAME_RE.test(String(def.dir || ''))) {
+      throw new Error(`Unsafe domain dir "${def.dir}" in domains.json`);
+    }
     const fullPath = path.join(root, 'skills', 'domains', def.dir);
     if (fs.existsSync(path.join(fullPath, 'SKILL.md'))) {
       activeDomains.push({ name: def.dir, fullPath });
@@ -527,12 +656,12 @@ function installAll(opts = {}) {
   ensureSeeded(stateOpts);
 
   // 2. Antigravity (~/.gemini/config/plugins/HarnessKit, /harness:* commands, agents)
-  const agyConfigDir = path.join(home, '.gemini', 'config');
   const agyPluginsDir = path.join(agyConfigDir, 'plugins');
   ensureDir(agyPluginsDir);
   const oldMyKitPlugin = path.join(agyPluginsDir, 'MyKit');
   if (isManagedSymlink(oldMyKitPlugin, root)) fs.unlinkSync(oldMyKitPlugin);
   safeSymlink(root, path.join(agyPluginsDir, 'HarnessKit'), stateOpts, root);
+  if (agyCfg) syncAntigravityPluginConfig(agyConfigDir, stateOpts, agyCfg);
 
   for (const ruleFile of ['GEMINI.md', 'CLAUDE.md']) {
     const p = path.join(agyConfigDir, ruleFile);
@@ -544,8 +673,16 @@ function installAll(opts = {}) {
   const agySkillsDir = path.join(agyConfigDir, 'skills');
   ensureDir(agySkillsDir);
   cleanManagedSymlinks(agySkillsDir, root);
+  migrateLegacyHumanizerSymlink(agySkillsDir, root, stateOpts);
   for (const cmdItem of allHarnessCommands) {
     safeSymlink(cmdItem.fullPath, path.join(agySkillsDir, cmdItem.name), stateOpts, root);
+  }
+
+  // Sweep legacy MyKit symlinks and broken .venv in ~/.gemini/antigravity/skills (if directory exists)
+  const agyLegacySkillsDir = path.join(home, '.gemini', 'antigravity', 'skills');
+  if (fs.existsSync(agyLegacySkillsDir)) {
+    cleanManagedSymlinks(agyLegacySkillsDir, root);
+    migrateLegacyHumanizerSymlink(agyLegacySkillsDir, root, stateOpts);
   }
 
   const agyAgentsDir = path.join(home, '.gemini', 'antigravity', 'agents');
@@ -556,9 +693,15 @@ function installAll(opts = {}) {
   }
 
   // 3. Shared ~/.agents/skills (14 core skills — strictly valid Agent Skills names without colon)
-  const sharedAgentsSkills = path.join(home, '.agents', 'skills');
+  const sharedAgentsDir = path.join(home, '.agents');
+  const sharedAgentsRule = path.join(sharedAgentsDir, 'AGENTS.md');
+  if (isManagedSymlink(sharedAgentsRule, root)) {
+    safeSymlink(coreRule, sharedAgentsRule, stateOpts, root);
+  }
+  const sharedAgentsSkills = path.join(sharedAgentsDir, 'skills');
   ensureDir(sharedAgentsSkills);
   cleanManagedSymlinks(sharedAgentsSkills, root);
+  migrateLegacyHumanizerSymlink(sharedAgentsSkills, root, stateOpts);
   for (const sk of coreSkills) {
     safeSymlink(sk.fullPath, path.join(sharedAgentsSkills, sk.name), stateOpts, root);
   }
@@ -569,10 +712,12 @@ function installAll(opts = {}) {
   safeSymlink(coreRule, path.join(claudeDir, 'CLAUDE.md'), stateOpts, root);
   generateClaudeAgents(agentsSrc, path.join(claudeDir, 'agents'), stateOpts, root);
   generateClaudeCommands(allHarnessCommands, path.join(claudeDir, 'commands', 'harness'));
+  sweepLegacyHookBridges(path.join(claudeDir, 'hooks'), root);
 
   const claudeSkillsDir = path.join(claudeDir, 'skills');
   ensureDir(claudeSkillsDir);
   cleanManagedSymlinks(claudeSkillsDir, root);
+  migrateLegacyHumanizerSymlink(claudeSkillsDir, root, stateOpts);
   for (const sk of coreSkills) {
     safeSymlink(sk.fullPath, path.join(claudeSkillsDir, sk.name), stateOpts, root);
   }
@@ -584,6 +729,8 @@ function installAll(opts = {}) {
   safeSymlink(coreRule, path.join(codexDir, 'AGENTS.md'), stateOpts, root);
   generateCodexAgents(agentsSrc, path.join(codexDir, 'agents'), stateOpts, root);
   generateCodexSkills(allHarnessCommands, path.join(codexDir, 'skills'), stateOpts, root);
+  migrateLegacyHumanizerSymlink(path.join(codexDir, 'skills'), root, stateOpts);
+  sweepLegacyHookBridges(path.join(codexDir, 'hooks'), root);
   mergeCodexHooks(codexHooksPath, bridgePath, codexCfg, stateOpts);
 
   // 6. Orca mirror (macOS & Linux XDG)

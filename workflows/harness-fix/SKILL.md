@@ -14,7 +14,7 @@ Use for crashes, regressions, wrong behavior, or flaky tests. Never guess-patch.
 - **Root-cause backward tracing**: [`../../skills/core/systematic-debugging/references/root-cause-tracing.md`](../../skills/core/systematic-debugging/references/root-cause-tracing.md)
 - **Defense-in-depth validation**: [`../../skills/core/systematic-debugging/references/defense-in-depth.md`](../../skills/core/systematic-debugging/references/defense-in-depth.md)
 - **Flaky async waits**: [`../../skills/core/systematic-debugging/references/condition-based-waiting.md`](../../skills/core/systematic-debugging/references/condition-based-waiting.md)
-- **Test pollution bisector**: `scripts/find-polluter.sh`
+- **Test pollution bisector & HITL repro loop**: `scripts/find-polluter.sh` | `scripts/hitl-loop.template.sh`
 - **Red-loop bug diagnosis**: [`references/matt-diagnosing-bugs.md`](references/matt-diagnosing-bugs.md)
 
 ## Steps

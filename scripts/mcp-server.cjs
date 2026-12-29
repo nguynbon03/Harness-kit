@@ -210,14 +210,18 @@ function handleToolCall(name, args = {}) {
       }
       assertSafePathArg(args.target_dir, 'target_dir');
       const res = runGate(args.domain, args.target_dir || process.cwd(), { deep: Boolean(args.deep) });
-      // Only project-auditing domains mint Stop-Gate-clearing receipts (exclude self-check/vacuous domains)
-      const PROJECT_AUDIT_DOMAINS = new Set(['security', 'be', 'payment', 'db', 'devops', 'growth', 'data', 'ai', 'all']);
-      if (res && res.targetDir && PROJECT_AUDIT_DOMAINS.has(res.domain) && (res.passed > 0 || res.failed > 0)) {
+      // Only full-repo audits on non-vacuous domains can clear the Stop Verification Gate
+      const STOP_GATE_DOMAINS = new Set(['security', 'be', 'payment', 'db', 'devops', 'ai', 'all']);
+      if (res && res.targetDir && STOP_GATE_DOMAINS.has(res.domain) && (res.passed > 0 || res.failed > 0)) {
         const cmdLabel = `harness gate ${res.domain}`;
         const exitCode = res.ok ? 0 : 1;
+        const canonicalRoot = resolveCanonicalRepoRoot(res.targetDir);
+        const fullRepo = res.targetDir === canonicalRoot;
         try {
-          recordReceipt({ cwd: res.targetDir, command: cmdLabel, exitCode, harness: 'harness-mcp' });
-          recordVerifyOutcome(res.targetDir, cmdLabel, exitCode);
+          recordReceipt({ cwd: res.targetDir, command: cmdLabel, exitCode, harness: 'harness-mcp', fullRepo });
+          if (fullRepo || exitCode !== 0) {
+            recordVerifyOutcome(res.targetDir, cmdLabel, exitCode);
+          }
         } catch {}
       }
       return res;
@@ -275,17 +279,23 @@ function handleToolCall(name, args = {}) {
       const repoRoot = resolveCanonicalRepoRoot(targetCwd);
       const limit = Math.max(1, Math.min(50, Number(args.limit) || 10));
       const all = readRecentReceipts({ limit: 150 });
+      const rootCache = new Map();
+      const cachedRoot = (dir) => {
+        if (!rootCache.has(dir)) rootCache.set(dir, resolveCanonicalRepoRoot(dir));
+        return rootCache.get(dir);
+      };
       const matched = all
-        .filter((r) => r && r.cwd && resolveCanonicalRepoRoot(r.cwd) === repoRoot)
+        .filter((r) => r && r.cwd && cachedRoot(r.cwd) === repoRoot)
         .slice(-limit)
         .map((r) => ({
           ts: r.ts,
           cwd: r.cwd,
           command: r.command,
           exitCode: r.exitCode,
+          fullRepo: r.fullRepo !== false,
           verified: verifyReceipt(r),
         }));
-      const lastPass = [...matched].reverse().find((r) => r.verified && r.exitCode === 0) || null;
+      const lastPass = [...matched].reverse().find((r) => r.verified && r.exitCode === 0 && r.fullRepo) || null;
       const turnStatus = getTurnStateStatus(targetCwd);
       const lastPassTs = lastPass ? Date.parse(lastPass.ts || '') : 0;
       const hasValidPass = Boolean(lastPass && Number.isFinite(lastPassTs) && lastPassTs >= turnStatus.lastEditTs);

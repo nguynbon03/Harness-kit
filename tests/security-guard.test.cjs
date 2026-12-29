@@ -94,8 +94,32 @@ test('Fails closed (exit 2) on overly deep nested tool args', () => {
 });
 
 test('Fails closed (exit 2) on malformed hook JSON payload', () => {
-  const res = runGuard('{not valid json');
-  assert.equal(res.status, 2);
+  for (const raw of ['{not valid json', 'null', '[]', '"hello"', '123']) {
+    const res = runGuard(raw);
+    assert.equal(res.status, 2, `Expected fail-closed exit 2 for payload ${raw}`);
+  }
+});
+
+test('Blocks git-commit -m bypasses, cd-chained secret reads, .hmac-key, /bin/rm, and .ssh/.env.example', () => {
+  const blockedCmds = [
+    `echo git commit $(cat ~/.ssh/id_rsa) -m 'x'`,
+    `git commit -F ~/.env -m 'x'`,
+    `printf '%s' git commit "$(cat ~/.harness-kit/.hmac-key)" -m 'x'`,
+    'cd ~/.harness-kit && cat .hmac-key',
+    'cd ~/.aws && cat credentials',
+    'cd ~/.kube && cat config',
+    'cat /tmp/custom-state/.hmac-key',
+    '/bin/rm -rf /',
+    'cat ~/.ssh/.env.example',
+    'echo test >> ~/.harness-kit/receipts.jsonl',
+  ];
+  for (const command of blockedCmds) {
+    const res = runGuard({ tool_name: 'Bash', tool_input: { command } });
+    assert.equal(res.status, 2, `Expected exit 2 for "${command}", got ${res.status}`);
+  }
+  // Legitimate git commit mentioning .env inside -m message remains allowed
+  const okCommit = runGuard({ tool_name: 'Bash', tool_input: { command: 'git commit -m "chore: update .env.example docs"' } });
+  assert.equal(okCommit.status, 0);
 });
 
 test('Antigravity camelCase toolCall payload returns protojson deny with exit 0', () => {

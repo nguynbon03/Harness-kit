@@ -12,6 +12,7 @@ const { isSensitivePath } = require('../hooks/lib/security.cjs');
 const ROOT = path.resolve(__dirname, '..');
 const AST_GREP_CONFIG = path.join(ROOT, 'rules', 'ast-grep', 'sgconfig.yml');
 const GITLEAKS_CONFIG = path.join(ROOT, 'rules', 'gitleaks.toml');
+const OSV_CONFIG = path.join(ROOT, 'rules', 'osv-scanner.toml');
 
 const BLOCKED_SCRIPT_FLAGS = [
   '--html', '--persist', '--output-dir', '--out', '-o',
@@ -173,6 +174,10 @@ function validateTargetDir(rawDir) {
   if (realTarget === '/' || realTarget === realHome) {
     throw new Error(`Refusing broad root/HOME scan target: ${realTarget}`);
   }
+  const realSensHit = isSensitivePath(realTarget);
+  if (realSensHit) {
+    throw new Error(`Blocked sensitive directory: ${realSensHit}`);
+  }
   return realTarget;
 }
 
@@ -218,10 +223,10 @@ function runDomainSecurity(rawDir, opts = {}) {
   const targetDir = validateTargetDir(rawDir);
   const results = [];
 
-  // 1. Gitleaks (compiled Go secret scanner, pinned to Harness Kit config so untrusted .gitleaks.toml cannot disable rules)
+  // 1. Gitleaks (compiled Go secret scanner, pinned to Harness Kit config so untrusted .gitleaks.toml/.gitleaksignore cannot disable rules)
   const gitleaksBin = findBin('gitleaks');
   if (gitleaksBin) {
-    const glArgs = ['dir', '--no-banner', '--redact', '--ignore-gitleaks-allow'];
+    const glArgs = ['dir', '--no-banner', '--redact', '--ignore-gitleaks-allow', '--gitleaks-ignore-path', os.devNull];
     if (fs.existsSync(GITLEAKS_CONFIG)) {
       glArgs.push('--config', GITLEAKS_CONFIG);
     }
@@ -239,12 +244,21 @@ function runDomainSecurity(rawDir, opts = {}) {
     results.push({ name: 'ast-grep', ok: true, status: 'skip', exitCode: 0, durationMs: 0, output: 'ast-grep not installed (brew install ast-grep)' });
   }
 
-  // 3. OSV-Scanner (compiled Go CVE lockfile scanner — only if lockfile exists)
+  // 3. OSV-Scanner (compiled Go CVE lockfile scanner — pinned config so untrusted osv-scanner.toml cannot suppress CVEs)
   const osvBin = findBin('osv-scanner');
   if (osvBin && hasAnyLockfile(targetDir)) {
-    results.push(
-      execStep('osv-scanner', osvBin, ['scan', 'source', '--recursive=false', '--', targetDir], { cwd: targetDir, timeout: 45_000 })
-    );
+    const osvArgs = ['scan', 'source', '--recursive=false'];
+    if (fs.existsSync(OSV_CONFIG)) {
+      osvArgs.push('--config', OSV_CONFIG);
+    }
+    osvArgs.push('--', targetDir);
+    const osvRes = execStep('osv-scanner', osvBin, osvArgs, { cwd: targetDir, timeout: 45_000 });
+    // Exit 128 means valid empty lockfile with zero packages (no vulnerabilities found)
+    if (!osvRes.ok && osvRes.exitCode === 128 && /no package sources found/i.test(osvRes.output)) {
+      results.push({ ...osvRes, ok: true, status: 'skip', exitCode: 0, output: 'lockfile has 0 packages to scan' });
+    } else {
+      results.push(osvRes);
+    }
   } else {
     results.push({
       name: 'osv-scanner',
@@ -415,9 +429,11 @@ function runAllowlistedScript(scriptId, args = [], opts = {}) {
   if (opts.readOnly !== false) {
     assertReadOnlyScriptArgs(safeArgs, meta.allowedFlags || null);
   }
+  const safeCwd = opts.cwd ? validateTargetDir(opts.cwd) : process.cwd();
   const bin = meta.runtime === 'python3' ? (findBin('python3') || 'python3') : process.execPath;
-  const argv = meta.runtime === 'python3' ? ['-B', realScript, ...safeArgs] : [realScript, ...safeArgs];
-  return execStep(scriptId, bin, argv, { cwd: opts.cwd || process.cwd(), timeout: opts.timeout || 45_000 });
+  // -s -E -B isolates user site-packages & PYTHON* env vars while still allowing sibling imports inside ROOT/scripts (never cwd)
+  const argv = meta.runtime === 'python3' ? ['-s', '-E', '-B', realScript, ...safeArgs] : [realScript, ...safeArgs];
+  return execStep(scriptId, bin, argv, { cwd: safeCwd, timeout: opts.timeout || 45_000 });
 }
 
 module.exports = {

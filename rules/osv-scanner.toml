@@ -1,0 +1,2 @@
+# Harness Kit authoritative osv-scanner config (prevents untrusted target osv-scanner.toml from suppressing CVEs)
+IgnoredVulns = []

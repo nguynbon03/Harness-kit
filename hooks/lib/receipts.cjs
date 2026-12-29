@@ -9,8 +9,20 @@ const HEX64_RE = /^[0-9a-f]{64}$/i;
 const SLEEP_BUF = new Int32Array(new SharedArrayBuffer(4));
 
 const PREFIX_RE = String.raw`(?:(?:[A-Za-z_]\w*=\S*|timeout\s+\S+|rtk|npx|bunx|pnpm\s+(?:exec|dlx)|uv\s+run|poetry\s+run|python3?\s+-m)\s+)*`;
-const TOOL_RE = String.raw`(?:node\s+--test|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|lint|build|verify|typecheck|check)(?::[\w:-]+)?|pytest|vitest|jest|tsc|cargo\s+(?:test|check|build|clippy)|go\s+(?:test|vet|build)|make\s+(?:test|check|lint)|harness\s+(?:doctor|verify|gate(?:\s+(?!-h|--help|(?:mmo|progress)\b)\S+)|progress\s+check))`;
+const TOOL_RE = String.raw`(?:node\s+--test|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|lint|build|verify|typecheck|check)(?::[\w:-]+)?|pytest|vitest|jest|tsc|cargo\s+(?:test|check|build|clippy)|go\s+(?:test|vet|build)|make\s+(?:test|check|lint)|harness\s+(?:doctor|verify|gate(?:\s+(?:--json|--deep))*\s+(?!-|(?:mmo|progress|growth|data)\b)[a-zA-Z0-9_-]+|progress\s+check))`;
 const VERIFY_SEG_RE = new RegExp(`^\\s*${PREFIX_RE}${TOOL_RE}\\b`, 'i');
+const NON_EXEC_SHORT_FLAG_RE = /(?:^|\s)(?:-h|-V)(?=\s|$)/;
+const NON_EXEC_LONG_FLAG_RE = /(?:^|\s)(?:--help|--version|--list|--collect-only|--dry-run)(?=\s|$)/i;
+const TSC_SHORT_VERSION_RE = /\btsc\b[^\n]*\s-v(?=\s|$)/;
+
+function isValidVerifySegment(seg) {
+  if (!VERIFY_SEG_RE.test(seg)) return false;
+  if (/^\s*!/.test(seg)) return false;
+  if (NON_EXEC_SHORT_FLAG_RE.test(seg) || NON_EXEC_LONG_FLAG_RE.test(seg) || TSC_SHORT_VERSION_RE.test(seg)) {
+    return false;
+  }
+  return true;
+}
 
 function sleepMs(ms) {
   Atomics.wait(SLEEP_BUF, 0, 0, ms);
@@ -26,7 +38,7 @@ function splitCommandSegments(cmd) {
 
 function isVerificationCommand(cmd) {
   if (typeof cmd !== 'string' || !cmd.trim()) return false;
-  return splitCommandSegments(cmd).some((seg, idx) => idx % 2 === 0 && VERIFY_SEG_RE.test(seg));
+  return splitCommandSegments(cmd).some((seg, idx) => idx % 2 === 0 && isValidVerifySegment(seg));
 }
 
 function isExitAuthoritative(cmd) {
@@ -34,15 +46,30 @@ function isExitAuthoritative(cmd) {
   const parts = splitCommandSegments(cmd);
   let lastVerifyIdx = -1;
   for (let i = 0; i < parts.length; i += 2) {
-    if (VERIFY_SEG_RE.test(parts[i])) lastVerifyIdx = i;
+    if (isValidVerifySegment(parts[i])) lastVerifyIdx = i;
   }
   if (lastVerifyIdx < 0) return false;
+
+  // Reject any preceding || or background & that could short-circuit/skip the verification command
+  for (let i = 1; i < lastVerifyIdx; i += 2) {
+    if (parts[i] === '||' || parts[i] === '&') return false;
+  }
+
+  // Track pipefail state strictly across segments preceding lastVerifyIdx (honoring set +o pipefail)
+  let hasPipefail = false;
+  for (let i = 0; i < lastVerifyIdx; i += 2) {
+    const seg = parts[i].trim();
+    if (/^set\s+(?:-[a-zA-Z]*o\s+pipefail|-[a-zA-Z]*e[a-zA-Z]*\s+.*pipefail)/i.test(seg) || /^set\s+-o\s+pipefail\b/i.test(seg)) {
+      hasPipefail = true;
+    } else if (/^set\s+\+o\s+pipefail\b/i.test(seg)) {
+      hasPipefail = false;
+    }
+  }
+
   const trailingSeps = [];
   for (let i = lastVerifyIdx + 1; i < parts.length; i += 2) {
     trailingSeps.push(parts[i]);
   }
-  const hasPipefail = /\bset\s+(?:-[a-zA-Z]*o\s+pipefail|-[a-zA-Z]*e[a-zA-Z]*\s+.*pipefail)/i.test(maskQuoted(cmd)) ||
-    /\bset\s+-o\s+pipefail\b/.test(maskQuoted(cmd));
   return trailingSeps.every((sep) => sep === '&&' || (sep === '|' && hasPipefail));
 }
 
@@ -119,6 +146,7 @@ function signPayload(entry, key) {
         exitCode: entry.exitCode,
         toolUseId: entry.toolUseId || '',
         harness: entry.harness || '',
+        ...(typeof entry.fullRepo === 'boolean' ? { fullRepo: entry.fullRepo } : {}),
       }
     : {
         ts: entry.ts,
@@ -129,7 +157,7 @@ function signPayload(entry, key) {
   return crypto.createHmac('sha256', key).update(JSON.stringify(canonicalObj)).digest('hex');
 }
 
-function recordReceipt({ cwd, command, exitCode, toolUseId = '', harness = '', ts = '' }, opts = {}) {
+function recordReceipt({ cwd, command, exitCode, toolUseId = '', harness = '', ts = '', fullRepo }, opts = {}) {
   const stateDir = resolveStateDir(opts);
   const receiptsPath = opts.receiptsPath || path.join(stateDir, 'receipts.jsonl');
   const keyPath = opts.keyPath || path.join(stateDir, '.hmac-key');
@@ -145,6 +173,7 @@ function recordReceipt({ cwd, command, exitCode, toolUseId = '', harness = '', t
     exitCode: Number(exitCode),
     toolUseId: String(toolUseId || ''),
     harness: String(harness || ''),
+    ...(typeof fullRepo === 'boolean' ? { fullRepo } : {}),
   };
   entry.hmac = signPayload(entry, key);
   ensureStateDir(path.dirname(receiptsPath));
@@ -195,6 +224,7 @@ function readRecentReceipts(opts = {}) {
 
 module.exports = {
   VERIFY_SEG_RE,
+  isValidVerifySegment,
   isVerificationCommand,
   isExitAuthoritative,
   recordReceipt,

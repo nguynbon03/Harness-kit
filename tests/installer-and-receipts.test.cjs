@@ -213,3 +213,47 @@ test('Doctor validates Antigravity hooks.json and broken dot-symlinks; mcp-sync 
   fs.rmSync(tmpDir, { recursive: true, force: true });
   fs.rmSync(fakeHome, { recursive: true, force: true });
 });
+
+test('Installer auto-enables HarnessKit in AGY config.json, sweeps legacy MyKit plugins/symlinks/bridges, and migrates humanizer-tieng-viet', () => {
+  const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-legacy-sweep-'));
+  const agyCfgDir = path.join(fakeHome, '.gemini', 'config');
+  const agyLegacySkills = path.join(fakeHome, '.gemini', 'antigravity', 'skills');
+  const sharedAgents = path.join(fakeHome, '.agents');
+  const claudeHooks = path.join(fakeHome, '.claude', 'hooks');
+  const codexHooks = path.join(fakeHome, '.codex', 'hooks');
+
+  fs.mkdirSync(path.join(agyCfgDir, 'skills'), { recursive: true });
+  fs.mkdirSync(agyLegacySkills, { recursive: true });
+  fs.mkdirSync(path.join(sharedAgents, 'skills'), { recursive: true });
+  fs.mkdirSync(claudeHooks, { recursive: true });
+  fs.mkdirSync(codexHooks, { recursive: true });
+
+  // Seed legacy MyKit plugin entry, symlinks, and bridge hooks
+  fs.writeFileSync(path.join(agyCfgDir, 'config.json'), JSON.stringify({
+    plugins: { MyKit: { enabled: true }, swarm: { enabled: true } },
+  }, null, 2));
+  fs.symlinkSync('/tmp/scratch/MyKit/templates/user-skills/humanizer-tieng-viet', path.join(agyCfgDir, 'skills', 'humanizer-tieng-viet'));
+  fs.symlinkSync('/tmp/scratch/MyKit/templates/user-skills/humanizer-tieng-viet', path.join(sharedAgents, 'skills', 'humanizer-tieng-viet'));
+  fs.symlinkSync('/tmp/scratch/MyKit/workflows/mykit-plan', path.join(agyLegacySkills, 'mykit-plan'));
+  fs.symlinkSync('/nonexistent/.venv', path.join(agyLegacySkills, '.venv'));
+  fs.symlinkSync('/tmp/scratch/MyKit/rules/AGENTS.md', path.join(sharedAgents, 'AGENTS.md'));
+  fs.symlinkSync('/tmp/scratch/MyKit/hooks/claude-bridge.cjs', path.join(claudeHooks, 'mykit-claude-bridge.cjs'));
+  fs.symlinkSync('/tmp/scratch/MyKit/hooks/claude-bridge.cjs', path.join(codexHooks, 'mykit-codex-bridge.cjs'));
+
+  installAll({ home: fakeHome });
+
+  const updatedCfg = JSON.parse(fs.readFileSync(path.join(agyCfgDir, 'config.json'), 'utf8'));
+  assert.equal(updatedCfg.plugins.HarnessKit.enabled, true);
+  assert.equal(Object.hasOwn(updatedCfg.plugins, 'MyKit'), false);
+  assert.equal(updatedCfg.plugins.swarm.enabled, true);
+
+  assert.match(fs.readlinkSync(path.join(agyCfgDir, 'skills', 'humanizer-tieng-viet')), /harness-growth\/references\/humanizer-tieng-viet$/);
+  assert.match(fs.readlinkSync(path.join(sharedAgents, 'skills', 'humanizer-tieng-viet')), /harness-growth\/references\/humanizer-tieng-viet$/);
+  assert.match(fs.readlinkSync(path.join(sharedAgents, 'AGENTS.md')), /rules\/CORE\.md$/);
+  assert.throws(() => fs.lstatSync(path.join(agyLegacySkills, 'mykit-plan')));
+  assert.throws(() => fs.lstatSync(path.join(agyLegacySkills, '.venv')));
+  assert.throws(() => fs.lstatSync(path.join(claudeHooks, 'mykit-claude-bridge.cjs')));
+  assert.throws(() => fs.lstatSync(path.join(codexHooks, 'mykit-codex-bridge.cjs')));
+
+  fs.rmSync(fakeHome, { recursive: true, force: true });
+});
