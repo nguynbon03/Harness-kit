@@ -8,13 +8,15 @@ const MAX_SKILL_LINES = 80;
 const BIDI_RE = /[\u202A-\u202E\u2066-\u2069\u200E\u200F]/;
 
 function parseFrontmatter(content) {
-  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
   if (!match) return null;
   const meta = {};
   for (const line of match[1].split(/\r?\n/)) {
     const m = line.match(/^([a-zA-Z0-9_-]+):\s*(.+)$/);
     if (m) {
-      meta[m[1].trim()] = m[2].trim().replace(/^["']|["']$/g, '');
+      const val = m[2].trim().replace(/^["']|["']$/g, '');
+      if (val === '>' || val === '|') return null;
+      meta[m[1].trim()] = val;
     }
   }
   return meta;
@@ -51,7 +53,7 @@ function verifyKit(rootDir = ROOT) {
       }
       const fm = parseFrontmatter(raw);
       if (!fm || !fm.name || !fm.description) {
-        errors.push(`${bucket.label} ${item.name}: missing frontmatter name or description`);
+        errors.push(`${bucket.label} ${item.name}: missing or invalid frontmatter`);
         continue;
       }
       if (seenNames.has(fm.name)) {
@@ -61,6 +63,24 @@ function verifyKit(rootDir = ROOT) {
       if (bucket.requireUserInvocable && fm['user-invocable'] !== 'true') {
         errors.push(`workflow ${item.name}: must set user-invocable: true`);
       }
+    }
+  }
+
+  // Cross-check packs.json <-> skills/packs/*
+  const packsManifestPath = path.join(rootDir, 'skills', 'packs', 'packs.json');
+  if (fs.existsSync(packsManifestPath)) {
+    try {
+      const manifest = JSON.parse(fs.readFileSync(packsManifestPath, 'utf8'));
+      for (const [packName, def] of Object.entries(manifest.packs || {})) {
+        for (const sk of def.skills || []) {
+          const skPath = path.join(rootDir, 'skills', 'packs', sk, 'SKILL.md');
+          if (!fs.existsSync(skPath)) {
+            errors.push(`packs.json pack "${packName}" references missing skill "${sk}"`);
+          }
+        }
+      }
+    } catch (e) {
+      errors.push(`Invalid packs.json: ${e.message}`);
     }
   }
 
@@ -81,14 +101,18 @@ function verifyKit(rootDir = ROOT) {
     }
   }
 
-  // Verify CORE.md length <= 100 lines
+  // Verify CORE.md length <= 100 lines & no bidi chars
   const corePath = path.join(rootDir, 'rules', 'CORE.md');
   if (!fs.existsSync(corePath)) {
     errors.push('Missing rules/CORE.md');
   } else {
-    const coreLines = fs.readFileSync(corePath, 'utf8').split(/\r?\n/).length;
+    const coreRaw = fs.readFileSync(corePath, 'utf8');
+    const coreLines = coreRaw.split(/\r?\n/).length;
     if (coreLines > 100) {
       errors.push(`rules/CORE.md is ${coreLines} lines (must be <= 100 lines)`);
+    }
+    if (BIDI_RE.test(coreRaw)) {
+      errors.push('rules/CORE.md contains hidden Unicode bidi control characters');
     }
   }
 

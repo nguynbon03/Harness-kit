@@ -1,17 +1,16 @@
 #!/usr/bin/env node
 'use strict';
 
+const fs = require('node:fs');
 const { evaluateToolCall } = require('./lib/security.cjs');
 
 function readStdin() {
   try {
     const chunks = [];
     const buf = Buffer.alloc(4096);
-    let n;
-    const fd = 0;
     while (true) {
       try {
-        n = require('node:fs').readSync(fd, buf, 0, buf.length, null);
+        const n = fs.readSync(0, buf, 0, buf.length, null);
         if (n <= 0) break;
         chunks.push(Buffer.from(buf.subarray(0, n)));
       } catch (e) {
@@ -33,7 +32,8 @@ function main() {
   try {
     payload = JSON.parse(raw);
   } catch {
-    process.exit(0);
+    process.stderr.write('[HarnessKit Security Guard] BLOCKED: invalid hook JSON payload\n');
+    process.exit(2);
   }
 
   const verdict = evaluateToolCall(payload);

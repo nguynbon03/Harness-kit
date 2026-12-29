@@ -4,18 +4,20 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-
-const STATE_DIR = process.env.HARNESS_STATE_DIR || path.join(os.homedir(), '.harness-kit');
+const crypto = require('node:crypto');
 
 function main() {
   const event = process.env.HARNESS_HOOK_EVENT || 'Stop';
   if (event === 'PreCompact') {
-    if (!fs.existsSync(STATE_DIR)) fs.mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 });
-    const snapPath = path.join(STATE_DIR, 'last-compact.json');
-    fs.writeFileSync(snapPath, JSON.stringify({
+    const stateDir = process.env.HARNESS_STATE_DIR || path.join(os.homedir(), '.harness-kit');
+    if (!fs.existsSync(stateDir)) fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+    const snapPath = path.join(stateDir, 'last-compact.json');
+    const tmp = `${snapPath}.tmp.${process.pid}.${crypto.randomBytes(4).toString('hex')}`;
+    fs.writeFileSync(tmp, JSON.stringify({
       ts: new Date().toISOString(),
       cwd: process.cwd(),
-    }, null, 2) + '\n', { mode: 0o600 });
+    }, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+    fs.renameSync(tmp, snapPath);
   }
 }
 

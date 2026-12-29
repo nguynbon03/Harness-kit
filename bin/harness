@@ -67,9 +67,16 @@ try {
       }
       process.exit(0);
     }
-    if ((sub === 'enable' || sub === 'disable') && arg) {
+    if ((sub === 'enable' || sub === 'disable') && arg && process.argv.length === 5) {
+      const prev = getEnabledPacks();
       const updated = setPackEnabled(arg, sub === 'enable');
-      installAll();
+      try {
+        installAll();
+      } catch (err) {
+        // Roll back config on install failure
+        setPackEnabled(arg, prev.includes(arg));
+        throw err;
+      }
       console.log(`Pack "${arg}" ${sub}d. Active packs: ${updated.length ? updated.join(', ') : 'none'}`);
       process.exit(0);
     }

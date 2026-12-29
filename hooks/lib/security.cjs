@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
@@ -7,6 +8,7 @@ const SAFE_ENV_SUFFIX_RE = /\.(example|sample|template|dist|schema)$/i;
 
 const SENSITIVE_BASENAME_PATTERNS = [
   /^\.env(?:\..+)?$/i,
+  /^\.env\*$/i,
   /^id_(rsa|ed25519|ecdsa|dsa)(\.pub)?$/i,
   /^credentials\.json$/i,
   /^secrets?\.(json|ya?ml|env|toml)$/i,
@@ -23,9 +25,18 @@ const SENSITIVE_PATH_PATTERNS = [
   /(?:^|[\\/])\.harness-kit[\\/]\.hmac-key$/i,
 ];
 
+function escapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const HOME_ESCAPED = escapeRegExp(os.homedir());
+
 const DESTRUCTIVE_SHELL_PATTERNS = [
   {
-    re: /\brm\s+(?:-[a-zA-Z]*[rf][a-zA-Z]*\s+)*(?:\/(?:\s|$|\*)|~(?:\/|\s|$)|\$HOME(?:\/|\s|$)|\$\{HOME\}(?:\/|\s|$))/,
+    re: new RegExp(
+      `\\brm\\s+(?:--?(?:recursive|force|no-preserve-root|[a-zA-Z]+)\\s+|--\\s+)*(?:\\/(?:\\s|[;&|)]|$|\\*)|~(?:\\/|\\s|[;&|)]|$|\\*)|\\$HOME(?:\\/|\\s|[;&|)]|$|\\*)|\\$\\{HOME\\}(?:\\/|\\s|[;&|)]|$|\\*)|${HOME_ESCAPED}(?:\\/?(?:\\s|[;&|)]|$|\\*)))`,
+      'i'
+    ),
     reason: 'Destructive rm targeting root or HOME directory',
   },
   {
@@ -41,14 +52,19 @@ const DESTRUCTIVE_SHELL_PATTERNS = [
     reason: 'Destructive SQL DDL operation',
   },
   {
-    re: /\bgit\s+push\b[^\n]*(?:--force|-f)\b[^\n]*\b(?:main|master)\b/i,
-    reason: 'Force-push to main/master branch',
-  },
-  {
     re: /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b/i,
     reason: 'Piping remote script directly into shell',
   },
 ];
+
+function isForcePushToMain(normCmd) {
+  if (!/\bgit\s+push\b/i.test(normCmd)) return false;
+  const targetsMain = /\b(?:main|master)\b/i.test(normCmd);
+  if (!targetsMain) return false;
+  const hasPlusRefspec = /\s\+(?:[a-zA-Z0-9._/-]*:)?(?:main|master)\b/i.test(normCmd);
+  const hasRawForce = /(?:^|\s)(?:-f|--force)(?=\s|$)/i.test(normCmd);
+  return hasPlusRefspec || hasRawForce;
+}
 
 function expandHome(p) {
   if (!p || typeof p !== 'string') return '';
@@ -57,12 +73,9 @@ function expandHome(p) {
   return p;
 }
 
-function isSensitivePath(filePath) {
-  if (!filePath || typeof filePath !== 'string') return null;
-  const normalized = expandHome(filePath.trim()).replace(/\\/g, '/');
+function checkNormalizedPath(normalized) {
   if (!normalized) return null;
-
-  const base = path.basename(normalized);
+  const base = path.posix.basename(normalized);
   if (/^\.env/i.test(base) && SAFE_ENV_SUFFIX_RE.test(base)) {
     return null;
   }
@@ -82,31 +95,60 @@ function isSensitivePath(filePath) {
   return null;
 }
 
+function isSensitivePath(filePath) {
+  if (!filePath || typeof filePath !== 'string') return null;
+  const expanded = expandHome(filePath.trim());
+  if (!expanded) return null;
+
+  const normalized = path.posix.normalize(expanded.replace(/\\/g, '/'));
+  const directHit = checkNormalizedPath(normalized);
+  if (directHit) return directHit;
+
+  try {
+    const resolved = path.posix.normalize(fs.realpathSync(expanded).replace(/\\/g, '/'));
+    if (resolved !== normalized) {
+      const resolvedHit = checkNormalizedPath(resolved);
+      if (resolvedHit) return `${resolvedHit} (via symlink)`;
+    }
+  } catch {}
+
+  return null;
+}
+
 function checkShellCommand(cmd) {
   if (!cmd || typeof cmd !== 'string') return null;
   const trimmed = cmd.trim();
   if (!trimmed) return null;
 
+  const normCmd = trimmed.replace(/\\(.)/g, '$1').replace(/["']/g, '');
+  if (isForcePushToMain(normCmd)) {
+    return 'Force-push to main/master branch';
+  }
   for (const rule of DESTRUCTIVE_SHELL_PATTERNS) {
-    if (rule.re.test(trimmed)) {
+    if (rule.re.test(normCmd)) {
       return rule.reason;
     }
   }
 
-  // Split shell command into candidate path tokens and test each against isSensitivePath
   const tokens = trimmed.split(/[\s|;&()<>`]+/);
   for (const rawTok of tokens) {
     const cleaned = rawTok
-      .replace(/^["'=]+|["']+$/g, '')
+      .replace(/\\(.)/g, '$1')
+      .replace(/["']/g, '')
+      .replace(/^[={]+|[}]+$/g, '')
       .replace(/^\$HOME(?=\/|$)/, os.homedir())
       .replace(/^\$\{HOME\}(?=\/|$)/, os.homedir());
     if (!cleaned) continue;
-    const eqIdx = cleaned.indexOf('=');
-    const candidates = eqIdx > 0 ? [cleaned, cleaned.slice(eqIdx + 1)] : [cleaned];
-    for (const candidate of candidates) {
-      const hit = isSensitivePath(candidate);
-      if (hit) {
-        return `${hit} (in shell command)`;
+
+    const parts = cleaned.split(',');
+    for (const part of parts) {
+      const eqIdx = part.indexOf('=');
+      const candidates = eqIdx > 0 ? [part, part.slice(eqIdx + 1)] : [part];
+      for (const candidate of candidates) {
+        const hit = isSensitivePath(candidate);
+        if (hit) {
+          return `${hit} (in shell command)`;
+        }
       }
     }
   }
@@ -120,16 +162,36 @@ function evaluateToolCall(payload) {
   const toolName = String(payload.tool_name || payload.toolName || payload.tool || '').toLowerCase();
   const input = payload.tool_input || payload.toolInput || payload.input || payload.arguments || {};
 
-  // Check file-path arguments across all harnesses (Antigravity, Claude Code, Codex)
-  const pathKeys = ['Path', 'path', 'file_path', 'filePath', 'target_file', 'TargetFile', 'DirectoryPath', 'SearchPath'];
+  const pathKeys = [
+    'Path', 'path', 'file_path', 'filePath', 'target_file', 'TargetFile',
+    'DirectoryPath', 'SearchPath', 'notebook_path', 'glob', 'include',
+  ];
   for (const key of pathKeys) {
-    if (typeof input[key] === 'string') {
-      const reason = isSensitivePath(input[key]);
+    const val = input[key];
+    if (typeof val === 'string') {
+      const reason = isSensitivePath(val);
       if (reason) return { allow: false, reason };
+    } else if (Array.isArray(val)) {
+      for (const item of val) {
+        if (typeof item === 'string') {
+          const reason = isSensitivePath(item);
+          if (reason) return { allow: false, reason };
+        }
+      }
     }
   }
 
-  // Check shell command arguments
+  // Check Codex apply_patch headers (`*** Update File: .env`)
+  if (typeof input.patch === 'string' || typeof input.input === 'string') {
+    const patchText = String(input.patch || input.input);
+    const headerRe = /^\*\*\*\s+(?:Update|Add|Delete)\s+File:\s+(.+)$/gm;
+    let m;
+    while ((m = headerRe.exec(patchText)) !== null) {
+      const reason = isSensitivePath(m[1].trim());
+      if (reason) return { allow: false, reason: `${reason} (in patch)` };
+    }
+  }
+
   const cmdKeys = ['CommandLine', 'command', 'cmd', 'script'];
   const isShellTool = !toolName || /(bash|shell|command|terminal|exec)/.test(toolName);
   if (isShellTool) {

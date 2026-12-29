@@ -4,6 +4,7 @@
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
+const ALLOWED_TARGETS = new Set(['claude', 'codex', 'antigravity']);
 const HOOK_MAP = {
   'session-start': 'session-start.cjs',
   'pre-tool': 'pre-tool-guard.cjs',
@@ -12,7 +13,8 @@ const HOOK_MAP = {
   'stop': 'stop-handoff.cjs',
 };
 
-const target = process.argv[2] || 'claude';
+const rawTarget = process.argv[2] || 'claude';
+const target = ALLOWED_TARGETS.has(rawTarget) ? rawTarget : 'claude';
 const mode = process.argv[3] || '';
 const scriptName = HOOK_MAP[mode];
 
@@ -31,5 +33,10 @@ const result = spawnSync(process.execPath, [scriptPath], {
   stdio: 'inherit',
   env,
 });
+
+// Fail closed on pre-tool guard if child was killed by signal or failed to spawn
+if (mode === 'pre-tool' && result.status !== 0) {
+  process.exit(typeof result.status === 'number' ? result.status : 2);
+}
 
 process.exit(typeof result.status === 'number' ? result.status : 0);
