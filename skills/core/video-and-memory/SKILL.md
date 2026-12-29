@@ -1,6 +1,6 @@
 ---
 name: video-and-memory
-description: Use when learning from YouTube/Bilibili videos, podcasts, long articles, or saving cross-session lessons — extracts full transcripts via Agent-Reach and persists structured knowledge into Memory/Obsidian/Cognee.
+description: Use when learning from YouTube/Bilibili videos, podcasts, or saving cross-session lessons — extracts full transcripts via Agent-Reach and persists structured Memory/Obsidian/Cognee.
 ---
 
 # Video Learning & Persistent Memory Pipeline

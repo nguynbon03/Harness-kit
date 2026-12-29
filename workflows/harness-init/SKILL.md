@@ -1,6 +1,6 @@
 ---
 name: harness:init
-description: Initialize any new or existing project (company app, solo SaaS, MMO, or reverse-engineering) with LAW.md, ARCHITECTURE.md (Mermaid), WBS.md, API contract, GLOSSARY.md, _ai/ handoff state, and dated plan.
+description: Initialize any project (company app, SaaS, MMO, reverse) with LAW.md, ARCHITECTURE.md (Mermaid), WBS.md, OPENAPI_V1.md, GLOSSARY.md, _ai/ handoff state, and dated plan.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[project-type: saas|company|mmo|reverse]"
@@ -20,7 +20,7 @@ Use at the start of any project so every future session immediately sees the arc
    - `docs/GLOSSARY.md` — shared domain terms.
    - `_ai/TASKS.md`, `_ai/DECISIONS.md`, `_ai/HANDOFF.md` — live session continuity state.
 3. **Create Dated Initial Plan**: Write `docs/plans/YYYY-MM-DD-init/plan.md` with Goal, Non-Goals, vertical slices, and `Verify:` commands.
-4. **Enable Matching Domain Pack**: Suggest `harness pack enable <pack>` (`web-saas`, `ecommerce`, `mmo-scraping`, `security-redteam`, `reverse-cli`, `growth-content`, `devops-cloud`, `data-media`).
+4. **Activate Matching Industry Domains**: All 9 first-class domains (`/harness:fe`, `/harness:be`, `/harness:db`, `/harness:devops`, `/harness:security`, `/harness:mmo`, `/harness:growth`, `/harness:data`, `/harness:ai`) are `[ON]` by default; toggle with `harness domain enable|disable <name>` if needed.
 
 ## Done means
 - All governance docs, Mermaid architecture diagram, WBS progress tracker, API contract, and dated plan exist on disk and match real repo state.

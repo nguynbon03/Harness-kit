@@ -1,6 +1,6 @@
 ---
 name: harness:absorb
-description: Use when the user shares a new GitHub repo to learn from or cherry-pick ("học repo này", "nhặt vào harness kit", "absorb") — enforces the Mandatory 7-Layer Full-Stack Absorption Law (prompts, references/assets, scripts, hooks, MCP/CLI, agents, exit-0 verification) without junk.
+description: Use when the user shares a GitHub repo to learn or cherry-pick ("học repo này", "absorb") — enforces the Mandatory 7-Layer Full-Stack Absorption Law with exit-0 verification.
 user-invocable: true
 argument-hint: "<github-url-1> [github-url-2 ...]"
 ---
@@ -21,7 +21,7 @@ Before declaring any repo absorbed, audit and extract every layer required for i
 
 ## Execution Procedure
 1. Shallow-clone (`git clone --depth 1`) into `/tmp/hk-absorb-<slug>` and inspect the full tree.
-2. For major/multi-repo harvests, dispatch parallel Orca Medium agents (`gemini-helium`, `gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon`, `claude-opus-5-5`) to audit and cherry-pick concurrently.
+2. For major/multi-repo harvests, dispatch parallel Orca Medium agents (`gemini-helium`, `gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon`, `claude-opus-5-5`) with explicit autonomous instructions (execute end-to-end, never pause asking for human "ok").
 3. Clean `/tmp/hk-absorb-*`, run the Layer-7 verification gate (`exit 0`), and commit + push to `origin main`.
 
 ## Done means

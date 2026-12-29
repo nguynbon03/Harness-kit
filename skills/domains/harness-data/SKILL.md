@@ -1,6 +1,6 @@
 ---
 name: harness:data
-description: Use for Polars ETL analytics, FFmpeg video/audio pipelines, Remotion video, Office docs (docx/pdf/pptx/xlsx), Mermaid/Excalidraw diagrams, Obsidian, or Colab GPU (data, video, ffmpeg, pdf, excel, obsidian, colab).
+description: Use for Polars ETL analytics, FFmpeg/Remotion video, Office docs (docx/pdf/pptx/xlsx), Mermaid/Excalidraw diagrams, Obsidian, or Colab GPU (data, video, ffmpeg, pdf, excel, obsidian).
 user-invocable: true
 argument-hint: "<ETL, video, office doc, diagram, or Colab task>"
 ---

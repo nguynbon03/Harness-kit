@@ -8,7 +8,7 @@ argument-hint: "<idea, feature, or problem>"
 
 # `/harness:grill` — Socratic Alignment, Product Framing & Domain Glossary
 
-Use before `/spec` and `/plan` whenever requirements are ambiguous, high-stakes, or cross-domain.
+Use before `/harness:spec` and `/harness:plan` whenever requirements are ambiguous, high-stakes, or cross-domain.
 
 ## Verbatim Playbooks (Read Matching Branch)
 - **Code & domain modeling**: [`references/matt-grill-with-docs.md`](references/matt-grill-with-docs.md) (updates `GLOSSARY.md` & ADRs inline)
@@ -22,4 +22,4 @@ Use before `/spec` and `/plan` whenever requirements are ambiguous, high-stakes,
 4. **Lock shared language**: Record crisp 1-line definitions in `docs/GLOSSARY.md` and non-obvious decisions in `docs/adr/`.
 
 ## Done means
-- Goal, user outcome, Non-Goals, and critical trade-offs are locked with zero remaining ambiguity; ready for `/spec`.
+- Goal, user outcome, Non-Goals, and critical trade-offs are locked with zero remaining ambiguity; ready for `/harness:spec`.

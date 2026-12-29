@@ -39,7 +39,7 @@ function main() {
   const toolsLabel = tools.length > 0 ? tools.join(', ') : 'none';
   const bootstrap = loadBootstrapSkill();
 
-  const header = `[HarnessKit v4.0] Auto-Pipeline Active | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
+  const header = `[HarnessKit v4.1] Auto-Pipeline & Autonomous Execution Active | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
   const msg = bootstrap ? `${header}\n\n${bootstrap}` : header;
 
   const target = process.env.HARNESS_BRIDGE_TARGET || '';

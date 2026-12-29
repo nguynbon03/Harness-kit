@@ -30,4 +30,4 @@ Use before designing, choosing tools/repos, or validating a market/monetization 
 
 ## Done means
 - Every claim cites a direct clickable URL, observed file path, or command output across relevant platforms.
-- Clear Keep/Drop recommendation and concrete next step (`/grill` or `/spec`) are stated.
+- Clear Keep/Drop recommendation and concrete next step (`/harness:grill` or `/harness:spec`) are stated.

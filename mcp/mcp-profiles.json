@@ -1,44 +1,44 @@
 {
-  "schema_version": 1,
-  "description": "Unified MCP Server Registry for Harness Kit v3.0 (Antigravity, Claude Code, Codex CLI, Orca)",
+  "schema_version": 2,
+  "description": "Unified MCP Server Registry for Harness Kit v4.1 (Antigravity, Claude Code, Codex CLI, Orca)",
   "servers": {
     "github": {
       "purpose": "Live GitHub repo trees, file reads, PRs, issues, actions, and code search",
-      "packs": ["core", "reverse-cli"]
+      "domains": ["core", "mmo", "ai"]
     },
     "serena": {
       "purpose": "Semantic LSP symbol navigation (find_symbol, find_referencing_symbols, get_symbols_overview)",
-      "packs": ["core", "web-saas", "reverse-cli"]
+      "domains": ["core", "fe", "be", "mmo"]
     },
     "graphify": {
       "purpose": "AST knowledge graph queries (query_graph, god_nodes, get_neighbors, shortest_path)",
-      "packs": ["core", "reverse-cli"]
+      "domains": ["core", "ai", "mmo"]
     },
     "playwright": {
       "purpose": "Live browser automation, DOM snapshots, network inspection, screenshots, and E2E QA",
-      "packs": ["browser-automation", "web-saas", "ecommerce", "mmo-scraping"]
+      "domains": ["fe", "be", "mmo", "growth"]
     },
     "chrome-devtools": {
       "purpose": "Performance traces, LCP debugging, cookie/a11y inspection, and heap snapshots",
-      "packs": ["browser-automation", "web-saas"]
+      "domains": ["fe", "be"]
     },
     "cloudflare": {
       "purpose": "Cloudflare Workers docs, D1 studio, DNS records, and deployment inspection",
-      "packs": ["devops-cloud", "web-saas"]
+      "domains": ["devops", "be", "security"]
     },
     "context-mode": {
       "purpose": "SQLite FTS5 + BM25 output virtualization compressing large tool/log payloads by up to 98%",
       "command": "context-mode",
-      "packs": ["core", "ai-llm-mcp"]
+      "domains": ["core", "ai", "data"]
     },
     "cognee": {
       "purpose": "Cross-session GraphRAG persistent memory server",
       "command": "cognee",
-      "packs": ["core", "ai-llm-mcp", "data-media"]
+      "domains": ["core", "ai", "data"]
     },
     "spec-kit": {
       "purpose": "Specification artifact tracking and workflow helpers",
-      "packs": ["core"]
+      "domains": ["core"]
     }
   }
 }

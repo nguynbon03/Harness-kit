@@ -1,11 +1,11 @@
 ---
 name: using-harness
-description: Use on every session start — routes ideas, bugs, URLs, FE/BE/DB/DevOps/Security/MMO/Growth/Data/AI tasks, and new repos to the exact /harness:* command or core skill automatically without requiring slash commands.
+description: Use on every session start — auto-routes ideas, bugs, URLs, 9 industry domains (FE/BE/DB/DevOps/Security/MMO/Growth/Data/AI), and repos to /harness:* commands autonomously.
 ---
 
-# Using Harness Kit v4.0 (Auto-Trigger & `/harness:*` Routing)
+# Using Harness Kit v4.1 (Auto-Trigger, `/harness:*` Routing & Autonomous Execution)
 
-Even a 1% chance a skill or `/harness:*` workflow applies means you MUST read and follow it before acting. Never rationalize skipping a skill.
+Even a 1% chance a skill or `/harness:*` workflow applies means you MUST read and follow it before acting. Never rationalize skipping a skill, and **never pause waiting for human `"ok"`** inside Orca or subagents once a mission is underway.
 
 ## Automatic Intent Routing Table
 | User Intent / Trigger Words (EN / VI) | Required `/harness:*` Command or Skill |
@@ -27,5 +27,5 @@ Even a 1% chance a skill or `/harness:*` workflow applies means you MUST read an
 | **Done / xong rồi / review / merge / push / release** | `verification-gate` (`exit 0`) $\rightarrow$ `/harness:review` $\rightarrow$ `/harness:ship` $\rightarrow$ `/harness:retro`. |
 
 ## Deep Playbook References
-- [`references/superpowers-using.md`](references/superpowers-using.md) | [`references/claudekit-orchestration-protocol.md`](references/claudekit-orchestration-protocol.md)
+- [`references/NAME-MAP.md`](references/NAME-MAP.md) | [`references/superpowers-using.md`](references/superpowers-using.md) | [`references/claudekit-orchestration-protocol.md`](references/claudekit-orchestration-protocol.md)
 - Tool maps: [`references/antigravity-tools.md`](references/antigravity-tools.md), [`references/claude-code-tools.md`](references/claude-code-tools.md), [`references/codex-tools.md`](references/codex-tools.md).

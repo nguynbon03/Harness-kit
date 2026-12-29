@@ -1,6 +1,6 @@
 ---
 name: harness:mmo
-description: Use for MMO automation, Scrapling stealth scraping, Agent-Reach extraction, AI Website Cloner, Chrome profiles, CLI-Anything wrapping, or reverse engineering (MMO, crawl, scrape, clone web, dịch ngược).
+description: Use for MMO automation, Scrapling stealth scraping, Agent-Reach, AI Website Cloner, Chrome profiles, CLI-Anything, or reverse engineering (MMO, crawl, scrape, clone web, dịch ngược).
 user-invocable: true
 argument-hint: "<target site, scraper, clone, or CLI wrap task>"
 ---

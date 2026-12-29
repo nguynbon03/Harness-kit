@@ -1,6 +1,6 @@
 ---
 name: harness:ai
-description: Use when building MCP servers, CodeMode MCP, Context Engineering, AI Multimodal, Google ADK, Cognee GraphRAG, Karpathy Autoresearch, Graphify AST, or Repomix (AI, MCP, agent, RAG, graphify, autoresearch).
+description: Use when building MCP servers, CodeMode MCP, Context Engineering, AI Multimodal, Google ADK, Cognee GraphRAG, Autoresearch, Graphify AST, or Repomix (AI, MCP, agent, RAG, graphify).
 user-invocable: true
 argument-hint: "<MCP server, AI agent, RAG, or autoresearch task>"
 ---

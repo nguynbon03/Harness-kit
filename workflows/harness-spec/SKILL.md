@@ -7,7 +7,7 @@ argument-hint: "<feature or system>"
 
 # `/harness:spec` — Formal Zero-Happy-Path Specification Contract
 
-Use right after `/research` + `/grill` and before `/plan` to lock **WHAT** is built and **WHAT IS NOT**.
+Use right after `/harness:research` + `/harness:grill` and before `/harness:plan` to lock **WHAT** is built and **WHAT IS NOT**.
 
 ## Verbatim Playbooks
 - **Spec authoring & issue publishing**: [`references/matt-to-spec.md`](references/matt-to-spec.md)
@@ -24,4 +24,4 @@ Use right after `/research` + `/grill` and before `/plan` to lock **WHAT** is bu
 4. **Save Artifact**: Write `docs/specs/<slug>.md` and sync `docs/GLOSSARY.md`.
 
 ## Done means
-- `docs/specs/<slug>.md` locks Goal, Non-Goals, all 4 flows, and binary testable criteria before `/plan`.
+- `docs/specs/<slug>.md` locks Goal, Non-Goals, all 4 flows, and binary testable criteria before `/harness:plan`.

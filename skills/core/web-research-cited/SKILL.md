@@ -1,6 +1,6 @@
 ---
 name: web-research-cited
-description: Use when researching repos, markets, niches, libraries, trends, or reading YouTube/Reddit/X/Bilibili/Xiaohongshu/LinkedIn links — combines live web search, GitHub MCP, and Agent-Reach with mandatory clickable URL citations.
+description: Use when researching repos, markets, niches, libraries, or reading YouTube/Reddit/X/Bilibili/Xiaohongshu/LinkedIn links — live web search, GitHub MCP & Agent-Reach with clickable URLs.
 ---
 
 # Cited Web Research & Agent-Reach (Mandatory Source Links)

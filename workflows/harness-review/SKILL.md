@@ -7,7 +7,7 @@ argument-hint: "[base-ref or branch]"
 
 # `/harness:review` — Independent Multi-Layer Diff Audit (`Hunter != Verifier`)
 
-Use after `/build` or `/fix` and before `/ship`.
+Use after `/harness:build` or `/harness:fix` and before `/harness:ship`.
 
 ## Verbatim Playbooks
 - **Two-axis review (Spec + Standards)**: [`references/matt-code-review.md`](references/matt-code-review.md)

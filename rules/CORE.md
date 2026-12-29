@@ -1,4 +1,4 @@
-# Harness Kit — Core Engineering Constitution (v4.0)
+# Harness Kit — Core Engineering Constitution (v4.1)
 
 > Applies identically across Antigravity, Claude Code, Codex CLI, and Orca.
 
@@ -38,3 +38,8 @@ When learning from or absorbing any external repository (`/harness:absorb`), nev
 5. **MCP Servers & CLI Dependencies** (`mcp/mcp-profiles.json`, binaries verified via `scripts/check-clis.cjs`)
 6. **Agent Role Definitions** (`agents/` rendered cleanly for Antigravity, Claude Code, Codex)
 7. **Verification & Wiring** (`verify-refs.cjs` 0 broken links + `npm test` + `harness install` + `harness doctor` `exit 0` + pointer in `using-harness`).
+
+## 7. Autonomous End-to-End Execution (Zero Idle Approval Loops)
+- Once a mission, audit, or approved workflow is underway, execute all safe steps autonomously from start to verified `exit 0` completion — **never pause inside Orca chats or subagents asking the human for `"ok"`, `"bạn muốn tôi làm luôn không?"`, or redundant confirmation**.
+- Every Orca worker / subagent prompt MUST mandate autonomous execution (`execute end-to-end, apply verified fixes or emit final verdict, run exit-0 checks, never stop waiting for human "ok"`), and the coordinator automatically reads worker results (`orca agent read`), integrates every valid finding, and verifies `exit 0`.
+- Pause for user input ONLY when genuinely blocked on credentials/secrets, payment, CAPTCHA/human-only auth, irreversible destructive operations, or truly ambiguous product scope where guessing would build the wrong thing.

@@ -9,7 +9,7 @@ const { loadDomainsManifest, getEnabledDomains, setDomainEnabled } = require('..
 const [cmd, sub, arg] = process.argv.slice(2);
 
 function printHelp() {
-  console.log(`Harness Kit CLI v4.0.0
+  console.log(`Harness Kit CLI v4.1.0
 
 Usage:
   harness install                    Install & sync /harness:* commands, agents & hooks to all harnesses
@@ -29,7 +29,7 @@ try {
 
   if (cmd === 'install') {
     const res = installAll();
-    console.log(`Installed Harness Kit v4.0 across Antigravity, Claude Code, Codex, and Orca:`);
+    console.log(`Installed Harness Kit v4.1 across Antigravity, Claude Code, Codex, and Orca:`);
     console.log(`  • Workflows (/harness:*):  ${res.workflows}`);
     console.log(`  • Domains   (/harness:*):  ${res.domains} (${res.enabledDomains.join(', ')})`);
     console.log(`  • Core skills:             ${res.coreSkills}`);

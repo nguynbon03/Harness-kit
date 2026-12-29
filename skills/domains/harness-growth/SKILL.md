@@ -1,6 +1,6 @@
 ---
 name: harness:growth
-description: Use for SEO/AEO, Copywriting, CRO conversion funnels, English Humanizer (blader/humanizer), Vietnamese Humanizer (78 voices), or monetization strategy (SEO, viết bài, copywriting, bán hàng, humanizer).
+description: Use for SEO/AEO, Copywriting, CRO funnels, English Humanizer (blader/humanizer), Vietnamese Humanizer (78 voices), or monetization (SEO, viết bài, copywriting, bán hàng, humanizer).
 user-invocable: true
 argument-hint: "<landing page, SEO audit, or copy task>"
 ---

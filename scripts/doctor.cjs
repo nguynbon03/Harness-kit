@@ -8,6 +8,10 @@ const { verifyKit } = require('./verify-kit.cjs');
 const { verifySkillLinks } = require('./verify-refs.cjs');
 const { checkAllClis } = require('./check-clis.cjs');
 
+const LEGACY_UNPREFIXED_NAMES = new Set([
+  'init', 'research', 'grill', 'spec', 'plan', 'build', 'fix', 'review', 'ship', 'retro', 'absorb',
+]);
+
 function checkSymlinkTarget(linkPath, expectedSubstr) {
   try {
     const st = fs.lstatSync(linkPath);
@@ -23,6 +27,33 @@ function checkSymlinkTarget(linkPath, expectedSubstr) {
   }
 }
 
+function extractNodeBinFromCommand(cmd) {
+  if (typeof cmd !== 'string') return null;
+  const trimmed = cmd.trim();
+  const single = trimmed.match(/^'((?:[^']|'\\'')*)'/);
+  if (single) return single[1].replace(/'\\''/g, "'");
+  const dbl = trimmed.match(/^"((?:[^"\\]|\\.)*)"/);
+  if (dbl) return dbl[1].replace(/\\(.)/g, '$1');
+  return trimmed.split(/\s+/)[0] || null;
+}
+
+function isExecutableBinary(bin) {
+  if (!bin) return false;
+  const checkFile = (p) => {
+    try {
+      const st = fs.statSync(p);
+      if (!st.isFile()) return false;
+      if (process.platform !== 'win32') fs.accessSync(p, fs.constants.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (path.isAbsolute(bin)) return checkFile(bin);
+  const dirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  return dirs.some((d) => checkFile(path.join(d, bin)));
+}
+
 function checkHooksJson(jsonPath, requiredEvents, bridgePath) {
   try {
     const cfg = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
@@ -34,10 +65,25 @@ function checkHooksJson(jsonPath, requiredEvents, bridgePath) {
     if (raw.includes('/Cellar/node/')) {
       return { ok: false, detail: 'fragile versioned Homebrew Cellar node path detected' };
     }
-    const missing = requiredEvents.filter((ev) => {
+    const missing = [];
+    for (const ev of requiredEvents) {
       const list = cfg.hooks[ev];
-      return !Array.isArray(list) || !JSON.stringify(list).includes(bridgePath);
-    });
+      if (!Array.isArray(list) || !JSON.stringify(list).includes(bridgePath)) {
+        missing.push(ev);
+        continue;
+      }
+      // Verify the actual node binary referenced in each managed hook is an executable file
+      for (const entry of list) {
+        for (const h of (entry.hooks || [])) {
+          if (h && typeof h.command === 'string' && h.command.includes(bridgePath)) {
+            const bin = extractNodeBinFromCommand(h.command);
+            if (!isExecutableBinary(bin)) {
+              return { ok: false, detail: `hook ${ev} references missing or non-executable node binary: ${bin}` };
+            }
+          }
+        }
+      }
+    }
     if (missing.length > 0) {
       return { ok: false, detail: `missing hook events: ${missing.join(', ')}` };
     }
@@ -48,15 +94,30 @@ function checkHooksJson(jsonPath, requiredEvents, bridgePath) {
 }
 
 function countValidEntries(dir) {
-  if (!fs.existsSync(dir)) return { total: 0, broken: 0 };
+  if (!fs.existsSync(dir)) return { total: 0, broken: 0, legacyStale: [] };
   let total = 0;
   let broken = 0;
+  const legacyStale = [];
   for (const name of fs.readdirSync(dir)) {
     if (name.startsWith('.')) continue;
     total++;
-    if (!fs.existsSync(path.join(dir, name))) broken++;
+    const full = path.join(dir, name);
+    if (!fs.existsSync(full)) broken++;
+    if (LEGACY_UNPREFIXED_NAMES.has(name) || name.startsWith('pack-')) {
+      try {
+        if (fs.lstatSync(full).isSymbolicLink()) {
+          const t = fs.readlinkSync(full);
+          if (t.includes('harness-kit') || t.includes('MyKit')) legacyStale.push(name);
+        }
+      } catch {}
+    }
   }
-  return { total, broken };
+  return { total, broken, legacyStale };
+}
+
+function countLegacyBackups(dir) {
+  if (!fs.existsSync(dir)) return 0;
+  return fs.readdirSync(dir).filter((f) => f.includes('.bak-harness-')).length;
 }
 
 function runDoctor(opts = {}) {
@@ -67,10 +128,10 @@ function runDoctor(opts = {}) {
 
   const kitCheck = verifyKit(root);
   checks.push({
-    name: 'Kit Integrity (frontmatter, /harness:*, <=80L, bidi)',
+    name: 'Kit Integrity (frontmatter, /harness:*, <=80L, <=200c, 0 stale prefix)',
     ok: kitCheck.ok,
     detail: kitCheck.ok
-      ? `${kitCheck.skillCount} workflows/domains/core skills, ${kitCheck.agentCount} agents`
+      ? `${kitCheck.skillCount} skills/workflows, ${kitCheck.agentCount} agents, Layer-1=${kitCheck.layer1Chars}c`
       : kitCheck.errors.join('; '),
   });
 
@@ -93,26 +154,27 @@ function runDoctor(opts = {}) {
   });
 
   const agySkills = countValidEntries(path.join(home, '.gemini', 'config', 'skills'));
-  const enabledDomains = getEnabledDomains({ home, root, stateDir: opts.stateDir });
+  const enabledDomains = getEnabledDomains({ home: opts.home, root, stateDir: opts.stateDir });
   checks.push({
     name: 'Antigravity `/harness:*` Menu Hygiene',
-    ok: agySkills.total >= (11 + enabledDomains.length) && agySkills.broken === 0,
-    detail: `${agySkills.total} entries (${agySkills.broken} broken, ${enabledDomains.length} active domains: ${enabledDomains.join(', ')})`,
+    ok: agySkills.total >= (11 + enabledDomains.length) && agySkills.broken === 0 && agySkills.legacyStale.length === 0,
+    detail: `${agySkills.total} entries (${agySkills.broken} broken, ${agySkills.legacyStale.length} stale, ${enabledDomains.length} active domains: ${enabledDomains.join(', ')})`,
   });
 
   // Shared ~/.agents/skills (14 core skills, zero colon violation)
   const shared = countValidEntries(path.join(home, '.agents', 'skills'));
   checks.push({
     name: 'Shared ~/.agents/skills (Layer-1 Core Budget)',
-    ok: shared.total >= 14 && shared.broken === 0,
-    detail: `${shared.total} entries (${shared.broken} broken)`,
+    ok: shared.total >= 14 && shared.broken === 0 && shared.legacyStale.length === 0,
+    detail: `${shared.total} entries (${shared.broken} broken, ${shared.legacyStale.length} stale)`,
   });
 
-  // Claude Code (rules, native agents, /harness:* commands, hooks)
+  // Claude Code (rules, native agents, /harness:* commands, hooks, clean backups)
   const claudeRule = checkSymlinkTarget(path.join(home, '.claude', 'CLAUDE.md'), 'CORE.md');
   const claudeAgentsPath = path.join(home, '.claude', 'agents');
   let claudeAgentsOk = false;
   let claudeAgentsDetail = 'missing';
+  const claudeBakTrash = countLegacyBackups(claudeAgentsPath);
   try {
     const st = fs.lstatSync(claudeAgentsPath);
     if (st.isSymbolicLink()) {
@@ -122,8 +184,8 @@ function runDoctor(opts = {}) {
       const managed = files.filter((f) =>
         fs.readFileSync(path.join(claudeAgentsPath, f), 'utf8').includes('managed_by: harness-kit')
       ).length;
-      claudeAgentsOk = managed >= 14;
-      claudeAgentsDetail = `${managed}/${files.length} managed native Claude agents`;
+      claudeAgentsOk = managed >= 14 && claudeBakTrash === 0;
+      claudeAgentsDetail = `${managed}/${files.length} managed native agents${claudeBakTrash ? ` (${claudeBakTrash} legacy .bak trash!)` : ''}`;
     }
   } catch {}
   const claudeCmdDir = path.join(home, '.claude', 'commands', 'harness');
@@ -150,6 +212,7 @@ function runDoctor(opts = {}) {
   // Codex CLI
   const codexRule = checkSymlinkTarget(path.join(home, '.codex', 'AGENTS.md'), 'CORE.md');
   const codexAgentsDir = path.join(home, '.codex', 'agents');
+  const codexBakTrash = countLegacyBackups(codexAgentsDir);
   let codexManaged = 0;
   if (fs.existsSync(codexAgentsDir)) {
     for (const f of fs.readdirSync(codexAgentsDir).filter((x) => x.endsWith('.toml'))) {
@@ -171,20 +234,35 @@ function runDoctor(opts = {}) {
   const codexHooksEnabled = !fs.existsSync(codexTomlPath) || /hooks\s*=\s*true/.test(fs.readFileSync(codexTomlPath, 'utf8'));
   checks.push({
     name: 'Codex CLI Parity (`$harness-*` skills & `.toml` agents)',
-    ok: codexRule.ok && codexManaged >= 14 && codexHarnessSkills >= (11 + enabledDomains.length) && codexHooks.ok && codexHooksEnabled,
-    detail: `AGENTS.md: ${codexRule.ok ? 'ok' : 'bad'} | skills: ${codexHarnessSkills} harness-* | agents: ${codexManaged} .toml | hooks: ${codexHooks.detail} | config.toml: ${codexHooksEnabled ? 'on' : 'OFF'}`,
+    ok: codexRule.ok && codexManaged >= 14 && codexBakTrash === 0 && codexHarnessSkills >= (11 + enabledDomains.length) && codexHooks.ok && codexHooksEnabled,
+    detail: `AGENTS.md: ${codexRule.ok ? 'ok' : 'bad'} | skills: ${codexHarnessSkills} harness-* | agents: ${codexManaged} .toml${codexBakTrash ? ` (${codexBakTrash} .bak trash!)` : ''} | hooks: ${codexHooks.detail} | config.toml: ${codexHooksEnabled ? 'on' : 'OFF'}`,
   });
 
-  // Orca
+  // Orca (root + config/ mirror)
   const orcaBase = process.platform === 'darwin'
     ? path.join(home, 'Library', 'Application Support', 'orca', 'antigravity-chat')
     : path.join(process.env.XDG_CONFIG_HOME || path.join(home, '.config'), 'orca', 'antigravity-chat');
   if (fs.existsSync(orcaBase)) {
     const orcaRule = checkSymlinkTarget(path.join(orcaBase, 'CLAUDE.md'), 'CORE.md');
+    const orcaCfgDir = path.join(orcaBase, 'config');
+    let cfgOk = true;
+    let cfgDetail = '';
+    if (fs.existsSync(orcaCfgDir)) {
+      for (const rf of ['CLAUDE.md', 'GEMINI.md']) {
+        const p = path.join(orcaCfgDir, rf);
+        if (fs.existsSync(p)) {
+          const chk = checkSymlinkTarget(p, 'CORE.md');
+          if (!chk.ok) {
+            cfgOk = false;
+            cfgDetail += ` config/${rf}: ${chk.detail}`;
+          }
+        }
+      }
+    }
     checks.push({
       name: 'Orca Mirror Parity',
-      ok: orcaRule.ok,
-      detail: orcaRule.ok ? 'CLAUDE.md synced to CORE.md' : orcaRule.detail,
+      ok: orcaRule.ok && cfgOk,
+      detail: (orcaRule.ok && cfgOk) ? 'CLAUDE.md & config/{CLAUDE,GEMINI}.md synced to CORE.md' : `${orcaRule.detail}${cfgDetail}`,
     });
   }
 
@@ -211,4 +289,4 @@ function runDoctor(opts = {}) {
   return { ok: allOk, checks };
 }
 
-module.exports = { runDoctor };
+module.exports = { runDoctor, extractNodeBinFromCommand, isExecutableBinary };
