@@ -10,6 +10,7 @@ Even a 1% chance a skill or workflow applies means you MUST read and follow it b
 ## Automatic Intent Routing Table
 | User Intent / Trigger Words (EN / VI) | Required Action & Skill |
 |---|---|
+| **New GitHub repo to learn from / nhặt vào harness kit / absorb** | Invoke `/absorb <url>` (`workflows/absorb/SKILL.md`) to inspect real files, Keep/Drop triage, verbatim cherry-pick without junk, and verify `exit 0`. |
 | **New project / khởi tạo dự án / công ty / MMO / tạo repo mới** | Run `/init` (`workflows/init/SKILL.md`) to scaffold `LAW.md`, `ARCHITECTURE.md` (Mermaid), `WBS.md`, `api/OPENAPI_V1.md`, `GLOSSARY.md`, `_ai/{TASKS,DECISIONS,HANDOFF}.md`, and dated `docs/plans/YYYY-MM-DD-<slug>/plan.md`. |
 | **Vague idea / ý tưởng mới / mơ hồ / xây app / làm SaaS** | Auto-Pipeline: `web-research-cited` (search + clickable URLs) $\rightarrow$ `/grill` $\rightarrow$ `/spec` (4 flows, zero happy-path) $\rightarrow$ `architecture-diagrams` $\rightarrow$ `/plan` $\rightarrow$ `/build` (`tdd` + `ponytail`) $\rightarrow$ `/review` $\rightarrow$ `/ship`. |
 | **YouTube / Bilibili / Reddit / X / Xiaohongshu / LinkedIn URL or video learning** | Invoke `web-research-cited` + `video-and-memory` using `agent-reach read <url>` or `agent-reach <channel> search`. |

@@ -41,7 +41,7 @@ test('Installer fixes broken ~/.claude/agents symlink, preserves custom Codex ag
   fs.writeFileSync(path.join(codexAgentsDir, 'my-custom.toml'), 'name = "my-custom"\n');
 
   const res = installAll({ home: fakeHome });
-  assert.equal(res.workflows, 10);
+  assert.equal(res.workflows, 11);
   assert.equal(res.coreSkills, 14);
   assert.equal(res.agents, 6);
 
