@@ -32,7 +32,7 @@ for (const [label, env] of [
   const text = parsed.injectSteps
     ? parsed.injectSteps[0].systemMessage.systemMessage
     : parsed.hookSpecificOutput.additionalContext;
-  const ok = res.status === 0 && text.includes('/harness:fe') && text.includes('Automatic Intent Routing Table');
+  const ok = res.status === 0 && text.includes('/harness:fe') && text.includes('Automatic Intent Routing Table') && text.includes('Auto-Memory & Daily Learning');
   report(ok, label.padEnd(34), `exit=${res.status}, ${ms}ms, ${text.length} bytes`);
 }
 
@@ -112,6 +112,25 @@ for (const f of fs.readdirSync(claudeCmdDir).filter((x) => x.endsWith('.md'))) {
   }
 }
 report(claudeLinksBroken === 0 && claudeLinksTotal > 40, 'Claude /harness:*.md ALL embedded links'.padEnd(42), `${claudeLinksTotal} links checked, ${claudeLinksBroken} broken`);
+
+console.log('\n=== 5. LIVE TEST: Unified Gstack Runtime & Auto-Memory Cross-Harness Loop ===');
+const gstackPreflight = spawnSync(
+  path.join(HOME, '.harness-kit/gstack/bin/gstack-skill-load'),
+  ['preamble', path.join(HOME, '.harness-kit/gstack/office-hours/sections/preflight.md')],
+  { encoding: 'utf8' }
+);
+report(
+  gstackPreflight.status === 0 && gstackPreflight.stdout.includes('Phase 1 Preflight'),
+  '~/.harness-kit/gstack preflight.md'.padEnd(42),
+  `exit=${gstackPreflight.status}, ${gstackPreflight.stdout.length} bytes`
+);
+
+const gstackLearn = spawnSync(path.join(HOME, '.harness-kit/gstack/bin/gstack-learnings-search'), [], { encoding: 'utf8' });
+report(
+  gstackLearn.status === 0 && gstackLearn.stdout.includes('[c='),
+  'gstack-learnings-search -> Auto-Memory'.padEnd(42),
+  `exit=${gstackLearn.status}, ${gstackLearn.stdout.trim().split('\n').length} lines`
+);
 
 console.log(`\n=== SUMMARY: ${failed === 0 ? 'ALL LIVE E2E CHECKS PASSED' : failed + ' FAILED'} ===`);
 process.exit(failed === 0 ? 0 : 1);
