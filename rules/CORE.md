@@ -1,4 +1,4 @@
-# Harness Kit — Core Engineering Constitution (v4.2)
+# Harness Kit — Core Engineering Constitution (v4.3)
 
 > Applies identically across Antigravity, Claude Code, Codex CLI, and Orca.
 
@@ -44,6 +44,6 @@ When learning from or absorbing any external repository (`/harness:absorb`), nev
 - Every Orca worker / subagent prompt MUST mandate autonomous execution (`execute end-to-end, apply verified fixes or emit final verdict, run exit-0 checks, never stop waiting for human "ok"`), and the coordinator automatically reads worker results (`orca agent read`), integrates every valid finding, and verifies `exit 0`.
 - Pause for user input ONLY when genuinely blocked on credentials/secrets, payment, CAPTCHA/human-only auth, irreversible destructive operations, or truly ambiguous product scope where guessing would build the wrong thing.
 
-## 8. Always-On Auto-Memory & Daily Continuous Learning
-- Every session across Antigravity, Claude Code, Codex CLI, and Orca auto-loads persistent lessons and cross-harness handoffs (`~/.harness-kit/memory/`) via `SessionStart` (`hooks/session-start.cjs`), captures Failure DNA on `PostToolUse`, and snapshots handoff state on `Stop`/`PreCompact`.
-- After fixing any non-trivial bug, completing a retro, or extracting insights from a video/repo, persist the durable rule via `harness memory learn "<trigger>" "<rule>"` so every harness grows measurably smarter every day.
+## 8. Always-On Auto-Memory, Lesson-Everyday Vault & Daily Continuous Learning
+- Every session across Antigravity, Claude Code, Codex CLI, and Orca auto-loads persistent lessons, cross-harness handoffs (`~/.harness-kit/memory/`), and the connected **Lesson Everyday YouTube Vault** (`~/.harness-kit/lesson-vault`, `https://github.com/nguynbon03/lesson-everyday`) via `SessionStart`, captures Failure DNA on `PostToolUse`, and snapshots handoffs on `Stop`/`PreCompact`.
+- Before designing or debugging BE/DB/System-Design/Security/DevOps/FE/AI/Growth topics, search the curated YouTube vault via `harness vault search "<topic>"` (or `harness memory recall "<topic>"`) and cite exact YouTube URLs & canon files. After fixing bugs or learning from new videos/repos, persist via `harness memory learn "<trigger>" "<rule>"`.

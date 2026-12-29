@@ -16,9 +16,9 @@ Never skim a video title or guess from snippets. Extract full content, distill a
    - **Exact Mechanism / Commands / Patterns** (verbatim commands, architecture diagram, edge cases)
    - **What to Apply vs Skip** (concrete Keep/Drop verdict for our stack)
    - **Primary Source URL** (`https://...`)
-3. **Persist to Memory**:
-   - Save project lessons to `docs/memory/YYYY-MM-DD-<slug>.md` (or Obsidian vault / `cognee` GraphRAG when configured).
-   - Link durable architectural choices in `docs/GLOSSARY.md` or `docs/adr/`.
+3. **Persist & Recall via Lesson-Everyday Vault (`~/.harness-kit/lesson-vault`)**:
+   - Search existing 317+ curated YouTube/GitHub lessons first: `harness vault search "<topic>" [--domain fe|be|db|devops|security|growth|ai]` or `harness memory recall "<topic>"`.
+   - Save new durable rules to Auto-Memory via `harness memory learn "<trigger>" "<rule>"` and new distilled YouTube lessons into `~/.harness-kit/lesson-vault/canon/<topic>/` (`https://github.com/nguynbon03/lesson-everyday`), then run `harness vault pull` / `status`.
 
 ## Deep Memory Playbooks (`rohitg00/agentmemory`)
 - [`references/agentmemory/memory-discipline.md`](references/agentmemory/memory-discipline.md) — recall before work, save decision + reason, never dump raw transcripts.

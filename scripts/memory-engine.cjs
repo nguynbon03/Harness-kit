@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { resolveStateDir } = require('./pack-manager.cjs');
 
-const MAX_DIGEST_CHARS = 1500;
+const MAX_DIGEST_CHARS = 2600;
 const LOCK_STALE_MS = 5000;
 const SLEEP_BUF = new Int32Array(new SharedArrayBuffer(4));
 
@@ -465,18 +465,35 @@ function loadHandoff(cwd = process.cwd(), opts = {}) {
   }
 }
 
+function loadVaultBridge() {
+  try {
+    return require('./lesson-vault.cjs');
+  } catch {
+    return null;
+  }
+}
+
 function recallMemory(query = '', opts = {}) {
   ensureSeeded(opts);
   const memDir = resolveMemoryDir(opts);
   const lessons = readJsonl(path.join(memDir, 'lessons.jsonl'));
   const experiences = readJsonl(path.join(memDir, 'experiences.jsonl'));
   const handoff = loadHandoff(opts.cwd || process.cwd(), opts);
+  const vaultBridge = loadVaultBridge();
+  const vaultRes = vaultBridge && !opts.skipVault
+    ? vaultBridge.searchVault(query, { ...opts, limit: opts.vaultLimit || 8 })
+    : { connected: false, vaultDir: null, lessons: [], instincts: [], experiences: [] };
 
   if (!query || !query.trim()) {
     return {
       lessons: [...lessons].sort((a, b) => (b.confidence - a.confidence) || (b.hits - a.hits)),
       experiences: experiences.slice(-20).reverse(),
       handoff,
+      vaultConnected: vaultRes.connected,
+      vaultDir: vaultRes.vaultDir,
+      vaultLessons: vaultRes.lessons,
+      vaultInstincts: vaultRes.instincts,
+      vaultExperiences: vaultRes.experiences,
     };
   }
   const tokens = normalizeKey(query).split(/\s+/).filter((t) => t.length >= 2);
@@ -495,7 +512,16 @@ function recallMemory(query = '', opts = {}) {
     .sort((a, b) => (b.s - a.s) || String(b.item.ts).localeCompare(String(a.item.ts)))
     .map((x) => x.item);
 
-  return { lessons: matchedLessons, experiences: matchedExp, handoff };
+  return {
+    lessons: matchedLessons,
+    experiences: matchedExp,
+    handoff,
+    vaultConnected: vaultRes.connected,
+    vaultDir: vaultRes.vaultDir,
+    vaultLessons: vaultRes.lessons,
+    vaultInstincts: vaultRes.instincts,
+    vaultExperiences: vaultRes.experiences,
+  };
 }
 
 function buildSessionMemoryDigest(cwd = process.cwd(), opts = {}) {
@@ -513,7 +539,7 @@ function buildSessionMemoryDigest(cwd = process.cwd(), opts = {}) {
       const scopeBoostB = b.scope === scope ? 2 : 0;
       return (b.confidence + scopeBoostB) - (a.confidence + scopeBoostA) || (b.hits - a.hits);
     })
-    .slice(0, 6);
+    .slice(0, 5);
 
   const lines = [
     `## Auto-Memory & Daily Learning (${lessons.length} lessons · ${experiences.length} experiences · scope: ${scope})`,
@@ -522,16 +548,24 @@ function buildSessionMemoryDigest(cwd = process.cwd(), opts = {}) {
   if (relevantLessons.length > 0) {
     lines.push('Active high-confidence lessons (apply automatically):');
     for (const l of relevantLessons) {
-      lines.push(`- [c=${l.confidence}|${sanitizeScope(l.scope)}] ${sanitizeAndRedact(l.trigger, 160)} -> ${sanitizeAndRedact(l.rule, 260)}`);
+      lines.push(`- [c=${l.confidence}|${sanitizeScope(l.scope)}] ${sanitizeAndRedact(l.trigger, 140)} -> ${sanitizeAndRedact(l.rule, 220)}`);
     }
+  }
+
+  const vaultBridge = loadVaultBridge();
+  if (vaultBridge && !opts.skipVault) {
+    try {
+      const vaultSnippet = vaultBridge.buildVaultDigestSnippet(opts);
+      if (vaultSnippet) lines.push(vaultSnippet);
+    } catch {}
   }
 
   if (handoff && (handoff.summary || handoff.nextSteps || handoff.branch)) {
     const parts = [];
     if (handoff.branch) parts.push(`branch=${sanitizeAndRedact(handoff.branch, 60)}`);
     if (typeof handoff.dirtyCount === 'number') parts.push(`dirty=${handoff.dirtyCount}`);
-    if (handoff.summary) parts.push(`summary="${sanitizeAndRedact(handoff.summary, 180)}"`);
-    if (handoff.nextSteps) parts.push(`next="${sanitizeAndRedact(handoff.nextSteps, 180)}"`);
+    if (handoff.summary) parts.push(`summary="${sanitizeAndRedact(handoff.summary, 160)}"`);
+    if (handoff.nextSteps) parts.push(`next="${sanitizeAndRedact(handoff.nextSteps, 160)}"`);
     lines.push(`Last cross-harness handoff (${String(handoff.updatedAt || '').slice(0, 16)}): ${parts.join(' | ')}`);
   }
 

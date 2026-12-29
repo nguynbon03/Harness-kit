@@ -16,25 +16,33 @@ const {
   buildSessionMemoryDigest,
   resolveMemoryDir,
 } = require('../scripts/memory-engine.cjs');
+const {
+  VAULT_REMOTE_URL,
+  DOMAIN_TOPIC_MAP,
+  loadVaultIndex,
+  searchVault,
+  setVaultPath,
+  pullVault,
+} = require('../scripts/lesson-vault.cjs');
 
 const argv = process.argv.slice(2);
 const [cmd, sub, arg] = argv;
 
 function printHelp() {
-  console.log(`Harness Kit CLI v4.2.0
+  console.log(`Harness Kit CLI v4.3.0
 
 Usage:
-  harness install                                  Sync /harness:* commands, vendor/gstack, auto-memory, agents & hooks
-  harness doctor                                   Audit health, deep refs, auto-memory, parity & 15 CLIs
-  harness verify                                   Validate all workflows, domains, core skills, agents & CORE.md
-  harness domain list                              Show all 9 first-class industry domains (alias: pack list)
-  harness domain enable|disable <name>             Toggle a domain (fe, be, db, devops, security, mmo, growth, data, ai)
-  harness memory status                            Show persistent Auto-Memory & Daily Learning status
-  harness memory digest                            Print exact digest auto-injected on SessionStart
-  harness memory learn "<trigger>" "<rule>"        Save/reinforce a behavioral lesson [--scope global|project] [--confidence 4] [--source "..."]
-  harness memory exp "<title>" "<detail>"          Record daily experience / Failure DNA [--kind decision|failure-dna|video|research|retro]
-  harness memory recall [query]                    Search learned lessons, experiences & current handoff
-  harness memory handoff "<summary>" [--next "..."] Save cross-harness handoff state for current repo
+  harness install                                       Sync /harness:* commands, gstack, Auto-Memory, Lesson Vault & hooks
+  harness doctor                                        Audit health, deep refs, Auto-Memory, Lesson Vault & 15 CLIs
+  harness verify                                        Validate all workflows, domains, core skills, agents & CORE.md
+  harness domain list|enable|disable <name>             Manage all 9 first-class industry domains (alias: pack)
+  harness memory status|digest|learn|exp|recall|handoff Always-on cross-harness Auto-Memory & Daily Learning
+  harness vault status                                  Show connected Lesson Everyday YouTube Vault stats & domain map
+  harness vault search "<query>" [--domain d] [--topic t] [--limit n]
+                                                        Search all 317+ curated YouTube/GitHub lessons with clickable URLs
+  harness vault topics                                  List all canon topics and lesson counts
+  harness vault connect <path>                          Connect a local Lesson Everyday checkout path
+  harness vault pull                                    Git pull --ff-only latest lessons from GitHub and rebuild index
 `);
 }
 
@@ -46,12 +54,12 @@ try {
 
   if (cmd === 'install') {
     const res = installAll();
-    console.log(`Installed Harness Kit v4.2 across Antigravity, Claude Code, Codex, and Orca:`);
+    console.log(`Installed Harness Kit v4.3 across Antigravity, Claude Code, Codex, and Orca:`);
     console.log(`  • Workflows (/harness:*):  ${res.workflows}`);
     console.log(`  • Domains   (/harness:*):  ${res.domains} (${res.enabledDomains.join(', ')})`);
     console.log(`  • Core skills:             ${res.coreSkills}`);
     console.log(`  • Specialist agents:       ${res.agents}`);
-    console.log(`  • Auto-Memory & Gstack:    enabled (~/.harness-kit/{memory,gstack})`);
+    console.log(`  • Auto-Memory & Vault:     enabled (~/.harness-kit/{memory,gstack,lesson-vault})`);
     process.exit(0);
   }
 
@@ -75,15 +83,102 @@ try {
     }
   }
 
+  if (cmd === 'vault') {
+    const subArgs = argv.slice(2);
+    if (!sub || sub === 'status') {
+      const idx = loadVaultIndex();
+      if (!idx) {
+        console.log(`Lesson Everyday Vault: NOT CONNECTED`);
+        console.log(`Run: git clone ${VAULT_REMOTE_URL} && harness vault connect <path>`);
+        process.exit(1);
+      }
+      console.log(`Lesson Everyday Vault: CONNECTED`);
+      console.log(`  • Local path:       ${idx.vaultDir}`);
+      console.log(`  • Remote repo:      ${idx.remoteUrl}`);
+      console.log(`  • Canon lessons:    ${idx.count} (${idx.youtubeCount} YouTube · ${idx.githubCount} GitHub · ${idx.count - idx.youtubeCount - idx.githubCount} other)`);
+      console.log(`  • Vault instincts:  ${idx.instincts.length} (deduplicated)`);
+      console.log(`  • Vault history:    ${idx.experiencesCount} verified experiences`);
+      console.log(`  • Domain mapping:`);
+      for (const [dom, topics] of Object.entries(DOMAIN_TOPIC_MAP)) {
+        const c = topics.reduce((sum, t) => sum + (idx.topicCounts[t] || 0), 0);
+        console.log(`      /harness:${dom.padEnd(9)} -> ${topics.join(', ')} (${c} lessons)`);
+      }
+      process.exit(0);
+    }
+    if (sub === 'topics') {
+      const idx = loadVaultIndex();
+      if (!idx) throw new Error('Lesson Everyday vault not connected');
+      for (const [topic, count] of Object.entries(idx.topicCounts).sort((a, b) => b[1] - a[1])) {
+        console.log(`  ${topic.padEnd(24)} ${String(count).padStart(4)} lessons`);
+      }
+      process.exit(0);
+    }
+    if (sub === 'search') {
+      const { values, positionals } = parseArgs({
+        args: subArgs,
+        allowPositionals: true,
+        strict: true,
+        options: {
+          domain: { type: 'string' },
+          topic: { type: 'string' },
+          limit: { type: 'string' },
+        },
+      });
+      const query = positionals.join(' ');
+      const res = searchVault(query, {
+        domain: values.domain,
+        topic: values.topic,
+        limit: Number(values.limit) || 10,
+      });
+      if (!res.connected) throw new Error('Lesson Everyday vault not connected');
+      console.log(`=== Lesson Everyday Matches (${res.lessons.length} of ${res.totalLessons}) ===`);
+      for (const l of res.lessons) {
+        const badge = l.verdict ? `[${l.verdict}] ` : '';
+        console.log(`- ${badge}[${l.topic}] ${l.title}`);
+        if (l.source) console.log(`    URL:  ${l.source}`);
+        console.log(`    File: ${l.absPath}`);
+      }
+      if (res.instincts.length > 0 && query) {
+        console.log(`=== Matching Vault Instincts (${res.instincts.length}) ===`);
+        for (const i of res.instincts.slice(0, 5)) {
+          console.log(`- [${Math.round(i.confidence * 100)}%|${i.domain}|hits=${i.hits}] ${i.pattern}: ${i.action}`);
+        }
+      }
+      process.exit(0);
+    }
+    if (sub === 'connect') {
+      const target = subArgs[0];
+      if (!target) {
+        console.error('Usage: harness vault connect <path-to-lesson-everyday>');
+        process.exit(1);
+      }
+      const linked = setVaultPath(target);
+      installAll();
+      const idx = loadVaultIndex({ vaultDir: linked, forceRebuild: true });
+      console.log(`[CONNECTED] ${linked} (${idx.count} lessons: ${idx.youtubeCount} YouTube, ${idx.githubCount} GitHub)`);
+      process.exit(0);
+    }
+    if (sub === 'pull') {
+      const res = pullVault();
+      console.log(`[SYNCED] ${res.vaultDir} | ${res.gitOutput || 'Already up to date.'}`);
+      console.log(`  • Indexed: ${res.count} canon lessons (${res.youtubeCount} YouTube · ${res.githubCount} GitHub)`);
+      process.exit(0);
+    }
+    console.error('Usage: harness vault <status|search|topics|connect|pull>');
+    process.exit(1);
+  }
+
   if (cmd === 'memory') {
     ensureSeeded();
     const subArgs = argv.slice(2);
     if (!sub || sub === 'status') {
       const res = recallMemory('', { cwd: process.cwd() });
+      const vaultIdx = loadVaultIndex();
       console.log(`Auto-Memory Directory: ${resolveMemoryDir()}`);
       console.log(`  • Lessons learned:      ${res.lessons.length}`);
       console.log(`  • Daily experiences:    ${res.experiences.length}`);
       console.log(`  • Active repo handoff:  ${res.handoff ? `${res.handoff.scope} (${res.handoff.branch || 'no-git'}, updated ${res.handoff.updatedAt})` : 'none yet'}`);
+      console.log(`  • Lesson Everyday Vault:${vaultIdx ? ` CONNECTED (${vaultIdx.count} lessons: ${vaultIdx.youtubeCount} YouTube · ${vaultIdx.instincts.length} instincts · ${vaultIdx.experiencesCount} exp)` : ' not connected'}`);
       process.exit(0);
     }
     if (sub === 'digest') {
@@ -151,13 +246,27 @@ try {
     if (sub === 'recall') {
       const query = subArgs.join(' ');
       const res = recallMemory(query, { cwd: process.cwd() });
-      console.log(`=== Lessons (${res.lessons.length}) ===`);
-      for (const l of res.lessons.slice(0, 15)) {
+      console.log(`=== Auto-Memory Lessons (${res.lessons.length}) ===`);
+      for (const l of res.lessons.slice(0, 10)) {
         console.log(`  [c=${l.confidence}|${l.scope}] ${l.trigger} -> ${l.rule}`);
       }
-      console.log(`=== Experiences (${res.experiences.length}) ===`);
-      for (const e of res.experiences.slice(0, 10)) {
+      console.log(`=== Daily Experiences (${res.experiences.length}) ===`);
+      for (const e of res.experiences.slice(0, 8)) {
         console.log(`  [${String(e.ts).slice(0, 10)}|${e.kind}|${e.scope}] ${e.title}: ${e.detail}`);
+      }
+      if (res.vaultConnected && res.vaultLessons.length > 0) {
+        console.log(`=== Lesson Everyday YouTube Vault (${res.vaultLessons.length} matches) ===`);
+        for (const vl of res.vaultLessons.slice(0, 8)) {
+          console.log(`  [${vl.topic}] ${vl.title}`);
+          if (vl.source) console.log(`    URL:  ${vl.source}`);
+          console.log(`    File: ${vl.absPath}`);
+        }
+      }
+      if (res.vaultConnected && res.vaultInstincts.length > 0 && query) {
+        console.log(`=== Vault Instincts (${res.vaultInstincts.length} matches) ===`);
+        for (const vi of res.vaultInstincts.slice(0, 5)) {
+          console.log(`  [${Math.round(vi.confidence * 100)}%|${vi.domain}] ${vi.pattern}: ${vi.action}`);
+        }
       }
       if (res.handoff) {
         console.log(`=== Current Repo Handoff (${res.handoff.scope}) ===`);

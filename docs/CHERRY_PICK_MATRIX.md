@@ -1,4 +1,4 @@
-# Complete 49-Repository Audit & Cherry-Pick Matrix (`Harness Kit v4.2.0`)
+# Complete 50-Repository Audit & Cherry-Pick Matrix (`Harness Kit v4.3.0`)
 
 ## A. KEEP — Verbatim Cherry-Picked into `Harness-kit`
 
@@ -34,6 +34,7 @@
 
 | Repository | Integration Layer |
 |---|---|
+| [`nguynbon03/lesson-everyday`](https://github.com/nguynbon03/lesson-everyday) | Live Vault Connector (`scripts/lesson-vault.cjs` + `~/.harness-kit/lesson-vault` symlink) indexing 317 canon lessons (273 YouTube + 38 GitHub), 211 instincts & 249 experiences directly into `SessionStart`, `harness memory recall`, and `harness vault search` |
 | [`Panniantong/Agent-Reach`](https://github.com/Panniantong/Agent-Reach) | Installed CLI `~/.local/bin/agent-reach` (`v1.6.3`), bound into `/harness:research`, `web-research-cited`, `video-and-memory`, `/harness:mmo` |
 | [`Graphify-Labs/graphify`](https://github.com/Graphify-Labs/graphify) | Installed CLI `~/.local/bin/graphify` + MCP `graphify` via `power-tools` & `/harness:ai` |
 | [`mksglu/context-mode`](https://github.com/mksglu/context-mode) | Installed CLI `~/.local/bin/context-mode` + MCP `context-mode` via `power-tools` |

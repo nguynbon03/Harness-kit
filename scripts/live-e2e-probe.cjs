@@ -132,5 +132,12 @@ report(
   `exit=${gstackLearn.status}, ${gstackLearn.stdout.trim().split('\n').length} lines`
 );
 
+const vaultSearch = spawnSync(path.join(HOME, '.local/bin/harness'), ['vault', 'search', 'redis lock', '--limit', '3'], { encoding: 'utf8' });
+report(
+  vaultSearch.status === 0 && /youtu\.?be/i.test(vaultSearch.stdout),
+  'Lesson-Everyday Vault YouTube Search'.padEnd(42),
+  `exit=${vaultSearch.status}, matches=${(vaultSearch.stdout.match(/URL:\s+https?:\/\//g) || []).length}`
+);
+
 console.log(`\n=== SUMMARY: ${failed === 0 ? 'ALL LIVE E2E CHECKS PASSED' : failed + ' FAILED'} ===`);
 process.exit(failed === 0 ? 0 : 1);

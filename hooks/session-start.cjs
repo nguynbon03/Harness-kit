@@ -62,7 +62,7 @@ function main() {
   const bootstrap = loadBootstrapSkill();
   const memoryDigest = loadAutoMemoryDigest(cwd);
 
-  const header = `[HarnessKit v4.2] Auto-Pipeline, Autonomous Execution & Auto-Memory Active | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
+  const header = `[HarnessKit v4.3] Auto-Pipeline, Autonomous Execution, Auto-Memory & Lesson-Everyday Vault Active | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
   const msg = [header, memoryDigest, bootstrap].filter(Boolean).join('\n\n');
 
   const target = process.env.HARNESS_BRIDGE_TARGET || '';

@@ -6,6 +6,7 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const { ROOT, resolveStateDir, getEnabledDomains, loadDomainsManifest } = require('./pack-manager.cjs');
 const { ensureSeeded } = require('./memory-engine.cjs');
+const { resolveVaultPath, loadVaultIndex } = require('./lesson-vault.cjs');
 const { parseFrontmatter } = require('./verify-kit.cjs');
 
 const PRESERVED_USER_SKILLS = new Set(['agent-reach', 'humanizer-tieng-viet', 'orca-cli', '.venv']);
@@ -483,11 +484,16 @@ function installAll(opts = {}) {
   safeSymlink(path.join(root, 'bin', 'harness'), path.join(binDir, 'harness'), stateOpts, root);
 
   const vendorGstack = path.join(root, 'vendor', 'gstack');
+  const stateDir = resolveStateDir(stateOpts);
+  if (!fs.existsSync(stateDir)) fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+  try { fs.chmodSync(stateDir, 0o700); } catch {}
   if (fs.existsSync(vendorGstack)) {
-    const stateDir = resolveStateDir(stateOpts);
-    if (!fs.existsSync(stateDir)) fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
-    try { fs.chmodSync(stateDir, 0o700); } catch {}
     safeSymlink(vendorGstack, path.join(stateDir, 'gstack'), stateOpts, root);
+  }
+  const vaultPath = resolveVaultPath({ ...stateOpts, home: opts.home });
+  if (vaultPath) {
+    safeSymlink(vaultPath, path.join(stateDir, 'lesson-vault'), stateOpts, root);
+    try { loadVaultIndex({ ...stateOpts, vaultDir: vaultPath }); } catch {}
   }
   ensureSeeded(stateOpts);
 

@@ -8,6 +8,7 @@ const { verifyKit } = require('./verify-kit.cjs');
 const { verifySkillLinks, verifyDeepReferences } = require('./verify-refs.cjs');
 const { checkAllClis } = require('./check-clis.cjs');
 const { resolveMemoryDir, recallMemory } = require('./memory-engine.cjs');
+const { loadVaultIndex } = require('./lesson-vault.cjs');
 
 const LEGACY_UNPREFIXED_NAMES = new Set([
   'init', 'research', 'grill', 'spec', 'plan', 'build', 'fix', 'review', 'ship', 'retro', 'absorb',
@@ -154,14 +155,26 @@ function runDoctor(opts = {}) {
     isExecutableBinary(path.join(stateDir, 'gstack', 'bin', 'gstack-learnings-search'));
   const memDir = resolveMemoryDir(stateOpts);
   const memLessonsOk = fs.existsSync(path.join(memDir, 'lessons.jsonl')) && fs.existsSync(path.join(memDir, 'MEMORY.md'));
-  const memStats = memLessonsOk ? recallMemory('', { ...stateOpts, cwd: root }) : null;
+  const memStats = memLessonsOk ? recallMemory('', { ...stateOpts, cwd: root, skipVault: true }) : null;
   checks.push({
     name: 'Auto-Memory Engine & Unified Gstack Runtime',
     ok: gstackLink.ok && gstackSampleOk && memLessonsOk,
     detail: (gstackLink.ok && gstackSampleOk && memLessonsOk)
-      ? `gstack sections+27 bins: ok | auto-memory: ${memStats.lessons.length} lessons, ${memStats.experiences.length} experiences`
+      ? `gstack sections+32 bins: ok | auto-memory: ${memStats.lessons.length} lessons, ${memStats.experiences.length} experiences`
       : `gstack=${gstackLink.ok && gstackSampleOk} memory=${memLessonsOk}`,
   });
+
+  // Lesson Everyday YouTube Vault (when connected on host)
+  if (!opts.home) {
+    const vaultIdx = loadVaultIndex(stateOpts);
+    checks.push({
+      name: 'Lesson Everyday Vault (YouTube Knowledge Base)',
+      ok: Boolean(vaultIdx && vaultIdx.count > 0),
+      detail: vaultIdx
+        ? `${vaultIdx.count} canon lessons (${vaultIdx.youtubeCount} YouTube · ${vaultIdx.githubCount} GitHub) + ${vaultIdx.instincts.length} instincts + ${vaultIdx.experiencesCount} exp @ ${vaultIdx.vaultDir}`
+        : 'not connected (run `harness vault connect <path>`)',
+    });
+  }
 
   // Antigravity
   const agyPlugin = checkSymlinkTarget(path.join(home, '.gemini', 'config', 'plugins', 'HarnessKit'), root);
