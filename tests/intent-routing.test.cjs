@@ -95,3 +95,112 @@ test('Real Vietnamese & English natural-language prompts route to the expected m
     );
   }
 });
+
+test('100% reachability: EVERY ONE of 14 specialist agents and 20 /harness:* commands triggers via natural prompts & bridge hooks', () => {
+  const { spawnSync } = require('node:child_process');
+  const { routePrompt } = require('../scripts/intent-router.cjs');
+  const BRIDGE = path.join(ROOT, 'hooks', 'bridge.cjs');
+
+  // Load ALL 14 agent names from disk dynamically so no new/existing agent can ever go dead
+  const allAgents = fs.readdirSync(path.join(ROOT, 'agents'))
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => f.replace(/\.md$/, ''))
+    .sort();
+  assert.equal(allAgents.length, 14);
+
+  // Load ALL 20 /harness:* commands (11 workflows + 9 domains) dynamically
+  const allCommands = [
+    ...fs.readdirSync(path.join(ROOT, 'workflows')).filter((d) => d.startsWith('harness-')).map((d) => `/harness:${d.slice(8)}`),
+    ...fs.readdirSync(path.join(ROOT, 'skills', 'domains')).filter((d) => d.startsWith('harness-')).map((d) => `/harness:${d.slice(8)}`),
+  ].sort();
+  assert.equal(allCommands.length, 20);
+
+  const naturalMatrix = [
+    // 11 Workflows
+    { prompt: 'Khởi tạo dự án mới tạo LAW.md và viết tài liệu ARCHITECTURE.md', cmd: '/harness:init', specialist: 'docs-manager' },
+    { prompt: 'Nghiên cứu thị trường và đọc link youtube phân tích công nghệ mới', cmd: '/harness:research', specialist: 'researcher' },
+    { prompt: 'Mình có ý tưởng mới muốn xây app SaaS, tư vấn tính năng theo 5-angle giúp', cmd: '/harness:grill', specialist: 'planner' },
+    { prompt: 'Viết spec chốt đặc tả khóa yêu cầu và acceptance criteria cho tính năng đặt hàng', cmd: '/harness:spec', specialist: 'planner' },
+    { prompt: 'Lên kế hoạch thiết kế kiến trúc chia phase cho hệ thống', cmd: '/harness:plan', specialist: 'planner' },
+    { prompt: 'Bắt đầu code theo plan triển khai theo plan các slice đã duyệt', cmd: '/harness:build', specialist: 'backend-architect' },
+    { prompt: 'App bị lỗi crash hỏng rồi hãy tìm root cause sửa lỗi giúp', cmd: '/harness:fix', specialist: 'debugger' },
+    { prompt: 'Kiểm duyệt code review pr diff audit trước khi merge', cmd: '/harness:review', specialist: 'code-reviewer' },
+    { prompt: 'Ship bản này tạo pr commit và push cùng git worktree giúp tôi', cmd: '/harness:ship', specialist: 'git-manager' },
+    { prompt: 'Tổng kết phiên rút kinh nghiệm và cải tiến harness bằng contrastive refinement', cmd: '/harness:retro', specialist: 'planner' },
+    { prompt: 'Học repo https://github.com/example/cool-agent và hấp thụ absorb vào harness kit', cmd: '/harness:absorb', specialist: 'researcher' },
+    // 9 Industry Domains
+    { prompt: 'Thiết kế giao diện React dashboard UI đẹp chống AI slop bằng Unslop', cmd: '/harness:fe', specialist: 'ui-qa' },
+    { prompt: 'Xây API backend thanh toán VietQR và Stripe webhook kèm Better-Auth', cmd: '/harness:be', specialist: 'backend-architect' },
+    { prompt: 'Tối ưu database PostgreSQL đánh index ESR và EXPLAIN ANALYZE chống deadlock', cmd: '/harness:db', specialist: 'database-optimizer' },
+    { prompt: 'Deploy Cloudflare Workers bằng Docker và cấu hình CI/CD GitHub Actions', cmd: '/harness:devops', specialist: 'devops-automator' },
+    { prompt: 'Audit bảo mật OWASP IDOR lỗ hổng và threat model API', cmd: '/harness:security', specialist: 'security-auditor' },
+    { prompt: 'Cào web MMO bằng Scrapling và clone web stealth browser', cmd: '/harness:mmo', specialist: 'backend-architect' },
+    { prompt: 'Viết bài SEO copywriting bán hàng và bớt giọng AI bằng humanizer', cmd: '/harness:growth', specialist: 'growth-strategist' },
+    { prompt: 'Xử lý dữ liệu lớn bằng Polars ETL và dựng video FFmpeg Remotion xuất pdf', cmd: '/harness:data', specialist: 'media-producer' },
+    { prompt: 'Xây MCP server với GraphRAG Cognee và Graphify AST', cmd: '/harness:ai', specialist: 'backend-architect' },
+    // Dedicated TDD / QA specialist (tester)
+    { prompt: 'Viết unit test và kiểm thử tích hợp E2E để tăng test coverage theo TDD', cmd: 'tdd', specialist: 'tester' },
+  ];
+
+  const seenAgents = new Set();
+  const seenCommands = new Set();
+
+  for (const tc of naturalMatrix) {
+    const res = routePrompt(tc.prompt, { cwd: ROOT, skipVault: true, skipMemory: true });
+    assert.equal(res.matched, true, `Natural prompt failed to match: "${tc.prompt}"`);
+    assert.equal(res.command, tc.cmd, `Wrong command for "${tc.prompt}": got ${res.command}, expected ${tc.cmd}`);
+    assert.equal(res.specialist, tc.specialist, `Wrong specialist for "${tc.prompt}": got ${res.specialist}, expected ${tc.specialist}`);
+    seenAgents.add(res.specialist);
+    if (res.command.startsWith('/harness:')) seenCommands.add(res.command);
+  }
+
+  // Verify 100% of all 14 agents & all 20 /harness:* commands were reached!
+  const missingAgents = allAgents.filter((a) => !seenAgents.has(a));
+  const missingCommands = allCommands.filter((c) => !seenCommands.has(c));
+  assert.deepEqual(missingAgents, [], `Unreachable specialist agents: ${missingAgents.join(', ')}`);
+  assert.deepEqual(missingCommands, [], `Unreachable /harness:* commands: ${missingCommands.join(', ')}`);
+
+  // Single-phrase collision & disambiguation checks
+  const cpCommit = routePrompt('Please cherry-pick commit abc123 onto release branch', { cwd: ROOT, skipVault: true, skipMemory: true });
+  assert.equal(cpCommit.command, '/harness:ship');
+  assert.equal(cpCommit.specialist, 'git-manager');
+
+  const pwTest = routePrompt('Run playwright test suite for login flow', { cwd: ROOT, skipVault: true, skipMemory: true });
+  assert.equal(pwTest.command, 'tdd');
+  assert.equal(pwTest.specialist, 'tester');
+
+  const casual = routePrompt('chào bạn, hôm nay khỏe không?', { cwd: ROOT, skipVault: true, skipMemory: true });
+  assert.equal(casual.matched, false);
+
+  const unknownSlug = routePrompt('/harness:nonexistent-injected-cmd', { cwd: ROOT, skipVault: true, skipMemory: true });
+  assert.equal(unknownSlug.matched, false);
+
+  // Verify live hook injection across ALL 3 runtimes (AGY PreInvocation, Claude UserPromptSubmit, Codex UserPromptSubmit)
+  for (const [agent, samplePrompt] of [
+    ['docs-manager', 'Khởi tạo dự án mới viết tài liệu ARCHITECTURE.md'],
+    ['tester', 'Viết unit test và kiểm thử e2e tăng test coverage'],
+    ['git-manager', 'Ship bản này tạo pr và git worktree'],
+  ]) {
+    const agyRes = spawnSync(process.execPath, [BRIDGE, 'antigravity', 'pre-invocation'], {
+      input: JSON.stringify({ invocationNum: 0, lastUserInput: samplePrompt, cwd: ROOT }),
+      encoding: 'utf8',
+    });
+    assert.equal(agyRes.status, 0);
+    const agyJson = JSON.parse(agyRes.stdout);
+    assert.match(agyJson.injectSteps[0].systemMessage.systemMessage, new RegExp(`specialist: ${agent}`));
+
+    const claudeRes = spawnSync(process.execPath, [BRIDGE, 'claude', 'user-prompt'], {
+      input: JSON.stringify({ prompt: samplePrompt, cwd: ROOT }),
+      encoding: 'utf8',
+    });
+    assert.equal(claudeRes.status, 0);
+    assert.match(JSON.parse(claudeRes.stdout).hookSpecificOutput.additionalContext, new RegExp(`specialist: ${agent}`));
+
+    const codexRes = spawnSync(process.execPath, [BRIDGE, 'codex', 'user-prompt'], {
+      input: JSON.stringify({ prompt: samplePrompt, cwd: ROOT }),
+      encoding: 'utf8',
+    });
+    assert.equal(codexRes.status, 0);
+    assert.match(JSON.parse(codexRes.stdout).hookSpecificOutput.additionalContext, new RegExp(`specialist: ${agent}`));
+  }
+});

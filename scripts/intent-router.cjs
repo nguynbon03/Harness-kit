@@ -22,10 +22,14 @@ const ROUTE_RULES = [
     domain: null,
     specialist: 'researcher',
     gateDomain: null,
-    patterns: [/\babsorb\b/i],
+    patterns: [
+      /\babsorb\b/i,
+      /(?:hấp thụ|cherry[- ]?pick(?!\s+commit\b)|nạp vào harness|gộp vào harness)/i,
+    ],
     allOfGroups: [
-      [/github\.com\/[^\s/]+\/[^\s/]+/i, /(?:học|nhặt|cherry[- ]?pick|tích hợp|harness)/i],
-      [/(?:học|nhặt|cherry[- ]?pick)/i, /\b(?:repo|github)\b/i],
+      [/(?:github\.com|gitlab\.com|codeberg\.org)\/[^\s/]+\/[^\s/]+/i, /(?:học|nhặt|cherry[- ]?pick|tích hợp|harness|bơm|nạp|check|gộp|cài|hấp thụ)/i],
+      [/https?:\/\/(?:www\.)?(?:x\.com|twitter\.com|reddit\.com|youtube\.com|youtu\.be|bilibili\.com|medium\.com|substack\.com|dev\.to)\/[^\s]+/i, /(?:hấp thụ|nhặt|nạp|gộp|học|harness|absorb)/i],
+      [/(?:học|nhặt|cherry[- ]?pick|hấp thụ|nạp)/i, /\b(?:repo|github|gitlab)\b/i],
     ],
     weight: 4,
   },
@@ -79,7 +83,7 @@ const ROUTE_RULES = [
     specialist: 'ui-qa',
     gateDomain: null,
     patterns: [
-      /\b(?:frontend|react|next\.?js|tailwind|css|ui\/ux|unslop|taste[- ]?skill|three\.?js|webgl|shader|playwright|responsive|wcag|landing page|dashboard ui)\b/i,
+      /\b(?:frontend|react|next\.?js|tailwind|css|ui\/ux|unslop|taste[- ]?skill|three\.?js|webgl|shader|playwright(?!\s+test\b)|responsive|wcag|landing page|dashboard ui)\b/i,
       /(?:giao diện|thiết kế web|chống ai slop|chỉnh ui|mobile app)/i,
     ],
     weight: 3,
@@ -91,7 +95,7 @@ const ROUTE_RULES = [
     gateDomain: 'devops',
     patterns: [
       /\b(?:devops|cloudflare workers|wrangler|docker|dockerfile|kubernetes|k8s|ci\/cd|github actions|deploy|staging|production rollout|resolve_env)\b/i,
-      /(?:triển khai|đẩy lên server|cấu hình ci|lỗi ci)/i,
+      /(?:triển khai (?:server|production|staging|lên cloud|lên server|docker|workers|dịch vụ)|đẩy lên server|cấu hình ci|lỗi ci)/i,
     ],
     weight: 3,
   },
@@ -152,6 +156,72 @@ const ROUTE_RULES = [
     weight: 3,
   },
   {
+    command: '/harness:ship',
+    domain: null,
+    specialist: 'git-manager',
+    gateDomain: null,
+    patterns: [
+      /\b(?:ship release|create pr|open pull request|merge branch|git[- ]?worktree|merge conflict|release changelog|cherry[- ]?pick commit|atomic commit)\b/i,
+      /(?:ship bản|tạo pr|tạo pull request|commit và push|đóng gói phát hành|tạo worktree|gộp nhánh|xử lý conflict git)/i,
+    ],
+    weight: 3,
+  },
+  {
+    command: 'tdd',
+    domain: null,
+    specialist: 'tester',
+    gateDomain: null,
+    patterns: [
+      /\b(?:unit test|integration test|e2e test|test coverage|red[- ]?green[- ]?refactor|tdd|playwright test|qa test suite|verification gate)\b/i,
+      /(?:viết test|viết kiểm thử|chạy bộ test|tăng coverage|kiểm thử tích hợp|kiểm thử e2e|test tự động)/i,
+    ],
+    weight: 3,
+  },
+  {
+    command: '/harness:init',
+    domain: null,
+    specialist: 'docs-manager',
+    gateDomain: null,
+    patterns: [
+      /\b(?:law\.md|architecture\.md|wbs\.md|openapi_v1|glossary\.md|llms\.txt|bootstrap repo|init project|write docs|update documentation|writing[- ]?for[- ]?agents|write adr)\b/i,
+      /(?:khởi tạo dự án|khởi tạo repo|viết tài liệu|cập nhật docs|viết readme|viết skill\.md|tạo bảng thuật ngữ)/i,
+    ],
+    weight: 3,
+  },
+  {
+    command: '/harness:spec',
+    domain: null,
+    specialist: 'planner',
+    gateDomain: null,
+    patterns: [
+      /\b(?:write spec|lock spec|specification|acceptance criteria|non[- ]?goals|4 edge[- ]?case flows|to[- ]?spec)\b/i,
+      /(?:viết spec|chốt đặc tả|khóa yêu cầu|tiêu chí nghiệm thu|viết đặc tả)/i,
+    ],
+    weight: 3,
+  },
+  {
+    command: '/harness:build',
+    domain: null,
+    specialist: 'backend-architect',
+    gateDomain: null,
+    patterns: [
+      /\b(?:implement slice|execute plan|tracer[- ]?bullet build|ponytail|yagni build|start implementing)\b/i,
+      /(?:triển khai theo plan|triển khai tính năng|bắt đầu code theo plan|thực thi kế hoạch|code các slice)/i,
+    ],
+    weight: 3,
+  },
+  {
+    command: '/harness:retro',
+    domain: null,
+    specialist: 'planner',
+    gateDomain: null,
+    patterns: [
+      /\b(?:retrospective|session retro|contrastive refinement|keep_base|audit[- ]?session[- ]?metrics)\b/i,
+      /(?:tổng kết phiên|rút kinh nghiệm|cải tiến harness|đánh giá sau phiên)/i,
+    ],
+    weight: 3,
+  },
+  {
     command: '/harness:grill',
     domain: null,
     specialist: 'planner',
@@ -208,20 +278,19 @@ function routePrompt(prompt, opts = {}) {
   if (explicitMatch) {
     const cmd = `/harness:${explicitMatch[1].toLowerCase()}`;
     const foundRule = ROUTE_RULES.find((r) => r.command === cmd);
-    const domain = foundRule ? foundRule.domain : null;
-    const specialist = foundRule ? foundRule.specialist : 'planner';
-    const gateDomain = foundRule ? foundRule.gateDomain : null;
-    return enrichRoute({
-      matched: true,
-      explicit: true,
-      confidence: 10,
-      command: cmd,
-      domain,
-      specialist,
-      gateCmd: gateDomain ? `harness gate ${gateDomain} .` : null,
-      scripts: domain ? listScripts(domain).map((s) => s.id) : [],
-      secondary: [],
-    }, sample, opts);
+    if (foundRule) {
+      return enrichRoute({
+        matched: true,
+        explicit: true,
+        confidence: 10,
+        command: cmd,
+        domain: foundRule.domain,
+        specialist: foundRule.specialist,
+        gateCmd: foundRule.gateDomain ? `harness gate ${foundRule.gateDomain} .` : null,
+        scripts: foundRule.domain ? listScripts(foundRule.domain).map((s) => s.id) : [],
+        secondary: [],
+      }, sample, opts);
+    }
   }
 
   const scored = [];
