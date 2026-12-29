@@ -1,6 +1,6 @@
 {
   "name": "harness-kit",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "description": "Full-stack multi-harness AI engineering kit with 20 unified /harness:* workflows & industry domains, 14 staff agents, autonomous execution, and fail-closed security hooks.",
   "license": "MIT"
 }

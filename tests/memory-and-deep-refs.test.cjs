@@ -18,10 +18,10 @@ const {
   redactSecrets,
 } = require('../scripts/memory-engine.cjs');
 
-test('Deep reference audit finds 0 hardcoded ~/.claude/skills paths and 0 broken nested links across workflows, core skills, vendor/gstack, and domains', () => {
+test('Full-repo Markdown link audit finds 0 broken links (zero GitHub 404s) and 0 hardcoded ~/.claude/skills paths across ALL repo docs', () => {
   const res = verifyDeepReferences();
   assert.equal(res.ok, true, `Broken deep references (${res.broken.length}):\n${res.broken.slice(0, 10).join('\n')}`);
-  assert.ok(res.checkedDeepFiles >= 80, `Expected >= 80 deep docs checked, got ${res.checkedDeepFiles}`);
+  assert.ok(res.checkedTotalMd >= 900, `Expected >= 900 total repo .md files checked, got ${res.checkedTotalMd}`);
 });
 
 test('Auto-Memory engine seeds lessons, reinforces confidence, redacts secrets, isolates same-basename repos, captures Failure DNA, and strips multiline prompt injection', () => {

@@ -240,7 +240,7 @@ Agent Reach 没有官方代币、币、投资产品、领取手续费活动、�
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/Panniantong/Agent-Reach/blob/main/LICENSE)
 
 ## 友情链接
 

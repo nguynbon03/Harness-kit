@@ -34,7 +34,7 @@ guest house with a picture beside them. Check the name at the 15 fit
 widths and at 10 more widths. Keep the cap height. A separate test with
 a manual break checks that it takes precedence.
 
-The optional pass in [lettering-lines.mjs](../../skills/taste-skill/scripts/lib/lettering-lines.mjs)
+The optional pass in [lettering-lines.mjs](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/scripts/lib/lettering-lines.mjs)
 looks for likely name pairs, numbers with a following unit, and very short
 endings. It tries space from the adjacent picture in three suitable
 layouts, a longer measure, width changes on a variable face and a modest

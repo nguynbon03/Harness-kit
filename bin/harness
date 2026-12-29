@@ -2,6 +2,8 @@
 'use strict';
 
 const { parseArgs } = require('node:util');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { installAll } = require('../scripts/installer.cjs');
 const { runDoctor } = require('../scripts/doctor.cjs');
 const { verifyKit } = require('../scripts/verify-kit.cjs');
@@ -24,25 +26,22 @@ const {
   setVaultPath,
   pullVault,
 } = require('../scripts/lesson-vault.cjs');
+const { syncCoreMcps, upgradeCoreTools, refreshWorkspaceGraph } = require('../scripts/mcp-sync.cjs');
 
 const argv = process.argv.slice(2);
 const [cmd, sub, arg] = argv;
 
 function printHelp() {
-  console.log(`Harness Kit CLI v4.3.0
+  console.log(`Harness Kit CLI v4.4.0
 
 Usage:
-  harness install                                       Sync /harness:* commands, gstack, Auto-Memory, Lesson Vault & hooks
-  harness doctor                                        Audit health, deep refs, Auto-Memory, Lesson Vault & 15 CLIs
+  harness install                                       Sync /harness:* commands, MCPs (graphify/serena/context-mode), gstack, Auto-Memory & Vault
+  harness update [--tools]                              Auto-sync Harness Kit, Lesson Vault, Core MCPs & 4 harnesses (--tools also upgrades graphify/serena/agent-reach/context-mode)
+  harness doctor                                        Audit health, ALL-repo links (0 404s), Core MCPs, Auto-Memory, Vault & 15 CLIs
   harness verify                                        Validate all workflows, domains, core skills, agents & CORE.md
   harness domain list|enable|disable <name>             Manage all 9 first-class industry domains (alias: pack)
   harness memory status|digest|learn|exp|recall|handoff Always-on cross-harness Auto-Memory & Daily Learning
-  harness vault status                                  Show connected Lesson Everyday YouTube Vault stats & domain map
-  harness vault search "<query>" [--domain d] [--topic t] [--limit n]
-                                                        Search all 317+ curated YouTube/GitHub lessons with clickable URLs
-  harness vault topics                                  List all canon topics and lesson counts
-  harness vault connect <path>                          Connect a local Lesson Everyday checkout path
-  harness vault pull                                    Git pull --ff-only latest lessons from GitHub and rebuild index
+  harness vault status|search|topics|connect|pull       Live connector to 317+ curated YouTube/GitHub lessons in lesson-everyday
 `);
 }
 
@@ -54,13 +53,58 @@ try {
 
   if (cmd === 'install') {
     const res = installAll();
-    console.log(`Installed Harness Kit v4.3 across Antigravity, Claude Code, Codex, and Orca:`);
+    console.log(`Installed Harness Kit v4.4 across Antigravity, Claude Code, Codex, and Orca:`);
     console.log(`  • Workflows (/harness:*):  ${res.workflows}`);
     console.log(`  • Domains   (/harness:*):  ${res.domains} (${res.enabledDomains.join(', ')})`);
     console.log(`  • Core skills:             ${res.coreSkills}`);
     console.log(`  • Specialist agents:       ${res.agents}`);
+    console.log(`  • Core MCPs auto-enabled:  ${(res.mcpCore || []).join(', ') || 'none'}`);
     console.log(`  • Auto-Memory & Vault:     enabled (~/.harness-kit/{memory,gstack,lesson-vault})`);
     process.exit(0);
+  }
+
+  if (cmd === 'update' || cmd === 'sync') {
+    const withTools = argv.includes('--tools') || argv.includes('--all');
+    const kitRoot = path.resolve(__dirname, '..');
+    console.log('=== 1. Syncing Harness Kit Repo & Lesson Everyday YouTube Vault ===');
+    try {
+      const dirty = execFileSync('git', ['status', '--porcelain'], { cwd: kitRoot, encoding: 'utf8', timeout: 5000 }).trim();
+      if (!dirty) {
+        const pulled = execFileSync('git', ['pull', '--ff-only'], { cwd: kitRoot, encoding: 'utf8', timeout: 20_000 }).trim();
+        console.log(`  [OK] Harness Kit repo: ${pulled.split('\n').pop() || 'up to date'}`);
+      } else {
+        console.log('  [SKIP] Harness Kit repo has uncommitted local changes (skipped git pull).');
+      }
+    } catch (e) {
+      console.log(`  [SKIP] Harness Kit pull skipped: ${e.message}`);
+    }
+    try {
+      const vp = pullVault();
+      console.log(`  [OK] ${vp.vaultDir} (${vp.count} lessons: ${vp.youtubeCount} YouTube · ${vp.githubCount} GitHub) | ${vp.gitOutput || 'up to date'}`);
+    } catch (e) {
+      console.log(`  [SKIP] Vault pull skipped: ${e.message}`);
+    }
+    if (withTools) {
+      console.log('=== 2. Upgrading Core MCP/CLI Packages (graphify, serena, agent-reach, context-mode) ===');
+      for (const r of upgradeCoreTools()) {
+        console.log(`  [${r.ok ? 'OK' : 'WARN'}] ${r.tool}: ${r.detail}`);
+      }
+    }
+    const g = refreshWorkspaceGraph(process.cwd());
+    if (g.ran) {
+      console.log(`  [${g.ok ? 'OK' : 'WARN'}] Workspace graphify update: ${g.detail}`);
+    }
+    console.log('=== 3. Auto-Enabling Core MCPs (graphify, serena, context-mode) & All 4 Harnesses ===');
+    const mcp = syncCoreMcps();
+    console.log(`  [OK] Core MCPs: ${mcp.availableCore.join(', ')}`);
+    const res = installAll();
+    console.log(`  [OK] Synced ${res.workflows} workflows, ${res.domains} domains, ${res.coreSkills} core skills, ${res.agents} agents.`);
+    console.log('=== 4. Running Full Doctor Verification ===');
+    const report = runDoctor();
+    for (const c of report.checks) {
+      console.log(`  [${c.ok ? 'PASS' : 'FAIL'}] ${c.name} — ${c.detail}`);
+    }
+    process.exit(report.ok ? 0 : 1);
   }
 
   if (cmd === 'doctor') {

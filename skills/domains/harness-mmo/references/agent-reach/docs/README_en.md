@@ -238,7 +238,7 @@ Agent Reach has no official token, coin, investment product, fee-claim program, 
 
 ## License
 
-[MIT](../LICENSE)
+[MIT](https://github.com/Panniantong/Agent-Reach/blob/main/LICENSE)
 
 ## Friends
 

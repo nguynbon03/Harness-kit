@@ -16,7 +16,7 @@ Use these installed local binaries (`~/.local/bin/`) to maximize speed, accuracy
 
 ## Token-Waste Audit Playbooks (`centminmod/my-claude-code-setup`)
 - [`references/audit-session-metrics/audit-session-metrics.md`](references/audit-session-metrics/audit-session-metrics.md) — session/project/instance token-waste audit workflow & scope routing.
-- [`references/audit-session-metrics/quick-audit.md`](references/audit-session-metrics/quick-audit.md) — trigger taxonomy (`cache_break`, `tool_result_bloat`, `idle_gap_cache_decay`, `session_warmup_overhead`, `subagent_share`).
+- [`references/audit-session-metrics/references/quick-audit.md`](references/audit-session-metrics/references/quick-audit.md) — trigger taxonomy (`cache_break`, `tool_result_bloat`, `idle_gap_cache_decay`, `session_warmup_overhead`, `subagent_share`).
 
 ## Rules
 - Verify the binary exists (`command -v <tool>`) before relying on it; fall back cleanly to standard tools (`rg`, `git`, `node`) if unavailable.

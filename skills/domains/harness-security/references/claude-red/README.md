@@ -6,7 +6,7 @@
 
 **Offensive security skills for Claude — drop-in `SKILL.md` files that turn Claude into a context-aware red team operator.**
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/SnailSploit/Claude-Red/blob/main/LICENSE)
 [![Skills](https://img.shields.io/badge/skills-78-red.svg)](#skill-index)
 [![Categories](https://img.shields.io/badge/categories-23-orange.svg)](#categories)
 [![Stars](https://img.shields.io/github/stars/SnailSploit/claude-red?style=social)](https://github.com/SnailSploit/claude-red)
@@ -344,7 +344,7 @@ Paste the contents of a `SKILL.md` into a Project's system prompt or prepend it 
 
 ## Roadmap
 
-The library is being expanded across multiple phases. See [CHANGELOG.md](CHANGELOG.md) for release history.
+The library is being expanded across multiple phases. See [CHANGELOG.md](https://github.com/SnailSploit/Claude-Red/blob/main/CHANGELOG.md) for release history.
 
 | Phase | Focus | Skills | Status |
 |---|---|---:|---|
@@ -364,11 +364,11 @@ Target: ~130 skills across 23+ categories.
 
 ## Contributing
 
-Contributions welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the skill template, frontmatter standard, and review process. Focused, single-surface skills are preferred over monolithic overviews.
+Contributions welcome. See [CONTRIBUTING.md](https://github.com/SnailSploit/Claude-Red/blob/main/CONTRIBUTING.md) for the skill template, frontmatter standard, and review process. Focused, single-surface skills are preferred over monolithic overviews.
 
 ## License
 
-[MIT](LICENSE) — use freely, attribution appreciated.
+[MIT](https://github.com/SnailSploit/Claude-Red/blob/main/LICENSE) — use freely, attribution appreciated.
 
 ## Acknowledgements
 

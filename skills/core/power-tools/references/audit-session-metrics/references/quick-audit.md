@@ -138,7 +138,7 @@ Positive findings come from `digest.positive_triggers` and represent
 The helper emits a top-level `session_archetype` string and an
 `archetype_signals` debugging dict. Quick mode does **not** narrate the
 archetype — it stays in the JSON sidecar only, keeping the markdown tight.
-Detailed mode does narrate it; see [`detailed-audit.md`](https://github.com/centminmod/my-claude-code-setup/tree/main/.claude/skills/audit-session-metrics/references).
+Detailed mode does narrate it; see [`detailed-audit.md`](detailed-audit.md).
 
 Priority order (first match wins; biased toward `unknown`):
 

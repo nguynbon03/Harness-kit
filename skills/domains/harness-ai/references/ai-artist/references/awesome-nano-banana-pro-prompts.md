@@ -5,7 +5,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/YouMind-OpenLab/awesome-nano-banana-pro-prompts?style=social)](https://github.com/YouMind-OpenLab/awesome-nano-banana-pro-prompts)
 [![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
 [![Update README](https://github.com/YouMind-OpenLab/awesome-nano-banana-pro-prompts/actions/workflows/update-readme.yml/badge.svg)](https://github.com/YouMind-OpenLab/awesome-nano-banana-pro-prompts/actions)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](docs/CONTRIBUTING.md)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/ZeroLu/awesome-nanobanana-pro/blob/main/docs/CONTRIBUTING.md)
 
 > 🎨 A curated collection of creative prompts for Google's Nano Banana Pro
 
@@ -23,7 +23,7 @@
 
 <div align="center">
 
-![Cover](public/images/nano-banana-pro-prompts-cover-en.png)
+![Cover](https://github.com/ZeroLu/awesome-nanobanana-pro/blob/main/public/images/nano-banana-pro-prompts-cover-en.png)
 
 </div>
 
@@ -1382,8 +1382,8 @@ use [uploaded image] as Woman Refference, A wounded female Terminator robot from
 
 #### 📌 Details
 
-- **Author:** [TUKANG NIRU](threads.com/@tukang.Niru)
-- **Source:** [Twitter Post](null)
+- **Author:** [TUKANG NIRU](https://www.threads.com/@tukang.Niru)
+- **Source:** [Twitter Post](https://github.com/ZeroLu/awesome-nanobanana-pro)
 - **Published:** January 18, 2026
 - **Languages:** en
 
@@ -8541,7 +8541,7 @@ We welcome contributions! You can submit prompts via:
 
 **Note:** We only accept submissions via GitHub Issues to ensure quality control.
 
-See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for detailed guidelines.
+See [CONTRIBUTING.md](https://github.com/ZeroLu/awesome-nanobanana-pro/blob/main/docs/CONTRIBUTING.md) for detailed guidelines.
 
 ---
 

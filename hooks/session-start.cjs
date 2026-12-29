@@ -53,6 +53,19 @@ function loadAutoMemoryDigest(cwd) {
   }
 }
 
+function detectProjectAccelerators(cwd) {
+  const hints = [];
+  try {
+    if (fs.existsSync(path.join(cwd, 'graphify-out', 'graph.json'))) {
+      hints.push('graphify-out/graph.json READY (query via graphify MCP first)');
+    }
+    if (fs.existsSync(path.join(cwd, '.serena'))) {
+      hints.push('.serena/ READY (activate_project via serena MCP for exact LSP symbols)');
+    }
+  } catch {}
+  return hints;
+}
+
 function main() {
   const cwd = readPayloadCwd();
   const domains = getEnabledDomains();
@@ -61,9 +74,11 @@ function main() {
   const toolsLabel = tools.length > 0 ? tools.join(', ') : 'none';
   const bootstrap = loadBootstrapSkill();
   const memoryDigest = loadAutoMemoryDigest(cwd);
+  const projHints = detectProjectAccelerators(cwd);
+  const mcpLine = `Auto-Active MCPs: graphify (AST code graph), serena (LSP symbols), context-mode (FTS5 compression), github, playwright.${projHints.length ? ' Detected in workspace: ' + projHints.join(' | ') + '.' : ' Use graphify/serena automatically on unfamiliar repos without waiting to be asked.'}`;
 
-  const header = `[HarnessKit v4.3] Auto-Pipeline, Autonomous Execution, Auto-Memory & Lesson-Everyday Vault Active | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
-  const msg = [header, memoryDigest, bootstrap].filter(Boolean).join('\n\n');
+  const header = `[HarnessKit v4.4] Auto-Pipeline, Autonomous Execution, Auto-Memory, Lesson-Everyday Vault & Core MCPs Active | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
+  const msg = [header, mcpLine, memoryDigest, bootstrap].filter(Boolean).join('\n\n');
 
   const target = process.env.HARNESS_BRIDGE_TARGET || '';
   if (target === 'claude' || target === 'codex') {

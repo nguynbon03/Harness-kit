@@ -34,7 +34,7 @@ To install it, give your agent this README and ask it to install the skill (`For
 
 Questions and feedback: security-ai-research@cloudflare.com
 
-To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability in the skill, read [SECURITY.md](SECURITY.md).
+To contribute, read [CONTRIBUTING.md](https://github.com/cloudflare/security-audit-skill/blob/main/CONTRIBUTING.md). To report a vulnerability in the skill, read [SECURITY.md](https://github.com/cloudflare/security-audit-skill/blob/main/SECURITY.md).
 
 ## For agents
 
@@ -299,4 +299,4 @@ Multiple runs against the same repo are additive. The skill uses prior ledgers a
 
 ## License
 
-MIT -- see [LICENSE](LICENSE).
+MIT -- see [LICENSE](https://github.com/cloudflare/security-audit-skill/blob/main/LICENSE).

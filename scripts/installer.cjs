@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const { ROOT, resolveStateDir, getEnabledDomains, loadDomainsManifest } = require('./pack-manager.cjs');
 const { ensureSeeded } = require('./memory-engine.cjs');
 const { resolveVaultPath, loadVaultIndex } = require('./lesson-vault.cjs');
+const { syncCoreMcps } = require('./mcp-sync.cjs');
 const { parseFrontmatter } = require('./verify-kit.cjs');
 
 const PRESERVED_USER_SKILLS = new Set(['agent-reach', 'humanizer-tieng-viet', 'orca-cli', '.venv']);
@@ -570,6 +571,9 @@ function installAll(opts = {}) {
     }
   }
 
+  // 7. Auto-enable core MCP servers (graphify, serena, context-mode) across AGY, Claude Code & Codex CLI
+  const mcpSync = syncCoreMcps({ home: opts.home, stateDir: opts.stateDir });
+
   return {
     workflows: workflows.length,
     domains: activeDomains.length,
@@ -577,6 +581,7 @@ function installAll(opts = {}) {
     enabledDomains,
     enabledPacks: enabledDomains,
     agents: fs.readdirSync(agentsSrc).filter((x) => x.endsWith('.md')).length,
+    mcpCore: mcpSync.availableCore,
   };
 }
 

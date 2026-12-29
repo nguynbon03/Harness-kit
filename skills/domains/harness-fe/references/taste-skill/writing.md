@@ -1,6 +1,6 @@
 # Read the page without the design
 
-Test [Taste Copywriting](../../skills/taste-copywriting/SKILL.md) with a fresh writer for each condition. Keep a strong control. In both conditions ask for clear, concise, natural, specific language faithful to the facts. Use the same model, language, facts and space. Give one writer the skill. Keep the notes below away from both writers.
+Test [Taste Copywriting](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-copywriting/SKILL.md) with a fresh writer for each condition. Keep a strong control. In both conditions ask for clear, concise, natural, specific language faithful to the facts. Use the same model, language, facts and space. Give one writer the skill. Keep the notes below away from both writers.
 
 Collect the opening heading, a short supporting line if needed and the first action. For a full page, also collect the closing heading, its supporting line and the last action. Allow an empty action where the page offers none. Ask for the actual words that go on screen.
 

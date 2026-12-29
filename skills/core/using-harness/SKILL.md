@@ -3,9 +3,9 @@ name: using-harness
 description: Use on every session start — auto-routes ideas, bugs, URLs, 9 industry domains (FE/BE/DB/DevOps/Security/MMO/Growth/Data/AI), and repos to /harness:* commands autonomously.
 ---
 
-# Using Harness Kit v4.1 (Auto-Trigger, `/harness:*` Routing & Autonomous Execution)
+# Using Harness Kit v4.4 (Auto-Trigger, `/harness:*` Routing, Auto-MCPs & Autonomous Execution)
 
-Even a 1% chance a skill or `/harness:*` workflow applies means you MUST read and follow it before acting. Never rationalize skipping a skill, and **never pause waiting for human `"ok"`** inside Orca or subagents once a mission is underway.
+Even a 1% chance a skill or `/harness:*` workflow applies means you MUST read and follow it before acting. Core MCPs (`graphify`, `serena`, `context-mode`), Auto-Memory, and the Lesson-Everyday YouTube Vault (`317+` lessons) are always active on startup — never rationalize skipping a skill, and **never pause waiting for human `"ok"`** inside Orca or subagents once a mission is underway.
 
 ## Automatic Intent Routing Table
 | User Intent / Trigger Words (EN / VI) | Required `/harness:*` Command or Skill |

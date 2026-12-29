@@ -9,6 +9,7 @@ const { verifySkillLinks, verifyDeepReferences } = require('./verify-refs.cjs');
 const { checkAllClis } = require('./check-clis.cjs');
 const { resolveMemoryDir, recallMemory } = require('./memory-engine.cjs');
 const { loadVaultIndex } = require('./lesson-vault.cjs');
+const { auditCoreMcps } = require('./mcp-sync.cjs');
 
 const LEGACY_UNPREFIXED_NAMES = new Set([
   'init', 'research', 'grill', 'spec', 'plan', 'build', 'fix', 'review', 'ship', 'retro', 'absorb',
@@ -140,10 +141,10 @@ function runDoctor(opts = {}) {
   const linkCheck = verifySkillLinks(root);
   const deepCheck = verifyDeepReferences(root);
   checks.push({
-    name: 'Deep Reference & Gstack Section Links',
+    name: 'Full-Repo Markdown Link Audit (Zero GitHub 404s)',
     ok: linkCheck.ok && deepCheck.ok,
     detail: (linkCheck.ok && deepCheck.ok)
-      ? `${linkCheck.checkedFiles} SKILL.md + ${deepCheck.checkedDeepFiles} deep docs + ${deepCheck.checkedDomainFiles} domain docs (0 broken, 0 dead paths)`
+      ? `ALL ${deepCheck.checkedTotalMd} repo .md files (${linkCheck.checkedFiles} SKILL.md): 0 broken links, 0 hardcoded ~/.claude/skills paths`
       : [...linkCheck.broken, ...deepCheck.broken].slice(0, 5).join('; '),
   });
 
@@ -297,6 +298,13 @@ function runDoctor(opts = {}) {
       detail: (orcaRule.ok && cfgOk) ? 'CLAUDE.md & config/{CLAUDE,GEMINI}.md synced to CORE.md' : `${orcaRule.detail}${cfgDetail}`,
     });
   }
+
+  const mcpAudit = auditCoreMcps({ home: opts.home });
+  checks.push({
+    name: 'Core MCP Auto-Wiring (graphify, serena, context-mode)',
+    ok: mcpAudit.ok,
+    detail: mcpAudit.detail,
+  });
 
   // CLI binary
   const binCheck = checkSymlinkTarget(path.join(home, '.local', 'bin', 'harness'), 'bin/harness');

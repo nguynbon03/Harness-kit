@@ -19,7 +19,7 @@ These are readings of individual captures. Live campaigns, languages and page co
 
 ## A sample of 640 sites
 
-The [observation sheet](first-views.tsv) records one URL per retained site. The direct group covers brands, studios, publishers, software, educational and cultural institutions. The gallery group comprises sites discovered through [Awwwards](https://www.awwwards.com/websites/). Inclusion in this group says where the link came from. We did not check award status.
+The [observation sheet](https://github.com/Leonxlnx/taste-skill/blob/main/first-views.tsv) records one URL per retained site. The direct group covers brands, studios, publishers, software, educational and cultural institutions. The gallery group comprises sites discovered through [Awwwards](https://www.awwwards.com/websites/). Inclusion in this group says where the link came from. We did not check award status.
 
 | What led the view | Direct | Gallery |
 | --- | ---: | ---: |

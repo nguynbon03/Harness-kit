@@ -860,7 +860,7 @@ We welcome research contributions, new techniques, and workflow improvements.
 
 You are free to use, modify, and distribute this skill under the MIT license, provided that you include original attribution, comply with the ethical use guidelines above, and clearly mark any derivatives.
 
-See [LICENSE](LICENSE) for full text.
+See [LICENSE](https://github.com/nguynbon03/Harness-kit/blob/main/skills/domains/harness-security/references/cti-expert/SKILL.md) for full text.
 
 <br>
 

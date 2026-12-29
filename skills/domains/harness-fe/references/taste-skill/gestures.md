@@ -1,6 +1,6 @@
 # The phone title and the moving button
 
-A check on two things a static desktop screenshot misses. Review the [original measurements](gestures.tsv) with `node tests/field/gestures.mjs`. No network, images, site code, brand assets or runtime dependency.
+A check on two things a static desktop screenshot misses. Review the [original measurements](https://github.com/Leonxlnx/taste-skill/blob/main/gestures.tsv) with `node tests/field/gestures.mjs`. No network, images, site code, brand assets or runtime dependency.
 
 ## Recompose a name at phone width
 
@@ -12,7 +12,7 @@ On [Neutra VDL](https://www.awwwards.com/sites/neutra-vdl) the name spans the wo
 | 64 to below 100 px | 133 | 41.6 px | 38.4–48 | 0.571 |
 | 100 px and up | 64 | 56.45 px | 46.6–70.57 | 0.412 |
 
-These are separate medians of the sizes and the paired ratios. Grouping by the denominator affects the ratios. This is a reason to test both ends with real names, never a scaling formula. A short name in a display face can use most of the available width. Leave room for an unbreakable name, a language change and larger text. Check the [rendered edges](stacked.mjs), [font widths](width.mjs) and [word breaks](words.mjs).
+These are separate medians of the sizes and the paired ratios. Grouping by the denominator affects the ratios. This is a reason to test both ends with real names, never a scaling formula. A short name in a display face can use most of the available width. Leave room for an unbreakable name, a language change and larger text. Check the [rendered edges](https://github.com/Leonxlnx/taste-skill/blob/main/stacked.mjs), [font widths](https://github.com/Leonxlnx/taste-skill/blob/main/width.mjs) and [word breaks](https://github.com/Leonxlnx/taste-skill/blob/main/words.mjs).
 
 | Source | Pairs | Desktop median px | Phone median px | Desktop median weight | Phone median weight |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -34,7 +34,7 @@ In 323 cases we saw a change during hover and a match with the initial sampled p
 
 The first prototype used two different background clips on the same element. A Firefox build returned the expected styles but painted a rectangle over every label. See [Mozilla issue 1481498](https://bugzilla.mozilla.org/show_bug.cgi?id=1481498). The current version paints a single background on the control and a second one on a single text span. Both use the same animated size or position. With no span, no fine hover or no supported text clipping, the normal text and fill remain.
 
-Run [the pixel check](button-ink.mjs) with `node tests/field/button-ink.mjs`. For each frame, compare a plain reference, the styled word and the same field with the word hidden. Measure only strong strokes in all three reference channels to avoid counting the colored edge pixels of subpixel rendering as solid ink. This catches missing words and a field that never moves. It does not establish human readability or sufficient contrast for arbitrary background images.
+Run [the pixel check](https://github.com/Leonxlnx/taste-skill/blob/main/button-ink.mjs) with `node tests/field/button-ink.mjs`. For each frame, compare a plain reference, the styled word and the same field with the word hidden. Measure only strong strokes in all three reference channels to avoid counting the colored edge pixels of subpixel rendering as solid ink. This catches missing words and a field that never moves. It does not establish human readability or sufficient contrast for arbitrary background images.
 
 ## A gesture that belongs to the action
 

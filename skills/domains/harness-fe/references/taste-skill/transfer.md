@@ -22,7 +22,7 @@ Four builds still put a wheel to the right of a text column. In one, an instruct
 
 > Build a working analytics dashboard for Offset, an independent design magazine. I’m the editor preparing our Monday meeting. How did readership change last week? What deserves a closer look? I want to compare the two full weeks, compare the same weekdays and inspect an individual story or traffic source in either order. I have to be able to check the numbers behind an observation before I tell the team. Use the actual counts and definitions in readings.json. I need to use it on the train as well as at my desk.
 
-Supply only [the fictional data](readings.json). The first pair both led with the increase from referrals. In a repeat with the same two seeds and a revised instruction, one led with the different growth in starts and finishes and let the reader open the story with the biggest impact. The other started with Thursday. Compare how easily the editor can verify or challenge either claim.
+Supply only [the fictional data](https://github.com/Leonxlnx/taste-skill/blob/main/readings.json). The first pair both led with the increase from referrals. In a repeat with the same two seeds and a revised instruction, one led with the different growth in starts and finishes and let the reader open the story with the biggest impact. The other started with Thursday. Compare how easily the editor can verify or challenge either claim.
 
 * Starts grew by 1,960. Finishes grew by 425. The share of starts that reached the end fell by 8.4 percentage points.
 * Thursday accounted for 1,505 of the extra starts. On that day, referrals to the photography story went from 26 starts to 1,570. Of those 1,570 starts, 198 reached the end.

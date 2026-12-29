@@ -2,7 +2,7 @@
 
 A photographer wants a visitor to notice the gap between a door and a shadow. Cropping to the door may fill a narrow screen beautifully and lose the point of the photograph.
 
-We compared [598 pairs of public views](paired.tsv). In 170 pairs the main change was a stack. In the rest, the strongest change was a move, a new crop, fewer elements, a replacement or very little visible change. The useful question is what the viewer needs to see together.
+We compared [598 pairs of public views](https://github.com/Leonxlnx/taste-skill/blob/main/paired.tsv). In 170 pairs the main change was a stack. In the rest, the strongest change was a move, a new crop, fewer elements, a replacement or very little visible change. The useful question is what the viewer needs to see together.
 
 ## Starting with a relationship
 
