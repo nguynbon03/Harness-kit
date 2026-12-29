@@ -14,6 +14,10 @@ Use these installed local binaries (`~/.local/bin/`) to maximize speed, accuracy
 | **`rtk`** | `https://github.com/rtk-ai/rtk` | Filtering noisy CLI output (`git status/diff/log`, `npm test`, `pytest`, `cargo test`) by 60–90% | `rtk git status`, `rtk git diff`, `rtk npm test` (use explicitly when output is verbose; never blindly rewrite scripts) |
 | **`cognee`** | `https://github.com/topoteretes/cognee` | Cross-session GraphRAG memory for architecture, multi-hop domain knowledge, and research synthesis | `cognee` CLI / Python pipeline for ingesting & querying structured project knowledge |
 
+## Token-Waste Audit Playbooks (`centminmod/my-claude-code-setup`)
+- [`references/audit-session-metrics/audit-session-metrics.md`](references/audit-session-metrics/audit-session-metrics.md) — session/project/instance token-waste audit workflow & scope routing.
+- [`references/audit-session-metrics/quick-audit.md`](references/audit-session-metrics/quick-audit.md) — trigger taxonomy (`cache_break`, `tool_result_bloat`, `idle_gap_cache_decay`, `session_warmup_overhead`, `subagent_share`).
+
 ## Rules
 - Verify the binary exists (`command -v <tool>`) before relying on it; fall back cleanly to standard tools (`rg`, `git`, `node`) if unavailable.
 - Never let a compression wrapper hide an actual error exit code or failing stack trace.

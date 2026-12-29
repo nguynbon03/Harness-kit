@@ -19,6 +19,14 @@
 | [`alibaba/open-code-review`](https://github.com/alibaba/open-code-review) | `workflows/review/references/open-code-review/` |
 | [`JetBrains/thinkrail`](https://github.com/JetBrains/thinkrail) | `workflows/spec/references/thinkrail/README.md` |
 | [`obsidianmd/obsidian-skills`](https://github.com/obsidianmd/obsidian-skills) | `skills/packs/data-media/references/obsidian-skills/` |
+| [`googlecolab/google-colab-cli`](https://github.com/googlecolab/google-colab-cli) | `skills/packs/data-media/references/colab-operator/SKILL.md` (CPU/GPU/TPU sessions, ADC scopes, ephemeral `colab run`, cost safety; dropped `src/`, `tests/`, demos, `LICENSE`, `CONTRIBUTING.md`) |
+| [`rohitg00/agentmemory`](https://github.com/rohitg00/agentmemory) | `skills/core/video-and-memory/references/agentmemory/{memory-discipline,lesson,handoff,recall}.md` (dropped `website/`, `assets/`, `bench/`, `src/`, `eval/`, daemon docs) |
+| [`centminmod/my-claude-code-setup`](https://github.com/centminmod/my-claude-code-setup) | `skills/core/writing-for-agents/references/centminmod-core-rules.md` + `skills/core/power-tools/references/audit-session-metrics/{audit-session-metrics,quick-audit}.md` (dropped `CLAUDE-*.md` templates, `README-v*.md`, `secure-prompts.md` fluff, 20+ JSONL chart scripts) |
+| [`luongnv89/claude-howto`](https://github.com/luongnv89/claude-howto) | `skills/core/writing-for-agents/references/claude-howto-claude-md.md` + `workflows/build/references/refactor/{SKILL,code-smells,refactoring-catalog}.md` + `workflows/review/references/claude-howto-review/{review-checklist,finding-template}.md` (dropped `vi/`/`zh/` duplicates, `.github/`, PNGs, `04-subagents/`, generic `blog-draft`/`brand-voice`, `CONTRIBUTING*`/`LICENSE*`) |
+| [`D4Vinci/Scrapling`](https://github.com/D4Vinci/Scrapling) | `skills/packs/mmo-scraping/references/scrapling/` (`SKILL.md`, `references/`, `examples/` — dropped Python pkg source, `tests/`, `docs/locales/`, `LICENSE*`) |
+| [`JCodesMore/ai-website-cloner-template`](https://github.com/JCodesMore/ai-website-cloner-template) | `skills/packs/mmo-scraping/references/ai-website-cloner/` (`SKILL.md`, `references/{inspection-guide,framer-and-motion}.md` — dropped Next.js app boilerplate & `LICENSE*`) |
+| [`HKUDS/CLI-Anything`](https://github.com/HKUDS/CLI-Anything) | `skills/packs/reverse-cli/references/cli-anything/` (`HARNESS.md`, `guides/`, `commands/`, `repl_skin.py`, `skill_generator.py`, `preview_bundle.py` — dropped app-specific `agent-harness/` bloat & `cli-hub/`) |
+| [`karpathy/autoresearch`](https://github.com/karpathy/autoresearch) | `skills/packs/reverse-cli/references/autoresearch/program.md` (dropped GPT GPU `train.py`, `prepare.py`, `uv.lock`) |
 
 ## B. INTEGRATED — Bound via CLI / MCP / Domain Pack (Do Not Copy Heavy Source)
 
@@ -31,10 +39,9 @@
 | [`topoteretes/cognee`](https://github.com/topoteretes/cognee) | Local binary `~/.local/bin/cognee` via `skills/core/power-tools` + `video-and-memory` |
 | [`oraios/serena`](https://github.com/oraios/serena) | Active MCP server `serena` via `skills/packs/reverse-cli` |
 | [`github/github-mcp-server`](https://github.com/github/github-mcp-server) | Active MCP server `github` via `workflows/research` & `web-research-cited` |
-| [`D4Vinci/Scrapling`](https://github.com/D4Vinci/Scrapling), [`browser-use/browser-use`](https://github.com/browser-use/browser-use), [`puppeteer/puppeteer`](https://github.com/puppeteer/puppeteer), [`JCodesMore/ai-website-cloner-template`](https://github.com/JCodesMore/ai-website-cloner-template) | `skills/packs/mmo-scraping/SKILL.md` |
-| [`HKUDS/CLI-Anything`](https://github.com/HKUDS/CLI-Anything), [`abhigyanpatwari/GitNexus`](https://github.com/abhigyanpatwari/GitNexus), [`karpathy/autoresearch`](https://github.com/karpathy/autoresearch) | `skills/packs/reverse-cli/SKILL.md` |
-| [`googlecolab/google-colab-cli`](https://github.com/googlecolab/google-colab-cli) | Optional external CLI/MCP plugin referenced in `skills/packs/data-media` |
-| [`openai/plugins`](https://github.com/openai/plugins), [`luongnv89/claude-howto`](https://github.com/luongnv89/claude-howto), [`centminmod/my-claude-code-setup`](https://github.com/centminmod/my-claude-code-setup), [`rohitg00/agentmemory`](https://github.com/rohitg00/agentmemory) | Architectural patterns adopted (4-bucket token accounting, progressive disclosure, memory persistence) |
+| [`browser-use/browser-use`](https://github.com/browser-use/browser-use), [`puppeteer/puppeteer`](https://github.com/puppeteer/puppeteer) | `skills/packs/mmo-scraping/SKILL.md` |
+| [`abhigyanpatwari/GitNexus`](https://github.com/abhigyanpatwari/GitNexus) | `skills/packs/reverse-cli/SKILL.md` |
+| [`openai/plugins`](https://github.com/openai/plugins) | Architectural patterns adopted (4-bucket token accounting, progressive disclosure) |
 
 ## C. DROP — Standalone Apps, CMSs, Heavy Proxies, or Duplicate Harnesses
 

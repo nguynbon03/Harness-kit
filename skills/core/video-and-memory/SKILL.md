@@ -20,5 +20,11 @@ Never skim a video title or guess from snippets. Extract full content, distill a
    - Save project lessons to `docs/memory/YYYY-MM-DD-<slug>.md` (or Obsidian vault / `cognee` GraphRAG when configured).
    - Link durable architectural choices in `docs/GLOSSARY.md` or `docs/adr/`.
 
+## Deep Memory Playbooks (`rohitg00/agentmemory`)
+- [`references/agentmemory/memory-discipline.md`](references/agentmemory/memory-discipline.md) — recall before work, save decision + reason, never dump raw transcripts.
+- [`references/agentmemory/lesson.md`](references/agentmemory/lesson.md) — confidence-weighted behavioral lessons (trigger + imperative action + consequence).
+- [`references/agentmemory/handoff.md`](references/agentmemory/handoff.md) — directory-boundary session handoff and unresolved-question-first resume.
+- [`references/agentmemory/recall.md`](references/agentmemory/recall.md) — scoped, token-budgeted recall with provenance verification.
+
 ## Done means
 - Full transcript/source was extracted (not guessed), distilled into actionable engineering patterns with source URL, and saved to persistent memory.

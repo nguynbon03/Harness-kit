@@ -28,3 +28,13 @@ Even when the user speaks naturally without typing `/...`, enforce the strict bu
 ## 5. Subagents, Multi-Model Verification & Language
 - Delegate to specialists (`planner`, `researcher`, `debugger`, `code-reviewer`, `security-auditor`, `ui-qa`) or multi-model Orca review when independent verification or parallel exploration earns the overhead.
 - Match the user's language concisely (Vietnamese or English); keep modules deep with small interfaces and clean commits.
+
+## 6. Mandatory 7-Layer Full-Stack Absorption Law (No Shallow Copying)
+When learning from or absorbing any external repository (`/absorb`), never copy a bare `SKILL.md` without its working runtime chain. Inspect and capture all 7 required layers (stripping only non-operational junk like `CONTRIBUTING*`/`LICENSE*`/`bench/`):
+1. **Prompts & Playbooks** (`SKILL.md`, `rules/`, `workflows/`)
+2. **References, Templates & Assets** (`references/`, `templates/`, `assets/`, examples)
+3. **Executable Scripts & Helpers** (`scripts/`, `bin/`)
+4. **Lifecycle Hooks & Guardrails** (`hooks/`, `hooks.json` wiring)
+5. **MCP Servers & CLI Dependencies** (`mcp.json`, required binaries verified via `command -v`)
+6. **Agent Role Definitions** (`agents/` rendered cleanly for Antigravity, Claude Code, Codex)
+7. **Verification & Wiring** (`verify-refs.cjs` 0 broken links + `npm test` + `harness install` + `harness doctor` `exit 0` + pointer in `using-harness`).

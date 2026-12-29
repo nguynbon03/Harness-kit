@@ -16,6 +16,8 @@ Even a 1% chance a skill or workflow applies means you MUST read and follow it b
 | **YouTube / Bilibili / Reddit / X / Xiaohongshu / LinkedIn URL or video learning** | Invoke `web-research-cited` + `video-and-memory` using `agent-reach read <url>` or `agent-reach <channel> search`. |
 | **Bug / lỗi / crash / flaky test / hỏng / không chạy** | Invoke `systematic-debugging` (red reproduction first, `file:line` root cause, regression test) $\rightarrow$ `/fix`. |
 | **UI / frontend / landing page / giao diện / design** | Read `skills/packs/web-saas/references/unslop/SKILL.md` + `taste-skill` to eliminate AI slop and verify live UI. |
+| **Scraping / crawl / clone website / chống bot / MMO** | Read `skills/packs/mmo-scraping/SKILL.md` (`references/scrapling/SKILL.md`, `references/ai-website-cloner/SKILL.md`). |
+| **Wrap GUI/API into CLI / reverse-engineer / autoresearch loop** | Read `skills/packs/reverse-cli/SKILL.md` (`references/cli-anything/HARNESS.md`, `references/autoresearch/program.md`). |
 | **Copywriting / viết bài / tiếng Việt / blog / SEO** | Read `skills/packs/growth-content/references/humanizer/SKILL.md` (EN) or `humanizer-tieng-viet` (VI). |
 | **Done / xong rồi / review / merge / push / release** | Invoke `verification-gate` (fresh `exit 0` proof) $\rightarrow$ `/review` (`code-reviewer` + `security-auditor`) $\rightarrow$ `/ship`. |
 | **Large codebase / token bloat / memory across sessions** | Invoke `power-tools` (`graphify`, `context-mode`, `rtk`, `cognee`). |

@@ -16,6 +16,8 @@ Use when creating or editing skills, workflows, agent prompts, or `AGENTS.md`/`C
 
 ## Deep Playbook References
 - [`references/matt-writing-for-agents.md`](references/matt-writing-for-agents.md), [`references/matt-skill-mechanics.md`](references/matt-skill-mechanics.md), [`references/superpowers-writing-skills.md`](references/superpowers-writing-skills.md)
+- [`references/claude-howto-claude-md.md`](references/claude-howto-claude-md.md) — `CLAUDE.md` / `AGENTS.md` WHAT/WHY/HOW authoring & `<200`-line audit checklist (`luongnv89/claude-howto`).
+- [`references/centminmod-core-rules.md`](references/centminmod-core-rules.md) — tight investigation, scope, safety, and memory-resilience rules (`centminmod/my-claude-code-setup`).
 
 ## Done means
 - File is concise, non-duplicative, uses harness-agnostic actions, and ends with a binary `Done means` check.

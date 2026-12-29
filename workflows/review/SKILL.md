@@ -14,6 +14,7 @@ Use after `/build` or `/fix` and before `/ship`.
 - **Production staff-engineer review**: [`references/gstack-review.md`](references/gstack-review.md)
 - **Requesting & receiving review**: [`references/superpowers-requesting-review.md`](references/superpowers-requesting-review.md), [`references/superpowers-receiving-review.md`](references/superpowers-receiving-review.md)
 - **Anti-churn governance rules**: [`references/claudekit-anti-churn-rules.md`](references/claudekit-anti-churn-rules.md)
+- **Structured checklist & finding template (`luongnv89/claude-howto`)**: [`references/claude-howto-review/review-checklist.md`](references/claude-howto-review/review-checklist.md), [`references/claude-howto-review/finding-template.md`](references/claude-howto-review/finding-template.md)
 
 ## Steps
 1. **Collect real diff**: Inspect `git status` and `git diff` plus originating spec/plan.

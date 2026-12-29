@@ -15,6 +15,7 @@ Use when implementing a feature or executing slices from `docs/plans/.../plan.md
 - **Single-slice TDD implementation**: [`references/matt-implement.md`](references/matt-implement.md)
 - **Multi-ticket task-graph execution**: [`references/matt-implement-spec.md`](references/matt-implement-spec.md)
 - **Anti-bloat YAGNI discipline**: `skills/core/ponytail/SKILL.md`
+- **Safe phased refactoring & code-smell catalog (`luongnv89/claude-howto`)**: [`references/refactor/SKILL.md`](references/refactor/SKILL.md), [`references/refactor/code-smells.md`](references/refactor/code-smells.md), [`references/refactor/refactoring-catalog.md`](references/refactor/refactoring-catalog.md)
 
 ## Steps
 1. **Load active slice**: Read owned files, callers, and existing tests.
