@@ -24,6 +24,10 @@ step() {
 
 capture() {
   local var="$1" question="$2" answer
+  if [[ ! "$var" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+    printf 'invalid variable name: %s\n' "$var" >&2
+    return 1
+  fi
   printf '\n>>> %s\n' "$question"
   read -r -p "    > " answer
   printf -v "$var" '%s' "$answer"

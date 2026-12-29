@@ -8,6 +8,7 @@ const REQUIRED_CLIS = [
   'graphify', 'context-mode', 'rtk', 'cognee', 'agent-reach',
   'orca', 'claude', 'codex', 'agy', 'bun', 'uv', 'gh',
   'repomix', 'scrapling', 'browser-use',
+  'colab', 'gitnexus', 'omp', 'playwright',
 ];
 
 const DETERMINISTIC_SCANNERS = ['gitleaks', 'ast-grep', 'osv-scanner'];
@@ -24,7 +25,12 @@ function findBin(bin) {
   ])];
   for (const d of dirs) {
     const full = path.join(d, bin);
-    if (fs.existsSync(full)) return full;
+    try {
+      const st = fs.statSync(full);
+      if (!st.isFile()) continue;
+      if (process.platform !== 'win32') fs.accessSync(full, fs.constants.X_OK);
+      return full;
+    } catch {}
   }
   return null;
 }
@@ -63,7 +69,7 @@ if (require.main === module) {
   const sc = checkScanners();
   for (const item of sc.found) console.log(`[SCAN] ${item.bin.padEnd(16)} -> ${item.path}`);
   for (const bin of sc.missing) console.log(`[MISS] ${bin}`);
-  process.exit(res.ok ? 0 : 1);
+  process.exit(res.ok && sc.ok ? 0 : 1);
 }
 
 module.exports = {

@@ -8,6 +8,15 @@
       }
     ]
   },
+  "harness-pre-invocation": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node \"./hooks/bridge.cjs\" antigravity pre-invocation",
+        "timeout": 5
+      }
+    ]
+  },
   "harness-pre-tool-guard": {
     "PreToolUse": [
       {

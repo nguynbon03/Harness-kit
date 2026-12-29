@@ -1,34 +1,33 @@
 ---
 name: harness:absorb
-description: Use when user shares a GitHub repo to learn or cherry-pick ("học repo này", "absorb") into harness kit — deduplicates against CHERRY_PICK_MATRIX, absorbs only new 7-layer capabilities.
+description: Use when user shares any GitHub repo, post, video, or link to learn/absorb ("học repo này", "hấp thụ", "absorb") into harness kit — dedups CHERRY_PICK_MATRIX & merges verbatim 7-layer gems.
 user-invocable: true
-argument-hint: "<github-url-1> [github-url-2 ...]"
+argument-hint: "<repo-url | post-url | video-url | blog-url ...>"
 ---
 
-# `/harness:absorb` — Incremental Deduplicating 7-Layer Repo Absorption Law
+# `/harness:absorb` — Permanent Universal Verbatim Absorption Law (Repos, Posts, Videos & Links)
 
-Never do a shallow summary or duplicate what Harness Kit already owns. Deduplicate first, absorb ONLY genuinely new or net-delta capabilities with their complete runnable chain, and explicitly skip duplicates with rationale.
+Auto-enforced by the `PreInvocation` (Antigravity) and `UserPromptSubmit` (Claude/Codex) hooks plus `harness absorb-check` / `harness_absorb_check`. Never write shallow summaries, never ship broken stubs, and never duplicate what Harness Kit already owns.
 
 ## Playbook Reference
-- **Deduplication & 3-Bucket Protocol**: [`references/incremental-dedup-protocol.md`](references/incremental-dedup-protocol.md)
+- **Universal Multi-Source Deduplication, Domain-Merge & Report Protocol**: [`references/incremental-dedup-protocol.md`](references/incremental-dedup-protocol.md)
 
-## Step 0 — Smart Deduplication Pre-Check (Zero-Bloat Law)
-1. Audit `docs/CHERRY_PICK_MATRIX.md`, `workflows/`, `skills/{core,domains}/`, `agents/`, and `mcp/mcp-profiles.json` BEFORE copying anything.
-2. Classify every candidate repo/artifact into **`NEW` (7-Layer Absorb)**, **`DELTA` (Surgical Merge)**, or **`DUPLICATE`/`STANDALONE` (Explicit Skip with Rationale)**.
+## Step 0 — Deterministic Pre-Check (Auto-Hook + CLI)
+1. Run `harness absorb-check "<urls>"` (or inspect injected hook directive) against `docs/CHERRY_PICK_MATRIX.md`, `workflows/`, `skills/{core,domains}/`, and `agents/`.
+2. Classify every URL: **`NEW`** (full 7-layer verbatim absorb), **`MERGE-DOMAIN`** (merge into existing `/harness:{fe,be,db,devops,security,mmo,growth,data,ai}`), **`DELTA`** (surgical upgrade), **`MEMORY-ONLY`** (durable rule/lesson into Auto-Memory or Lesson Vault), or **`SKIP-DUP`** (explicit skip with exact existing equivalent).
 
-## Mandatory 7-Layer Absorption Checklist (For Every `NEW` / `DELTA` Gem)
-1. **Layer 1 — Prompts & Playbooks**: Verbatim `SKILL.md`, workflow commands, and core rules.
-2. **Layer 2 — References, Templates & Assets**: Every sibling `references/`, `templates/`, `assets/`, and runnable `examples/`.
-3. **Layer 3 — Scripts & Executables**: Helper `scripts/` and `bin/` tools (`chmod +x`) executed live to confirm `exit 0`.
-4. **Layer 4 — Lifecycle Hooks**: Any `hooks/` or `hooks.json` guardrails adapted cleanly to Antigravity, Claude Code, and Codex.
-5. **Layer 5 — MCP & CLI Runtime**: Required MCP server config (`scripts/mcp-sync.cjs`) or verified local CLI binaries.
-6. **Layer 6 — Agent Role Wiring**: Wire into the exact owning specialist `agents/<role>.md` + `deep-fanout-dispatch.md`.
-7. **Layer 7 — Discovery Wiring & `exit 0` Gate**: Link in parent `SKILL.md` + `using-harness` + `docs/CHERRY_PICK_MATRIX.md` (clickable URL), strip non-operational junk (`CONTRIBUTING*`, `LICENSE*`, `.github/`, `bench/`), and pass `npm test && node scripts/verify-refs.cjs && harness install && harness doctor`.
+## Source Ingestion & Origin-Verbatim Rule
+- **GitHub / GitLab Repos**: Shallow-clone (`git clone --depth 1`) into `/tmp/hk-absorb-<slug>`, inspect the **entire tree** (incl. hidden `.claude/`, `.agents/`, `.omp/`, `skills/`, `scripts/`, `hooks/`, `references/`), and copy **complete verbatim author files** so every skill/mode/script runs identically to origin (Layer-1 `SKILL.md <= 80L` acts strictly as the router).
+- **X / Twitter, Reddit, YouTube, Bilibili, Blogs, Docs**: Extract full text/transcripts via `agent-reach read <url>` or live web fetch — never guess from titles/snippets. Distill reusable procedures/patterns into the cheapest effective lever (Skill/Reference -> Script -> Hook -> Auto-Memory -> Lesson Vault).
 
-## Execution Procedure
-1. Shallow-clone (`git clone --depth 1`) into `/tmp/hk-absorb-<slug>` and inspect the full tree (including hidden `.omp/`, `.agents/`, `.claude/`).
-2. For multi-repo harvests, dispatch parallel autonomous scouts/specialists (execute end-to-end, never pause asking for human `"ok"`).
-3. Clean `/tmp/hk-absorb-*`, run Layer-7 `exit 0` gate, report the 3-bucket table, and commit + push to `origin main`.
+## Mandatory 7-Layer Wiring & Auto-Domain Merge
+1. **Prompts & Modes** (verbatim `references/` + router `SKILL.md <= 80L`)
+2. **References, Templates & Assets** (`references/`, `templates/`, `assets/`, `examples/`, zero broken links)
+3. **Executable Scripts & Gates** (`scripts/`, `bin/`, `chmod +x`, syntax/run verified `exit 0`)
+4. **Lifecycle Hooks & Guardrails** (`hooks/`, `hooks.json` across AGY/Claude/Codex)
+5. **MCP & CLI Runtime** (`scripts/mcp-sync.cjs`, `scripts/check-clis.cjs`)
+6. **Owning Specialist Wiring** (`agents/<role>.md` >= 60L Staff-grade + `deep-fanout-dispatch.md`)
+7. **Audit Report & `exit 0` Gate**: Output the mandatory Audit Report Table, log in `docs/CHERRY_PICK_MATRIX.md`, clean `/tmp/hk-absorb-*`, pass `node scripts/verify-refs.cjs && npm test && harness install && harness doctor`, and commit + push.
 
 ## Done means
-- Deduplication table reported, all `NEW`/`DELTA` gems wired across all 7 layers + owning agent, 0 junk files, 0 broken links across all repo `.md` files, `npm test` + `harness doctor` exit `0`, pushed to `origin main`.
+- Audit Report Table published with clickable URLs, all `NEW`/`MERGE-DOMAIN`/`DELTA` gems copied **verbatim** across all 7 layers into exact matching domains & Staff agents, `docs/CHERRY_PICK_MATRIX.md` updated, 0 broken links, `npm test` + `harness doctor` exit `0`.

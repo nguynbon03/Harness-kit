@@ -58,7 +58,7 @@ function getEnabledDomains(opts = {}) {
 function setDomainEnabled(domainName, enabled, opts = {}) {
   const rootDir = opts.root || ROOT;
   const manifest = loadDomainsManifest(rootDir);
-  if (!manifest.domains || !manifest.domains[domainName]) {
+  if (!manifest.domains || !Object.hasOwn(manifest.domains, domainName)) {
     throw new Error(`Unknown domain "${domainName}". Available: ${Object.keys(manifest.domains || {}).join(', ')}`);
   }
   const cfg = loadConfig(opts);

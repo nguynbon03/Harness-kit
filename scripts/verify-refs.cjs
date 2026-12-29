@@ -73,10 +73,14 @@ function verifyDeepReferences(rootDir = ROOT) {
   const relLinkRe = /\[[^\]]+\]\(([^)#\s]+)(?:#[^)\s]*)?(?:\s+(?:"[^"]*"|'[^']*'))?\)/g;
   const hardcodedHomeSkillRe = /(?:~|\$HOME)\/\.(?:claude|codex|gemini)(?:\/config)?\/skills\/[a-zA-Z0-9._\/-]+/g;
   const gstackPathRe = /~\/\.harness-kit\/gstack\/([a-zA-Z0-9._\/-]+)/g;
+  const hiddenUnicodeRe = /[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C\u{E0000}-\u{E007F}]/u;
 
   for (const f of allMd) {
     const raw = fs.readFileSync(f, 'utf8');
     const relFile = path.relative(rootDir, f).replace(/\\/g, '/');
+    if (hiddenUnicodeRe.test(raw)) {
+      broken.push(`HIDDEN_UNICODE_SMUGGLING: ${relFile}`);
+    }
     const noFences = stripFencedBlocks(raw);
     const prose = stripProseCode(raw);
 

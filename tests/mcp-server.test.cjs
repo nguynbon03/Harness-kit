@@ -24,7 +24,7 @@ function sendRpcSession(frames, envExtra = {}) {
   return outLines.map((l) => JSON.parse(l));
 }
 
-test('harness mcp server handles initialize, tools/list (8 tools), real calls, HMAC sync & memory caps cleanly', () => {
+test('harness mcp server handles initialize, tools/list (9 tools), real calls, HMAC sync & memory caps cleanly', () => {
   const cleanDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-mcp-clean-'));
   const memState = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-mcp-state-'));
   try {
@@ -80,12 +80,21 @@ test('harness mcp server handles initialize, tools/list (8 tools), real calls, H
         method: 'tools/call',
         params: { name: 'harness_receipt_status', arguments: { cwd: cleanDir } },
       },
+      {
+        jsonrpc: '2.0',
+        id: 10,
+        method: 'tools/call',
+        params: {
+          name: 'harness_absorb_check',
+          arguments: { input: 'hấp thụ https://github.com/heydamir/unslop và https://github.com/shadcn-ui/ui vào /harness:fe' },
+        },
+      },
     ], { HARNESS_STATE_DIR: memState });
 
-    assert.equal(responses.length, 9);
+    assert.equal(responses.length, 10);
     assert.equal(responses[0].result.serverInfo.name, 'harness-kit');
     assert.equal(responses[0].result.protocolVersion, '2025-03-26');
-    assert.equal(responses[1].result.tools.length, 8);
+    assert.equal(responses[1].result.tools.length, 9);
 
     const routePayload = JSON.parse(responses[2].result.content[0].text);
     assert.equal(routePayload.matched, true);
@@ -152,6 +161,14 @@ test('harness mcp server handles initialize, tools/list (8 tools), real calls, H
     assert.equal(receipts.lastPass.command, 'harness gate security');
     assert.deepEqual(receipts.dirtyEditedFiles, []);
 
+    // harness_absorb_check deduplicates CHERRY_PICK_MATRIX and routes net-new FE repo to /harness:fe
+    const absorbPayload = JSON.parse(responses[9].result.content[0].text);
+    assert.equal(absorbPayload.summary.alreadyInMatrix, 1);
+    assert.equal(absorbPayload.summary.netNew, 1);
+    const newFe = absorbPayload.items.find((i) => i.slug.toLowerCase() === 'shadcn-ui/ui');
+    assert.equal(newFe.matrixStatus, 'NEW');
+    assert.equal(newFe.suggestedDomain, '/harness:fe');
+
     // Edit a file AFTER the gate pass -> harness_receipt_status MUST flip hasValidPass to false
     recordCodeEdit(cleanDir, path.join(cleanDir, 'index.js'), { stateDir: memState, now: Date.now() + 5000 });
     const afterEdit = sendRpcSession([
@@ -174,6 +191,8 @@ test('harness mcp server rejects malformed JSON, batch arrays, non-array args, -
     { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'harness_gate', arguments: { domain: 'security', target_dir: '/tmp/.env' } } },
     { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'harness_script_run', arguments: { script_id: 'ui-ux-search', args: ['--file=.env'] } } },
     { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'harness_script_run', arguments: { script_id: 'ui-ux-search', args: 'not-an-array' } } },
+    { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'harness_absorb_check', arguments: { input: '' } } },
+    { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'harness_absorb_check', arguments: { input: 123 } } },
   ]);
 
   assert.equal(responses[0].error.code, -32700);
@@ -185,6 +204,8 @@ test('harness mcp server rejects malformed JSON, batch arrays, non-array args, -
   assert.match(responses[4].error.message, /Blocked sensitive path/);
   assert.equal(responses[5].error.code, -32602);
   assert.match(responses[5].error.message, /array/);
+  assert.equal(responses[6].error.code, -32602);
+  assert.equal(responses[7].error.code, -32602);
 
   // Chunked frame reader MUST trigger onOversized BEFORE receiving a newline
   const lines = [];

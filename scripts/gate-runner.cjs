@@ -397,7 +397,8 @@ function listScripts(domainFilter = '') {
     });
 }
 
-function assertReadOnlyScriptArgs(safeArgs, allowedFlags = null) {
+function assertReadOnlyScriptArgs(safeArgs, allowedFlags = null, baseCwd = '') {
+  const { isSensitivePath } = require('../hooks/lib/security.cjs');
   for (const a of safeArgs) {
     const rawFlag = a.split('=')[0].trim();
     const lower = rawFlag.toLowerCase();
@@ -406,6 +407,23 @@ function assertReadOnlyScriptArgs(safeArgs, allowedFlags = null) {
     }
     if (allowedFlags && rawFlag.startsWith('-') && !allowedFlags.has(rawFlag)) {
       throw new Error(`Flag "${rawFlag}" is not allowlisted for read-only script`);
+    }
+    const candidates = new Set([a]);
+    const eqIdx = a.indexOf('=');
+    if (eqIdx >= 0) {
+      const rhs = a.slice(eqIdx + 1).trim();
+      if (rhs) {
+        candidates.add(rhs);
+        for (const seg of rhs.split(',')) {
+          if (seg.trim()) candidates.add(seg.trim());
+        }
+      }
+    }
+    for (const cand of candidates) {
+      const hit = isSensitivePath(cand, baseCwd);
+      if (hit) {
+        throw new Error(`Blocked sensitive path argument in script runner: ${hit}`);
+      }
     }
   }
 }
@@ -426,10 +444,10 @@ function runAllowlistedScript(scriptId, args = [], opts = {}) {
   }
 
   const safeArgs = Array.isArray(args) ? args.map((a) => String(a)) : [];
-  if (opts.readOnly !== false) {
-    assertReadOnlyScriptArgs(safeArgs, meta.allowedFlags || null);
-  }
   const safeCwd = opts.cwd ? validateTargetDir(opts.cwd) : process.cwd();
+  if (opts.readOnly !== false) {
+    assertReadOnlyScriptArgs(safeArgs, meta.allowedFlags || null, safeCwd);
+  }
   const bin = meta.runtime === 'python3' ? (findBin('python3') || 'python3') : process.execPath;
   // -s -E -B isolates user site-packages & PYTHON* env vars while still allowing sibling imports inside ROOT/scripts (never cwd)
   const argv = meta.runtime === 'python3' ? ['-s', '-E', '-B', realScript, ...safeArgs] : [realScript, ...safeArgs];

@@ -10,7 +10,7 @@ Even a 1% chance a skill or `/harness:*` workflow applies means read and follow 
 ## Automatic Intent Routing Table
 | Intent / Trigger (EN / VI) | Required `/harness:*` Command or Skill |
 |---|---|
-| **GitHub repo / nhặt / absorb** | `/harness:absorb` (`workflows/harness-absorb/SKILL.md`) — Dedup first, then 7-Layer Law. |
+| **GitHub/GitLab repo, post, video, link / nhặt / hấp thụ / absorb** | `/harness:absorb` (`workflows/harness-absorb/SKILL.md`) — Auto-hook `harness absorb-check` -> Dedup -> Origin-Verbatim 7-Layer & 9-Domain Auto-Merge + Report Table. |
 | **New project / khởi tạo / MMO / repo mới** | `/harness:init` (`workflows/harness-init/SKILL.md`) — `LAW/ARCHITECTURE/WBS/OPENAPI_V1`. |
 | **Vague idea / ý tưởng mới / xây app / SaaS** | `/harness:research` (3–5 benchmark sites) $\rightarrow$ `/harness:grill` (5-angle + defaults) $\rightarrow$ `/harness:spec` $\rightarrow$ `/harness:plan` (Scout Case Briefs) $\rightarrow$ `/harness:build` (role scripts + `tdd` + `ponytail`) $\rightarrow$ `/harness:review` $\rightarrow$ `/harness:ship`. |
 | **Deep domain / >20 refs / bundled scripts** | Parallel `researcher` Scouts $\rightarrow$ Case Brief $\rightarrow$ Exact Specialist (`references/deep-fanout-dispatch.md`). |

@@ -7,7 +7,9 @@ const ROOT = path.resolve(__dirname, '..');
 const MAX_SKILL_LINES = 80;
 const MAX_DESCRIPTION_CHARS = 200;
 const MAX_LAYER1_DESC_CHARS = 8000;
-const BIDI_RE = /[\u202A-\u202E\u2066-\u2069\u200E\u200F]/;
+const BIDI_RE = /[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C\u{E0000}-\u{E007F}]/u;
+const SAFE_DIR_NAME_RE = /^[a-zA-Z0-9._-]+$/;
+const SHELL_CHAIN_RE = /[;&|`]|\$\(/;
 const STALE_UNPREFIXED_CMD_RE = /(^|[\s(`"'[*|,;>])\/(init|research|grill|spec|plan|build|fix|review|ship|retro|absorb)\b(?!(?:\/|[.-][a-zA-Z0-9_]))/g;
 
 function parseFrontmatter(content) {
@@ -122,6 +124,10 @@ function verifyKit(rootDir = ROOT) {
       const manifest = JSON.parse(fs.readFileSync(domainsManifestPath, 'utf8'));
       const manifestDirs = new Set();
       for (const [key, def] of Object.entries(manifest.domains || {})) {
+        if (!def || typeof def.dir !== 'string' || !SAFE_DIR_NAME_RE.test(def.dir)) {
+          errors.push(`domains.json "${key}" has invalid dir "${def && def.dir}"`);
+          continue;
+        }
         manifestDirs.add(def.dir);
         const skPath = path.join(rootDir, 'skills', 'domains', def.dir, 'SKILL.md');
         if (!fs.existsSync(skPath)) {
@@ -138,7 +144,7 @@ function verifyKit(rootDir = ROOT) {
     }
   }
 
-  // Verify agents
+  // Verify agents (Staff-grade depth & required sections guard)
   const agentsDir = path.join(rootDir, 'agents');
   let agentCount = 0;
   if (fs.existsSync(agentsDir)) {
@@ -149,11 +155,27 @@ function verifyKit(rootDir = ROOT) {
       if (!fm || !fm.name || !fm.description) {
         errors.push(`agent ${f}: missing frontmatter name or description`);
       }
+      const lineCount = raw.split(/\r?\n/).length;
+      if (lineCount < 60) {
+        errors.push(`agent ${f}: only ${lineCount} lines (Staff-grade minimum is 60 lines — no thin stubs)`);
+      }
+      if (!/^##\s+Behavioral Checklist\b/m.test(raw)) {
+        errors.push(`agent ${f}: missing required "## Behavioral Checklist" section`);
+      }
+      if (!/^##\s+Team Mode\b/m.test(raw)) {
+        errors.push(`agent ${f}: missing required "## Team Mode" section`);
+      }
       if (BIDI_RE.test(raw)) {
         errors.push(`agent ${f}: contains hidden Unicode bidi control characters`);
       }
       scanStaleUnprefixedCommands(path.join(agentsDir, f), `agents/${f}`, errors);
     }
+  }
+
+  // Verify docs/CHERRY_PICK_MATRIX.md exists for Universal Absorb deduplication
+  const matrixPath = path.join(rootDir, 'docs', 'CHERRY_PICK_MATRIX.md');
+  if (!fs.existsSync(matrixPath)) {
+    errors.push('Missing docs/CHERRY_PICK_MATRIX.md (required by Universal Absorb pre-check hook)');
   }
 
   // Verify CORE.md length <= 100 lines & no bidi chars & no stale prefixes
@@ -206,6 +228,7 @@ function verifyKit(rootDir = ROOT) {
       const hj = JSON.parse(fs.readFileSync(hooksJsonPath, 'utf8'));
       const reqEvents = [
         { event: 'SessionStart', grouped: false, mode: 'session-start' },
+        { event: 'PreInvocation', grouped: false, mode: 'pre-invocation' },
         { event: 'PreToolUse', grouped: true, mode: 'pre-tool' },
         { event: 'PostToolUse', grouped: true, mode: 'post-tool' },
         { event: 'Stop', grouped: false, mode: 'stop' },
@@ -221,6 +244,8 @@ function verifyKit(rootDir = ROOT) {
             for (const g of list) {
               if (!g || typeof g.matcher !== 'string' || !g.matcher.trim()) {
                 errors.push(`hooks.json ${hookName}.${req.event} missing non-empty matcher`);
+              } else if (req.event === 'PreToolUse' && g.matcher.trim() !== '*') {
+                errors.push(`hooks.json ${hookName}.PreToolUse matcher must be "*" to prevent security guard narrowing`);
               }
             }
           }
@@ -228,9 +253,19 @@ function verifyKit(rootDir = ROOT) {
             ? list.flatMap((g) => (g && Array.isArray(g.hooks) ? g.hooks : []))
             : list;
           if (handlers.length === 0) errors.push(`hooks.json ${hookName}.${req.event} has no handlers`);
+          const expectedBridge = path.resolve(rootDir, 'hooks', 'bridge.cjs');
           for (const h of handlers) {
-            if (!h || typeof h.command !== 'string' || !h.command.includes(`bridge.cjs" antigravity ${req.mode}`)) {
-              errors.push(`hooks.json ${hookName}.${req.event} must route via bridge.cjs antigravity ${req.mode}`);
+            if (!h || typeof h.command !== 'string') {
+              errors.push(`hooks.json ${hookName}.${req.event} missing command`);
+              continue;
+            }
+            if (SHELL_CHAIN_RE.test(h.command)) {
+              errors.push(`hooks.json ${hookName}.${req.event} contains forbidden shell chaining metacharacters`);
+            }
+            const scriptMatch = h.command.match(/(?:"([^"]+\.cjs)"|'([^']+\.cjs)'|(\.\/[^\s"']+\.cjs))/);
+            const relScript = scriptMatch ? (scriptMatch[1] || scriptMatch[2] || scriptMatch[3]) : '';
+            if (!relScript || path.resolve(rootDir, relScript) !== expectedBridge || !h.command.endsWith(`antigravity ${req.mode}`)) {
+              errors.push(`hooks.json ${hookName}.${req.event} must route strictly via bridge.cjs antigravity ${req.mode}`);
             }
           }
         }

@@ -29,6 +29,7 @@ const {
 const { syncCoreMcps, upgradeCoreTools, refreshWorkspaceGraph } = require('../scripts/mcp-sync.cjs');
 const { runGate, listScripts, runAllowlistedScript } = require('../scripts/gate-runner.cjs');
 const { routePrompt, formatCompactRouteHint } = require('../scripts/intent-router.cjs');
+const { precheckAbsorbInput, formatAbsorbHookContext } = require('../scripts/absorb-precheck.cjs');
 const { summarizeTrackers, checkCommitProgressSync, installGitPreCommitHook } = require('../hooks/lib/progress-sync.cjs');
 
 const argv = process.argv.slice(2);
@@ -40,12 +41,13 @@ function printHelp() {
 Usage:
   harness install                                       Sync /harness:* commands, MCPs (harness/graphify/serena/context-mode), gstack, Auto-Memory & Vault
   harness update [--tools]                              Auto-sync Harness Kit, Lesson Vault, Core MCPs & 4 harnesses (--tools also upgrades graphify/serena/agent-reach/context-mode)
-  harness doctor                                        Audit health, ALL-repo links (0 404s), Core MCPs, Auto-Memory, Vault & 15 CLIs
-  harness verify                                        Validate all workflows, domains, core skills, agents & CORE.md
+  harness doctor                                        Audit health, ALL-repo links (0 404s), Core MCPs, Auto-Memory, Vault & 19 CLIs
+  harness verify                                        Validate all workflows, domains, core skills, Staff agents & CORE.md
   harness domain list|enable|disable <name>             Manage all 9 first-class industry domains (alias: pack)
   harness gate <domain|all> [dir] [--json] [--deep]     Run deterministic domain gates + gitleaks/ast-grep/osv-scanner
   harness route "<prompt>" [--json]                     Deterministic VI/EN intent router + Vault lesson lookup
-  harness mcp                                           Start zero-dep Harness Kit MCP stdio server (8 typed tools)
+  harness absorb-check "<urls or prompt>" [--json]      Pre-check repos/posts/videos/links against CHERRY_PICK_MATRIX & infer 9-domain merge targets
+  harness mcp                                           Start zero-dep Harness Kit MCP stdio server (9 typed tools)
   harness script list [domain] | run <id> [-- args...]  List or run allowlisted bundled operational scripts safely
   harness progress summary|check|install-hook [dir]     Check WBS/plan/spec progress sync against changed code files
   harness memory status|digest|learn|exp|recall|handoff Always-on cross-harness Auto-Memory & Daily Learning
@@ -352,6 +354,30 @@ try {
     const { spawnSync } = require('node:child_process');
     const r = spawnSync(process.execPath, [mcpServerPath], { stdio: 'inherit' });
     process.exit(r.status ?? 0);
+  }
+
+  if (cmd === 'absorb-check') {
+    const rawArgs = argv.slice(1);
+    if (rawArgs.includes('-h') || rawArgs.includes('--help')) {
+      console.log('Usage: harness absorb-check "<urls or prompt>" [--json]');
+      process.exit(0);
+    }
+    const asJson = rawArgs.includes('--json');
+    const text = rawArgs.filter((a) => a !== '--json').join(' ');
+    const report = precheckAbsorbInput(text);
+    if (asJson) {
+      console.log(JSON.stringify(report, null, 2));
+    } else if (!report.hasCandidateUrls && report.summary.selfTarget === 0) {
+      console.log('No external repo/post/video/article URLs detected.');
+    } else {
+      const directive = formatAbsorbHookContext(report);
+      if (directive) console.log(directive);
+      console.log('\nDetailed URL Pre-Check:');
+      for (const i of report.items) {
+        console.log(`  [${i.matrixStatus.padEnd(13)}] ${i.url} (${i.sourceType}) -> ${i.suggestedDomain} [${i.suggestedAgent}]`);
+      }
+    }
+    process.exit(0);
   }
 
   if (cmd === 'route') {

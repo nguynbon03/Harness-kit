@@ -2,7 +2,7 @@
 /**
  * Harness Kit Zero-Dependency Stdio MCP Server (`harness mcp`)
  *
- * Exposes 8 coarse-grained typed tools over newline-delimited JSON-RPC 2.0 stdio:
+ * Exposes 9 coarse-grained typed tools over newline-delimited JSON-RPC 2.0 stdio:
  *   1. harness_route          — deterministic prompt -> /harness:* + specialist + Vault matches
  *   2. harness_gate           — execute real deterministic domain gates (gitleaks, ast-grep, osv-scanner, etc.)
  *   3. harness_vault_search   — search 317+ curated YouTube/GitHub lessons & instincts in lesson-everyday
@@ -11,6 +11,7 @@
  *   6. harness_script_list    — list allowlisted bundled operational scripts
  *   7. harness_script_run     — safely run an allowlisted bundled script (execFileSync, realpath contained)
  *   8. harness_receipt_status — inspect signed HMAC verification receipts & dirty edit status
+ *   9. harness_absorb_check   — deduplicate repos/posts/videos/links against CHERRY_PICK_MATRIX & infer 9-domain targets
  *
  * Security invariants:
  * - stdout is strictly pure JSON-RPC 2.0 frames (zero stray console.log).
@@ -24,6 +25,7 @@ const path = require('node:path');
 
 const pkg = require('../package.json');
 const { routePrompt } = require('./intent-router.cjs');
+const { precheckAbsorbInput } = require('./absorb-precheck.cjs');
 const { runGate, listScripts, runAllowlistedScript } = require('./gate-runner.cjs');
 const { searchVault } = require('./lesson-vault.cjs');
 const { recallMemory, recordLesson, deriveProjectScope } = require('./memory-engine.cjs');
@@ -147,6 +149,18 @@ const TOOLS = [
         cwd: { type: 'string', description: 'Repository directory to filter receipts (defaults to cwd).' },
         limit: { type: 'integer', minimum: 1, maximum: 50, description: 'Max recent receipts to inspect (default 10).' },
       },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'harness_absorb_check',
+    description: 'Pre-check GitHub/GitLab repos, X/Reddit/YouTube/blog URLs against docs/CHERRY_PICK_MATRIX.md, detect duplicates vs net-new sources, and infer target /harness:<domain> merge placement & owning specialist.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        input: { type: 'string', description: 'Prompt text or newline/space-separated URLs to pre-check for Universal Absorb.' },
+      },
+      required: ['input'],
       additionalProperties: false,
     },
   },
@@ -310,6 +324,12 @@ function handleToolCall(name, args = {}) {
         dirtyEditedFiles,
         receipts: matched,
       };
+    }
+    case 'harness_absorb_check': {
+      if (typeof args.input !== 'string' || !args.input.trim()) {
+        throw Object.assign(new Error('input must be a non-empty string'), { rpcCode: -32602 });
+      }
+      return precheckAbsorbInput(args.input);
     }
     default:
       throw Object.assign(new Error(`Unknown tool: ${name}`), { rpcCode: -32602 });

@@ -1,13 +1,13 @@
-# Complete 58-Repository Session Audit & Cherry-Pick Matrix (`Harness Kit v4.5.0`)
+# Complete 58-Repository Session Audit & Universal Cherry-Pick Matrix (`Harness Kit v5.1`)
 
-> **Deduplication Pre-Check Law (`/harness:absorb`)**: Before absorbing any newly submitted repository, inspect this matrix + `workflows/`, `skills/{core,domains}/`, and `agents/`. Absorb ONLY net-new (`NEW`) or surgical (`DELTA`) capabilities across all 7 layers, wire into the exact owning specialist agent, and explicitly skip duplicates/standalone products (`SKIP-DUP`) with rationale.
+> **Permanent Universal Deduplication & Verbatim Pre-Check Law (`/harness:absorb`, auto-enforced by `PreInvocation`/`UserPromptSubmit` hook & `harness absorb-check`)**: Before absorbing ANY submitted repository, X/Reddit post, YouTube video, or technical article, inspect this matrix + `workflows/`, `skills/{core,domains}/`, and `agents/`. Copy **complete verbatim author originals** (never thin summaries) across all 7 layers, auto-merge into existing `/harness:{fe,be,db,devops,security,mmo,growth,data,ai}` + Staff specialist `agents/<role>.md`, and explicitly skip duplicates/standalone products (`SKIP-DUP`) with rationale.
 
 ## A. KEEP — Verbatim & Surgical Cherry-Picked into `Harness-kit` (30 Repositories)
 
 | # | Repository | Where Placed in `Harness-kit` (`v4.5.0`) & Owning Specialist |
 |---:|---|---|
 | 1 | [`obra/superpowers`](https://github.com/obra/superpowers) | `workflows/harness-{spec,plan,build,fix,review,ship}/references/` + `skills/core/{using-harness,tdd,systematic-debugging,verification-gate,writing-for-agents,git-worktree}/references/` (incl. `superpowers-sdd/scripts/*`, `superpowers-brainstorming/scripts/*`) -> `planner`, `backend-architect`, `debugger`, `tester`, `code-reviewer` |
-| 2 | [`mattpocock/skills`](https://github.com/mattpocock/skills) | `workflows/harness-{research,grill,spec,plan,build,fix,review,ship,retro}/references/` + `skills/core/{tdd,domain-modeling,writing-for-agents}/references/` (incl. `tests.md`, `mocking.md`, `GLOSSARY-FORMAT.md`, `ADR-FORMAT.md`, `DEEPENING.md`, `DESIGN-IT-TWICE.md`) -> `planner`, `tester` |
+| 2 | [`mattpocock/skills`](https://github.com/mattpocock/skills) | Complete verbatim skills across `workflows/harness-{research,grill,spec,plan,build,fix,review,ship,retro}/references/` + `skills/core/{tdd,domain-modeling,video-and-memory,writing-for-agents}/references/` (incl. `matt-grilling`, `matt-wayfinder`, `matt-triage/*`, `matt-prototype/*`, `matt-ask/*`, `matt-to-questionnaire`, `matt-handoff`, `improve-codebase-architecture/*`, `hitl-loop.template.sh`, `tests.md`, `mocking.md`, `GLOSSARY-FORMAT.md`, `ADR-FORMAT.md`, `DEEPENING.md`, `DESIGN-IT-TWICE.md`) -> `planner`, `tester`, `debugger` |
 | 3 | [`garrytan/gstack`](https://github.com/garrytan/gstack) | `workflows/harness-{grill,plan,review,ship,retro}/references/` + `vendor/gstack/` (32 verbatim section docs + 32 unified executable `bin/gstack-*` shims bridged to Auto-Memory) -> `planner`, `code-reviewer`, `git-manager` |
 | 4 | `~/claude-kit` (`claudekit-engineer` v2.19.1) | `orchestration-protocol.md`, `review-audit-self-decision.md`, `workflows/harness-plan/scripts/set-active-plan.cjs`, `skills/domains/harness-devops/scripts/resolve_env.py`, 14 Staff agent templates (`agents/*.md`), domain skills (`harness-fe`/`be`/`db`/`devops`/`data`/`ai`) -> all 14 specialists |
 | 5 | `~/MyKit` (legacy personal kit) | Deterministic domain verifier gates (`payment-check.mjs`, `db-gate.mjs`, `devops-gate.mjs`, `security-gate.mjs`, `seo-audit-check.mjs`, `vn-humanizer-check.mjs`, `work-intel-gate.mjs`, `qa-mmo-gate.mjs`, `clone-check.mjs`, `rea-reverse-gate.mjs`, `polars-check.mjs`, `media-memory-gate.mjs`, `codemode-mcp-gate.mjs`, `cognee-check.mjs`) + `/harness:init` governance templates (`LAW.md`, `ARCHITECTURE.md`, `WBS.md`, `OPENAPI_V1.md`) |
@@ -15,12 +15,12 @@
 | 7 | [`Leonxlnx/taste-skill`](https://github.com/Leonxlnx/taste-skill) | `skills/domains/harness-fe/references/taste-skill/` (20 craft guides) -> `ui-qa` |
 | 8 | [`blader/humanizer`](https://github.com/blader/humanizer) | `skills/domains/harness-growth/references/humanizer/SKILL.md` (paired with `humanizer-tieng-viet` 78 voices) -> `growth-strategist` |
 | 9 | [`cloudflare/security-audit-skill`](https://github.com/cloudflare/security-audit-skill) | `skills/domains/harness-security/references/cloudflare-audit/` (22 playbooks, diff/unit review CLIs, 555 passing unit tests) -> `security-auditor` |
-| 10 | [`SnailSploit/Claude-Red`](https://github.com/SnailSploit/Claude-Red) | `skills/domains/harness-security/references/claude-red/` (`README.md`, `MINDMAP.md`) -> `security-auditor` |
+| 10 | [`SnailSploit/Claude-Red`](https://github.com/SnailSploit/Claude-Red) | `skills/domains/harness-security/references/claude-red/` (`README.md`, `MINDMAP.md`, + **33 verbatim software AppSec/API/Auth/AI/CI-CD/Cloud/Container/Crypto/Mobile/Supply-Chain/Web `skills/*/*.md` playbooks**; wireless RF/hardware/phishing intentionally excluded) -> `security-auditor` |
 | 11 | [`DeadInternetStudios/100x-engineer-skill`](https://github.com/DeadInternetStudios/100x-engineer-skill) | `skills/core/verification-gate/references/100x-engineer-verification.md` + HMAC-SHA256 receipt ledger (`hooks/lib/receipts.cjs`) -> `tester` |
-| 12 | [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) | `skills/core/ponytail/SKILL.md` (6-step YAGNI ladder) -> `backend-architect` |
-| 13 | [`JuliusBrussee/caveman`](https://github.com/JuliusBrussee/caveman) | `skills/core/caveman/SKILL.md` (opt-in terse output) -> `docs-manager` |
+| 12 | [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) | `skills/core/ponytail/SKILL.md` + **all 7 verbatim skills** (`references/ponytail-{full,audit,debt,gain,help,review,task-to-pr}.md`) -> `backend-architect`, `git-manager` |
+| 13 | [`JuliusBrussee/caveman`](https://github.com/JuliusBrussee/caveman) | `skills/core/caveman/SKILL.md` + **complete verbatim modes & runnable compressor** (`references/{caveman-full,caveman-commit,caveman-review,caveman-help,ultracave,megacave}.md`, `references/modes/*.md`, `references/caveman-compress/{SKILL.md,SECURITY.md,scripts/*.py}`) -> `docs-manager`, `git-manager` |
 | 14 | [`alibaba/open-code-review`](https://github.com/alibaba/open-code-review) | `workflows/harness-review/references/open-code-review/` (`SKILL.md`, `ASSURANCE_CASE.md`) -> `code-reviewer` |
-| 15 | [`JetBrains/thinkrail`](https://github.com/JetBrains/thinkrail) | `workflows/harness-spec/references/thinkrail/README.md` -> `planner` |
+| 15 | [`JetBrains/thinkrail`](https://github.com/JetBrains/thinkrail) | `workflows/harness-spec/references/thinkrail/` (`README.md`, `AGENTS.md`, `goal-and-requirements.md`, `upgrading-core-dependencies/{SKILL.md,playbooks/*.md}`) -> `planner` |
 | 16 | [`obsidianmd/obsidian-skills`](https://github.com/obsidianmd/obsidian-skills) | `skills/domains/harness-data/references/obsidian-skills/` (7 official Obsidian skills: `defuddle`, `json-canvas`, `knap`, `obsidian-bases`, `obsidian-cli`, `obsidian-headless`, `obsidian-markdown`) -> `docs-manager`, `media-producer` |
 | 17 | [`googlecolab/google-colab-cli`](https://github.com/googlecolab/google-colab-cli) | `skills/domains/harness-data/references/colab-operator/SKILL.md` + installed `colab` CLI -> `database-optimizer` |
 | 18 | [`rohitg00/agentmemory`](https://github.com/rohitg00/agentmemory) | `skills/core/video-and-memory/references/agentmemory/{memory-discipline,lesson,handoff,recall}.md` + live engine (`scripts/memory-engine.cjs`) -> `researcher` |
@@ -35,7 +35,7 @@
 | 27 | [`openai/skills`](https://github.com/openai/skills) *(NEW v4.5)* | 4 surgical skills not migrated to `openai/plugins`: `gh-fix-ci` (`inspect_pr_checks.py` -> `harness-devops` / `devops-automator`), `gh-address-comments` (`fetch_comments.py` -> `harness-review` / `code-reviewer`), `security-ownership-map` (`scripts/*.py` -> `harness-security` / `security-auditor`), `security-threat-model` (`references/*.md` -> `harness-security` / `security-auditor`) |
 | 28 | [`can1357/oh-my-pi`](https://github.com/can1357/oh-my-pi) *(NEW v4.5)* | 4 hidden `.omp/skills/` prompt-engineering docs (`system-prompts.md`, `small-models.md`, `semantic-compression.md`, `tool-prompt-optimization.md` -> `skills/core/writing-for-agents/references/omp-prompt-engineering/` -> `docs-manager`, `backend-architect`); `omp` binary also active in Orca |
 | 29 | [`walkinglabs/learn-harness-engineering`](https://github.com/walkinglabs/learn-harness-engineering) *(NEW v4.5)* | `gotchas.md`, `tool-registry-pattern.md`, `lifecycle-bootstrap-pattern.md` -> `skills/core/writing-for-agents/references/harness-runtime-gotchas/` + zero-dep 5-subsystem auditor `workflows/harness-init/scripts/validate-harness.mjs` -> `planner`, `docs-manager` |
-| 30 | [`google-research/harness2`](https://github.com/google-research/harness2) *(NEW v4.5)* | Distilled contrastive refinement protocol (`workflows/harness-retro/references/harness2-refinement.md`: cost-ordered lever ladder, `INV`/`DOM` split, `KEEP_BASE`, deliverable-shape invariant) -> `planner` |
+| 30 | [`google-research/harness2`](https://github.com/google-research/harness2) *(NEW v4.5, verbatim v5.1)* | Distilled contrastive refinement protocol (`workflows/harness-retro/references/harness2-refinement.md`) + **verbatim author `prompts.py` & `EXPERIMENTS/SETUP/BENCHMARKS.md`** (`workflows/harness-retro/references/harness2/`) -> `planner` |
 
 ## B. INTEGRATED — Bound via Auto-Enabled MCPs, CLIs & Live Vaults (13 Repositories)
 
@@ -51,7 +51,7 @@
 | 38 | [`github/github-mcp-server`](https://github.com/github/github-mcp-server) | Active MCP server `github` bound into `/harness:research` & `web-research-cited` |
 | 39 | [`browser-use/browser-use`](https://github.com/browser-use/browser-use) | Installed CLI `browser-use`, bound into `/harness:mmo` & `harness doctor` |
 | 40 | [`puppeteer/puppeteer`](https://github.com/puppeteer/puppeteer) | Browser automation engine paired with Playwright MCP & `agent-browser` inside `/harness:fe` & `/harness:mmo` |
-| 41 | [`abhigyanpatwari/GitNexus`](https://github.com/abhigyanpatwari/GitNexus) | Installed global CLI `gitnexus` (`v1.6.4`), referenced in `/harness:ai` & `/harness:mmo` |
+| 41 | [`abhigyanpatwari/GitNexus`](https://github.com/abhigyanpatwari/GitNexus) | Installed global CLI `gitnexus` (`v1.6.4`), monitored by `scripts/check-clis.cjs` / `harness doctor`, wired into `power-tools`, `/harness:ai`, `researcher`, & `deep-fanout-dispatch.md` (`gitnexus analyze`) |
 | 42 | [`openai/plugins`](https://github.com/openai/plugins) | Architectural patterns adopted (4-bucket token accounting, Layer-1 `<= 8000c` budget, progressive disclosure) |
 | 43 | [`volcengine/OpenViking`](https://github.com/volcengine/OpenViking) | Reference architecture for self-evolving context DBs paired with local `scripts/memory-engine.cjs` |
 
@@ -74,3 +74,9 @@
 | 56 | [`K-Dense-AI/scientific-agent-skills`](https://github.com/K-Dense-AI/scientific-agent-skills) | 98% wet-lab bio/chem/quantum niche; general analytics overlaps `polars-analytics`; `autoskill` couples to Screenpipe daemon. |
 | 57 | [`hesreallyhim/awesome-claude-code`](https://github.com/hesreallyhim/awesome-claude-code) | Pure curated link catalog (`README.md` + CSV); reference-only during `/harness:research`, zero runtime skills. |
 | 58 | [`manhit96/claude-code-vietnamese-fix`](https://github.com/manhit96/claude-code-vietnamese-fix) | Fragile npm-only minified `cli.js` regex patch superseded by Anthropic's native Vietnamese IME fix in Claude Code `v2.1.108+`. |
+
+## D. POST-ABSORBED — Curated Posts, Videos & Technical Articles (Universal Absorb Log)
+
+| # | Source URL | Type & Target Layer (`Skill/Ref` · `Script` · `Hook` · `Auto-Memory` · `Lesson Vault`) |
+|---:|---|---|
+| — | *(Auto-populated by `/harness:absorb` whenever non-repo posts, threads, videos, or blogs are absorbed)* | Tracked for deduplication alongside `~/.harness-kit/lesson-vault` (317+ YouTube/GitHub lessons). |

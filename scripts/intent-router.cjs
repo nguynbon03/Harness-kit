@@ -24,12 +24,12 @@ const ROUTE_RULES = [
     gateDomain: null,
     patterns: [
       /\babsorb\b/i,
-      /(?:hấp thụ|cherry[- ]?pick(?!\s+commit\b)|nạp vào harness|gộp vào harness)/i,
+      /(?:hấp thụ|(?<!\bgit\s)cherry[- ]?pick(?!\s+(?:commit|sha|hash)\b)|nạp vào harness|gộp vào harness)/i,
     ],
     allOfGroups: [
-      [/(?:github\.com|gitlab\.com|codeberg\.org)\/[^\s/]+\/[^\s/]+/i, /(?:học|nhặt|cherry[- ]?pick|tích hợp|harness|bơm|nạp|check|gộp|cài|hấp thụ)/i],
+      [/(?:github\.com|gitlab\.com|codeberg\.org)\/[^\s/]+\/[^\s/]+(?!\/(?:issues|pull|commit|commits|discussions|actions|compare|releases)\b)/i, /(?:học|nhặt|(?<!\bgit\s)cherry[- ]?pick|tích hợp|harness|bơm|nạp|gộp|cài|hấp thụ)/i],
       [/https?:\/\/(?:www\.)?(?:x\.com|twitter\.com|reddit\.com|youtube\.com|youtu\.be|bilibili\.com|medium\.com|substack\.com|dev\.to)\/[^\s]+/i, /(?:hấp thụ|nhặt|nạp|gộp|học|harness|absorb)/i],
-      [/(?:học|nhặt|cherry[- ]?pick|hấp thụ|nạp)/i, /\b(?:repo|github|gitlab)\b/i],
+      [/(?:học|nhặt|(?<!\bgit\s)cherry[- ]?pick|hấp thụ|nạp)/i, /\b(?:repo|github|gitlab)\b/i],
     ],
     weight: 4,
   },
@@ -161,8 +161,8 @@ const ROUTE_RULES = [
     specialist: 'git-manager',
     gateDomain: null,
     patterns: [
-      /\b(?:ship release|create pr|open pull request|merge branch|git[- ]?worktree|merge conflict|release changelog|cherry[- ]?pick commit|atomic commit)\b/i,
-      /(?:ship bản|tạo pr|tạo pull request|commit và push|đóng gói phát hành|tạo worktree|gộp nhánh|xử lý conflict git)/i,
+      /\b(?:ship release|create pr|open pull request|merge branch|git[- ]?worktree|merge conflict|release changelog|git\s+cherry[- ]?pick|cherry[- ]?pick commit|atomic commit)\b/i,
+      /(?:ship bản|tạo pr(?![a-z0-9])|tạo pull request|commit và push|đóng gói phát hành|tạo worktree|gộp nhánh|xử lý conflict git)/i,
     ],
     weight: 3,
   },
@@ -274,7 +274,7 @@ function routePrompt(prompt, opts = {}) {
   }
   const sample = raw.slice(0, MAX_ROUTE_INPUT_CHARS);
 
-  const explicitMatch = sample.match(/(?:^|\s)\/harness:([a-z0-9-]+)\b/i);
+  const explicitMatch = sample.match(/(?:^|[\s(`"'[])\/harness:([a-z0-9-]+)\b/i);
   if (explicitMatch) {
     const cmd = `/harness:${explicitMatch[1].toLowerCase()}`;
     const foundRule = ROUTE_RULES.find((r) => r.command === cmd);

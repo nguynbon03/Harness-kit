@@ -106,6 +106,7 @@ function checkAntigravityPluginHooks(hooksJsonPath, rootDir) {
     }
     const required = [
       { event: 'SessionStart', grouped: false, mode: 'session-start' },
+      { event: 'PreInvocation', grouped: false, mode: 'pre-invocation' },
       { event: 'PreToolUse', grouped: true, mode: 'pre-tool' },
       { event: 'PostToolUse', grouped: true, mode: 'post-tool' },
       { event: 'Stop', grouped: false, mode: 'stop' },
@@ -123,6 +124,8 @@ function checkAntigravityPluginHooks(hooksJsonPath, rootDir) {
           for (const g of list) {
             if (!g || typeof g.matcher !== 'string' || !g.matcher.trim()) {
               errors.push(`${hookName}.${req.event} missing non-empty matcher`);
+            } else if (req.event === 'PreToolUse' && g.matcher.trim() !== '*') {
+              errors.push(`${hookName}.PreToolUse matcher must be "*"`);
             }
           }
         }
@@ -133,10 +136,14 @@ function checkAntigravityPluginHooks(hooksJsonPath, rootDir) {
           errors.push(`${hookName}.${req.event} has no handlers`);
           continue;
         }
+        const expectedBridge = path.resolve(rootDir, 'hooks', 'bridge.cjs');
         for (const h of handlers) {
           if (!h || typeof h.command !== 'string') {
             errors.push(`${hookName}.${req.event} missing command`);
             continue;
+          }
+          if (/[;&|`]|\$\(/.test(h.command)) {
+            errors.push(`${hookName}.${req.event} forbidden shell chaining`);
           }
           const bin = extractNodeBinFromCommand(h.command);
           if (!isExecutableBinary(bin)) {
@@ -150,9 +157,11 @@ function checkAntigravityPluginHooks(hooksJsonPath, rootDir) {
             const absScript = path.resolve(rootDir, relScript);
             if (!fs.existsSync(absScript)) {
               errors.push(`${hookName}.${req.event} missing target ${relScript}`);
+            } else if (absScript !== expectedBridge) {
+              errors.push(`${hookName}.${req.event} must target hooks/bridge.cjs`);
             }
           }
-          if (!h.command.includes('bridge.cjs') || !h.command.includes(`antigravity ${req.mode}`)) {
+          if (!h.command.endsWith(`antigravity ${req.mode}`)) {
             errors.push(`${hookName}.${req.event} must route via bridge.cjs antigravity ${req.mode}`);
           }
         }
@@ -412,7 +421,7 @@ function runDoctor(opts = {}) {
   if (!opts.home) {
     const cliCheck = checkAllClis();
     checks.push({
-      name: 'External Power-Tool CLIs (15 binaries)',
+      name: `External Power-Tool CLIs (${cliCheck.total} binaries)`,
       ok: cliCheck.ok,
       detail: cliCheck.ok
         ? `${cliCheck.found.length}/${cliCheck.total} installed`

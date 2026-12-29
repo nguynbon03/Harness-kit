@@ -20,6 +20,7 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import List, Optional, Tuple
@@ -256,6 +257,11 @@ def is_sensitive_path(filepath: Path) -> bool:
     """Heuristic denylist for files that must never be shipped to a third-party API."""
     name = filepath.name
     if SENSITIVE_BASENAME_REGEX.match(name):
+        return True
+    # Check raw lowercased components BEFORE dot-stripping so dot-directories
+    # like `.ssh`, `.aws`, `.gnupg`, `.kube`, `.docker` are always caught.
+    raw_parts = {part.lower() for part in filepath.parts}
+    if raw_parts & SENSITIVE_PATH_COMPONENTS:
         return True
     # Normalize every component, not only basename: directories named
     # `api-keys`, `private_keys`, or singular `secret` are equally sensitive.
@@ -578,6 +584,7 @@ def run_cli(
     args: List[str],
     stdin_prompt: Optional[str] = None,
     extra_env: Optional[dict] = None,
+    cwd: Optional[str] = None,
 ) -> str:
     binary = shutil.which(binary_name) or binary_name
     command = [binary, *args]
@@ -589,6 +596,8 @@ def run_cli(
         "errors": "replace",
         "timeout": CLAUDE_CALL_TIMEOUT_SECONDS,
     }
+    if cwd is not None:
+        run_kwargs["cwd"] = cwd
     if stdin_prompt is not None:
         run_kwargs["input"] = stdin_prompt
     if extra_env:
@@ -668,8 +677,13 @@ def call_claude_cli(prompt: str) -> str:
         CLAUDE_SETTING_SOURCES_ARG,
         "",
         CLAUDE_STRICT_MCP_ARG,
+        "--tools",
+        "",
+        "--max-turns",
+        "1",
     ])
-    return run_cli(CLAUDE_CLI, args, prompt)
+    with tempfile.TemporaryDirectory(prefix="caveman-compress-claude-") as tmp:
+        return run_cli(CLAUDE_CLI, args, prompt, cwd=tmp)
 
 
 def call_codex_cli(prompt: str) -> str:
@@ -793,6 +807,16 @@ def call_opencode_cli(prompt: str) -> str:
                 )
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(
+            req.full_url, code, f"Refused HTTP redirect ({code}) in caveman-compress", headers, fp
+        )
+
+
+MAX_OPENAI_COMPAT_RESPONSE_BYTES = 4 * 1024 * 1024
+
+
 def call_openai_compat(prompt: str) -> str:
     """POST to any OpenAI-compatible /chat/completions (Ollama, llama.cpp,
     vLLM, LM Studio). Standard library only, so no new dependency."""
@@ -802,6 +826,11 @@ def call_openai_compat(prompt: str) -> str:
             f"{ENV_COMPRESS_MODEL} is required for provider '{PROVIDER_OPENAI_COMPAT}'"
         )
     base = os.environ.get(ENV_COMPRESS_ENDPOINT, DEFAULT_OPENAI_COMPAT_ENDPOINT).rstrip("/")
+    parsed_base = urllib.parse.urlparse(base)
+    if parsed_base.scheme not in ("http", "https") or not parsed_base.netloc:
+        raise RuntimeError(
+            f"{ENV_COMPRESS_ENDPOINT} must be an http(s) URL with a host, got: {base!r}"
+        )
     body = {"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False}
     request = urllib.request.Request(
         f"{base}/chat/completions",
@@ -813,9 +842,14 @@ def call_openai_compat(prompt: str) -> str:
         # Unredirected: urllib copies ordinary headers onto a redirect, even
         # one to another host.
         request.add_unredirected_header("Authorization", f"Bearer {api_key}")
+    opener = urllib.request.build_opener(_NoRedirectHandler())
     try:
-        with urllib.request.urlopen(request, timeout=CLAUDE_CALL_TIMEOUT_SECONDS) as response:
-            raw = response.read()
+        with opener.open(request, timeout=CLAUDE_CALL_TIMEOUT_SECONDS) as response:
+            raw = response.read(MAX_OPENAI_COMPAT_RESPONSE_BYTES + 1)
+            if len(raw) > MAX_OPENAI_COMPAT_RESPONSE_BYTES:
+                raise RuntimeError(
+                    f"{PROVIDER_OPENAI_COMPAT} response exceeded {MAX_OPENAI_COMPAT_RESPONSE_BYTES} byte safety cap"
+                )
     except urllib.error.HTTPError as error:
         detail = error.read().decode("utf-8", "replace")[:500]
         raise RuntimeError(

@@ -8,6 +8,7 @@ const ALLOWED_TARGETS = new Set(['claude', 'codex', 'antigravity']);
 const HOOK_MAP = {
   'session-start': 'session-start.cjs',
   'user-prompt': 'user-prompt-router.cjs',
+  'pre-invocation': 'user-prompt-router.cjs',
   'pre-tool': 'pre-tool-guard.cjs',
   'post-tool': 'post-tool-receipt.cjs',
   'pre-compact': 'stop-handoff.cjs',
@@ -16,6 +17,7 @@ const HOOK_MAP = {
 const EVENT_NAME_MAP = {
   'session-start': 'SessionStart',
   'user-prompt': 'UserPromptSubmit',
+  'pre-invocation': 'PreInvocation',
   'pre-tool': 'PreToolUse',
   'post-tool': 'PostToolUse',
   'pre-compact': 'PreCompact',
@@ -24,6 +26,7 @@ const EVENT_NAME_MAP = {
 const AGY_DEFAULT = {
   'session-start': '{}',
   'user-prompt': '{}',
+  'pre-invocation': '{}',
   'pre-tool': '{}',
   'post-tool': '{}',
   'pre-compact': '{"decision":""}',
@@ -39,7 +42,7 @@ if (!ALLOWED_TARGETS.has(rawTarget)) {
 }
 
 const target = rawTarget;
-const scriptName = HOOK_MAP[mode];
+const scriptName = Object.hasOwn(HOOK_MAP, mode) ? HOOK_MAP[mode] : null;
 if (!scriptName) {
   if (target === 'antigravity') {
     process.stdout.write('{}\n');
