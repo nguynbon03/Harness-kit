@@ -30,7 +30,7 @@ function isManagedSymlink(fullPath) {
     const st = fs.lstatSync(fullPath);
     if (!st.isSymbolicLink()) return false;
     const target = fs.readlinkSync(fullPath);
-    return target.includes('/scratch/MyKit/') || target.includes('/scratch/harness-kit/') || target.includes('/harness-kit/');
+    return /(?:^|\/)scratch\/(?:MyKit|harness-kit)(?:\/|$)/.test(target) || target.includes('/harness-kit/');
   } catch {
     return false;
   }
