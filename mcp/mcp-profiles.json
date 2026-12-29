@@ -4,7 +4,7 @@
   "servers": {
     "harness": {
       "transport": "mcp-stdio",
-      "purpose": "Zero-dep Harness Kit executable MCP server: harness_route, harness_gate (gitleaks/ast-grep/osv-scanner), harness_vault_search (317+ YouTube lessons), harness_memory_recall/learn, harness_script_list/run, harness_receipt_status",
+      "purpose": "Zero-dep Harness Kit executable MCP server: harness_route, harness_absorb_check, harness_gate (gitleaks/ast-grep/osv-scanner), harness_vault_search (317+ YouTube lessons), harness_memory_recall/learn, harness_script_list/run, harness_receipt_status",
       "domains": ["core", "fe", "be", "db", "devops", "security", "mmo", "growth", "data", "ai"]
     },
     "github": {
@@ -21,6 +21,12 @@
       "transport": "mcp-stdio",
       "purpose": "AST knowledge graph queries (query_graph, god_nodes, get_neighbors, shortest_path)",
       "domains": ["core", "ai", "mmo"]
+    },
+    "gitnexus": {
+      "transport": "mcp-stdio",
+      "command": "gitnexus",
+      "purpose": "Call-graph, blast-radius impact analysis, 360-degree symbol context, detect_changes, and local ONNX vector search",
+      "domains": ["core", "fe", "be", "ai", "mmo"]
     },
     "playwright": {
       "transport": "mcp-stdio",
@@ -56,8 +62,8 @@
     },
     "cognee": {
       "transport": "cli",
-      "command": "cognee",
-      "purpose": "Cross-session GraphRAG persistent memory CLI (0MB idle RAM local Mac wrapper; CLI-only, not an MCP server)",
+      "command": "cognee-mac",
+      "purpose": "Cross-session offline Mac GraphRAG memory CLI (cognee-mac remember/recall: FastEmbed + GLiNER2 + LadybugDB + LanceDB, 0MB idle RAM)",
       "domains": ["core", "ai", "data"]
     }
   }

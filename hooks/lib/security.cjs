@@ -328,6 +328,64 @@ function resolveCdTarget(seg, activeCwd) {
   return path.isAbsolute(expanded) ? path.resolve(expanded) : path.resolve(activeCwd || process.cwd(), expanded);
 }
 
+const SENSITIVE_GLOB_PATTERNS = [
+  /(?:^|\/)\.en[?*\[]/i,
+  /(?:^|\/)\.ss[?*\[]/i,
+  /(?:^|\/)\.aw[?*\[]/i,
+  /(?:^|\/)\.kub[?*\[]/i,
+  /(?:^|\/)\.gnup[?*\[]/i,
+  /(?:^|\/)\.netr[?*\[]/i,
+  /(?:^|\/)\.npmr[?*\[]/i,
+  /(?:^|\/)\.hmac[-a-z0-9_]*[?*\[]/i,
+  /(?:^|\/)id_(?:rs|ed25519|ecds|ds)[a-z0-9_]*[?*\[]/i,
+];
+
+function expandGlobCandidates(token) {
+  const results = new Set([token]);
+  if (!/[*?[\]{}]/.test(token)) return [...results];
+
+  // Expand single-level brace alternation e.g. .e{n,x}v, .en{v,x}, .env{,.bak} (capped)
+  const queue = [token];
+  const braceExpanded = [];
+  while (queue.length > 0 && braceExpanded.length < 16) {
+    const cur = queue.shift();
+    const m = cur.match(/\{([^{},]*(?:,[^{},]*)+)\}/);
+    if (!m) {
+      braceExpanded.push(cur);
+      continue;
+    }
+    const prefix = cur.slice(0, m.index);
+    const suffix = cur.slice(m.index + m[0].length);
+    for (const alt of m[1].split(',').slice(0, 8)) {
+      if (queue.length + braceExpanded.length >= 16) break;
+      queue.push(prefix + alt + suffix);
+    }
+  }
+
+  for (const item of braceExpanded) {
+    results.add(item);
+    // Strip leftover/single-item braces (e.g. {.env} -> .env) without breaking already-expanded alternatives
+    if (item.startsWith('{') || item.endsWith('}')) {
+      results.add(item.replace(/^\{+|\}+$/g, ''));
+    }
+    // Strip bracket delimiters (e.g. .en[v] -> .env, ~/.ss[h]/id_rs[a] -> ~/.ssh/id_rsa)
+    if (item.includes('[')) {
+      const stripped = item.replace(/\[([^\]]{1,4})\]/g, '$1');
+      results.add(stripped);
+      // Expand first small character class (e.g. .en[vw] -> .env, .enw)
+      const cm = item.match(/\[([^\]^-]{1,8})\]/);
+      if (cm) {
+        const prefix = item.slice(0, cm.index);
+        const suffix = item.slice(cm.index + cm[0].length).replace(/\[([^\]]{1,4})\]/g, '$1');
+        for (const ch of cm[1]) {
+          results.add(prefix + ch + suffix);
+        }
+      }
+    }
+  }
+  return [...results];
+}
+
 function checkShellCommand(cmd, baseCwd = '') {
   if (!cmd || typeof cmd !== 'string') return null;
   const trimmed = decodeQuotedString(cmd.trim());
@@ -360,19 +418,46 @@ function checkShellCommand(cmd, baseCwd = '') {
       const cleaned = rawTok
         .replace(/\\(.)/g, '$1')
         .replace(/["']/g, '')
-        .replace(/^[={]+|[}]+$/g, '')
+        .replace(/^=+/, '')
         .replace(/^\$HOME(?=\/|$)/, os.homedir())
         .replace(/^\$\{HOME\}(?=\/|$)/, os.homedir());
       if (!cleaned) continue;
 
-      const parts = cleaned.split(',');
-      for (const part of parts) {
-        const eqIdx = part.indexOf('=');
-        const candidates = eqIdx > 0 ? [part, part.slice(eqIdx + 1)] : [part];
-        for (const candidate of candidates) {
-          const hit = isSensitivePath(candidate, activeCwd);
-          if (hit) {
-            return `${hit} (in shell command)`;
+      // Expand brace/bracket globs BEFORE splitting on commas (so `.e{n,x}v`, `.en{v,x}`, `.env{,.bak}` stay intact!)
+      const preExpanded = expandGlobCandidates(cleaned);
+      for (const expandedTok of preExpanded) {
+        const parts = expandedTok.split(',');
+        for (const part of parts) {
+          const eqIdx = part.indexOf('=');
+          const baseCandidates = eqIdx > 0 ? [part, part.slice(eqIdx + 1)] : [part];
+          const expandedCandidates = [];
+          for (const bc of baseCandidates) {
+            expandedCandidates.push(bc);
+            // Inspect right-hand path of git rev:path & index-stage :0:path specs (e.g. HEAD:.env, :.env, :0:.env)
+            if (!/^(?:https?|file):\/\//i.test(bc)) {
+              const colonIdx = bc.indexOf(':');
+              if (colonIdx >= 0 && colonIdx < bc.length - 1) {
+                expandedCandidates.push(bc.slice(colonIdx + 1));
+              }
+              const lastColonIdx = bc.lastIndexOf(':');
+              if (lastColonIdx > colonIdx && lastColonIdx < bc.length - 1) {
+                expandedCandidates.push(bc.slice(lastColonIdx + 1));
+              }
+            }
+          }
+          for (const cand of expandedCandidates) {
+            for (const g of expandGlobCandidates(cand)) {
+              const hit = isSensitivePath(g, activeCwd);
+              if (hit) {
+                return `${hit} (in shell command)`;
+              }
+              const gNorm = g.replace(/\\/g, '/');
+              for (const gre of SENSITIVE_GLOB_PATTERNS) {
+                if (gre.test(gNorm)) {
+                  return `Sensitive glob pattern blocked: ${path.posix.basename(gNorm)} (in shell command)`;
+                }
+              }
+            }
           }
         }
       }

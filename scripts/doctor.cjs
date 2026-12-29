@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { ROOT, resolveStateDir, getEnabledDomains } = require('./pack-manager.cjs');
+const { ROOT, resolveStateDir, getEnabledDomains, getModes } = require('./pack-manager.cjs');
 const { verifyKit } = require('./verify-kit.cjs');
 const { verifySkillLinks, verifyDeepReferences } = require('./verify-refs.cjs');
 const { checkAllClis, checkScanners } = require('./check-clis.cjs');
@@ -405,9 +405,20 @@ function runDoctor(opts = {}) {
 
   const mcpAudit = auditCoreMcps({ home: opts.home });
   checks.push({
-    name: 'Core MCP Auto-Wiring (harness, graphify, serena, context-mode)',
+    name: `Core MCP Auto-Wiring (${(mcpAudit.required || ['harness', 'graphify', 'serena', 'gitnexus', 'context-mode']).join(', ')})`,
     ok: mcpAudit.ok,
     detail: mcpAudit.detail,
+  });
+
+  const activeModes = getModes(stateOpts);
+  const cogneeCandidates = opts.home
+    ? [path.join(home, '.local', 'bin', 'cognee-mac')]
+    : [path.join(home, '.local', 'bin', 'cognee-mac'), '/opt/homebrew/bin/cognee-mac', '/usr/local/bin/cognee-mac'];
+  const hasCogneeMac = cogneeCandidates.some((p) => isExecutableBinary(p));
+  checks.push({
+    name: 'Always-On Accelerators & Modes (RTK, Ponytail, Caveman, Cognee-Mac)',
+    ok: true,
+    detail: `rtkAuto=${activeModes.rtkAuto ? 'ON' : 'OFF'} | ponytail=${activeModes.ponytail} | caveman=${activeModes.caveman} | cognee-mac=${hasCogneeMac ? (activeModes.cogneeSync ? 'READY' : 'STANDBY') : 'optional/not-installed'}`,
   });
 
   // CLI binary

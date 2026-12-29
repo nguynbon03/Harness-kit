@@ -61,9 +61,20 @@ function resolveContextModeSpec(contextModeBin) {
   return { command: contextModeBin, args: [] };
 }
 
+function resolveGitNexusSpec(gitnexusBin) {
+  try {
+    const realBin = fs.realpathSync(gitnexusBin);
+    if (realBin.endsWith('.js') || realBin.endsWith('.mjs') || realBin.endsWith('.cjs')) {
+      return { command: resolveStableNodeBin(), args: [realBin, 'mcp'] };
+    }
+  } catch {}
+  return { command: gitnexusBin, args: ['mcp'] };
+}
+
 function getCoreMcpSpecs(target = 'antigravity') {
   const graphifyBin = findBinary(['graphify-mcp']);
   const serenaBin = findBinary(['serena']);
+  const gitnexusBin = findBinary(['gitnexus']);
   const contextModeBin = findBinary(['context-mode']);
   const specs = {};
 
@@ -87,6 +98,9 @@ function getCoreMcpSpecs(target = 'antigravity') {
         '--open-web-dashboard=false',
       ],
     };
+  }
+  if (gitnexusBin) {
+    specs.gitnexus = resolveGitNexusSpec(gitnexusBin);
   }
   if (contextModeBin) {
     specs['context-mode'] = resolveContextModeSpec(contextModeBin);
@@ -127,6 +141,28 @@ function isLegacyContextModeCommand(cmd) {
   return typeof cmd === 'string' && (cmd === 'context-mode' || cmd.endsWith('/context-mode'));
 }
 
+function isNodeCommand(cmd) {
+  if (typeof cmd !== 'string') return false;
+  const base = path.basename(cmd);
+  return base === 'node' || base === 'node.exe';
+}
+
+function isBrokenNodeEntrypoint(cmd, args) {
+  if (!isNodeCommand(cmd) || !Array.isArray(args) || args.length === 0) return false;
+  const first = String(args[0] || '');
+  if (!/\.(?:js|mjs|cjs)$/.test(first)) return false;
+  return !fs.existsSync(first);
+}
+
+function needsGitNexusReconcile(cmd, args, desired) {
+  if (!desired) return false;
+  const isLegacyBin = typeof cmd === 'string' && (cmd === 'gitnexus' || cmd.endsWith('/gitnexus'));
+  const isCellarNode = typeof cmd === 'string' && cmd.includes('/Cellar/node/');
+  const missingMcp = !Array.isArray(args) || !args.includes('mcp');
+  const brokenEntry = isBrokenNodeEntrypoint(cmd, args);
+  return isLegacyBin || isCellarNode || missingMcp || brokenEntry;
+}
+
 function reconcileExistingServer(name, existing, desired, target) {
   if (!existing || typeof existing !== 'object') return false;
   let mutated = false;
@@ -146,9 +182,17 @@ function reconcileExistingServer(name, existing, desired, target) {
     Array.isArray(desired.args) &&
     desired.args.length === 1 &&
     String(desired.args[0]).endsWith('server.bundle.mjs') &&
-    isLegacyContextModeCommand(existing.command) &&
-    (!Array.isArray(existing.args) || existing.args.length === 0)
+    (
+      (isLegacyContextModeCommand(existing.command) && (!Array.isArray(existing.args) || existing.args.length === 0)) ||
+      isBrokenNodeEntrypoint(existing.command, existing.args)
+    )
   ) {
+    existing.command = desired.command;
+    existing.args = [...desired.args];
+    mutated = true;
+  }
+
+  if (name === 'gitnexus' && needsGitNexusReconcile(existing.command, existing.args, desired)) {
     existing.command = desired.command;
     existing.args = [...desired.args];
     mutated = true;
@@ -253,15 +297,21 @@ function reconcileCodexTomlSection(raw, name, def) {
   const { start, end } = parsed.bounds;
   let changed = false;
 
-  if (
-    name === 'context-mode' &&
-    def &&
-    Array.isArray(def.args) &&
-    def.args.length === 1 &&
-    String(def.args[0]).endsWith('server.bundle.mjs') &&
-    isLegacyContextModeCommand(parsed.command) &&
-    (!Array.isArray(parsed.args) || parsed.args.length === 0)
-  ) {
+  const shouldRewriteCmdArgs =
+    (
+      name === 'context-mode' &&
+      def &&
+      Array.isArray(def.args) &&
+      def.args.length === 1 &&
+      String(def.args[0]).endsWith('server.bundle.mjs') &&
+      (
+        (isLegacyContextModeCommand(parsed.command) && (!Array.isArray(parsed.args) || parsed.args.length === 0)) ||
+        isBrokenNodeEntrypoint(parsed.command, parsed.args)
+      )
+    ) ||
+    (name === 'gitnexus' && needsGitNexusReconcile(parsed.command, parsed.args, def));
+
+  if (shouldRewriteCmdArgs) {
     let sawArgs = false;
     for (let i = start + 1; i < end; i++) {
       const stripped = lines[i].replace(/#.*$/, '').trim();
@@ -441,6 +491,11 @@ function auditCoreMcps(opts = {}) {
         const entry = servers[k];
         if (!entry || !isExecutableFile(entry.command)) {
           missing.push(`${label}:${k}(bad-command)`);
+        } else if (isBrokenNodeEntrypoint(entry.command, entry.args)) {
+          missing.push(`${label}:${k}(missing-entrypoint)`);
+        }
+        if (k === 'gitnexus' && (!Array.isArray(entry.args) || !entry.args.includes('mcp'))) {
+          missing.push(`${label}:gitnexus(missing-mcp-arg)`);
         }
         if (k === 'serena' && expectedSerenaCtx && Array.isArray(entry.args)) {
           const ctxArg = entry.args.find((a) => typeof a === 'string' && a.startsWith('--context='));
@@ -471,6 +526,11 @@ function auditCoreMcps(opts = {}) {
       }
       if (!isExecutableFile(sec.command)) {
         missing.push(`Codex:${k}(bad-command)`);
+      } else if (isBrokenNodeEntrypoint(sec.command, sec.args)) {
+        missing.push(`Codex:${k}(missing-entrypoint)`);
+      }
+      if (k === 'gitnexus' && (!Array.isArray(sec.args) || !sec.args.includes('mcp'))) {
+        missing.push('Codex:gitnexus(missing-mcp-arg)');
       }
       if (k === 'serena' && Array.isArray(sec.args)) {
         const ctxArg = sec.args.find((a) => typeof a === 'string' && a.startsWith('--context='));
@@ -510,17 +570,20 @@ function upgradeCoreTools() {
     }
   }
   const npmBin = findBinary(['npm']);
-  if (npmBin && findBinary(['context-mode'])) {
-    try {
-      const out = execFileSync(npmBin, ['update', '-g', 'context-mode'], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-        timeout: 120_000,
-      }).trim();
-      results.push({ tool: 'context-mode', ok: true, detail: out.split('\n').pop() || 'up to date' });
-    } catch (err) {
-      const msg = (err.stderr || err.message || 'failed').toString().trim().split('\n')[0];
-      results.push({ tool: 'context-mode', ok: false, detail: msg });
+  if (npmBin) {
+    for (const pkg of ['context-mode', 'gitnexus']) {
+      if (!findBinary([pkg])) continue;
+      try {
+        const out = execFileSync(npmBin, ['update', '-g', pkg], {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+          timeout: 120_000,
+        }).trim();
+        results.push({ tool: pkg, ok: true, detail: out.split('\n').pop() || 'up to date' });
+      } catch (err) {
+        const msg = (err.stderr || err.message || 'failed').toString().trim().split('\n')[0];
+        results.push({ tool: pkg, ok: false, detail: msg });
+      }
     }
   }
   return results;

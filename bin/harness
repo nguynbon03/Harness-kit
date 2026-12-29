@@ -2,12 +2,14 @@
 'use strict';
 
 const { parseArgs } = require('node:util');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { installAll } = require('../scripts/installer.cjs');
 const { runDoctor } = require('../scripts/doctor.cjs');
 const { verifyKit } = require('../scripts/verify-kit.cjs');
-const { loadDomainsManifest, getEnabledDomains, setDomainEnabled } = require('../scripts/pack-manager.cjs');
+const { loadDomainsManifest, getEnabledDomains, setDomainEnabled, getModes, setMode } = require('../scripts/pack-manager.cjs');
 const {
   deriveProjectScope,
   ensureSeeded,
@@ -17,6 +19,7 @@ const {
   recallMemory,
   buildSessionMemoryDigest,
   resolveMemoryDir,
+  redactSecrets,
 } = require('../scripts/memory-engine.cjs');
 const {
   VAULT_REMOTE_URL,
@@ -39,20 +42,70 @@ function printHelp() {
   console.log(`Harness Kit CLI v5.0.0
 
 Usage:
-  harness install                                       Sync /harness:* commands, MCPs (harness/graphify/serena/context-mode), gstack, Auto-Memory & Vault
-  harness update [--tools]                              Auto-sync Harness Kit, Lesson Vault, Core MCPs & 4 harnesses (--tools also upgrades graphify/serena/agent-reach/context-mode)
+  harness install                                       Sync /harness:* commands, 5 Core MCPs (harness/graphify/serena/gitnexus/context-mode), gstack, Auto-Memory & Vault
+  harness update [--tools]                              Auto-sync Harness Kit, Lesson Vault, Core MCPs & 4 harnesses (--tools also upgrades graphify/serena/gitnexus/agent-reach/context-mode)
   harness doctor                                        Audit health, ALL-repo links (0 404s), Core MCPs, Auto-Memory, Vault & 19 CLIs
   harness verify                                        Validate all workflows, domains, core skills, Staff agents & CORE.md
   harness domain list|enable|disable <name>             Manage all 9 first-class industry domains (alias: pack)
+  harness mode status|rtk|ponytail|caveman|cognee [val] Toggle Always-On Accelerators (rtkAuto, ponytail, caveman, cognee-mac)
   harness gate <domain|all> [dir] [--json] [--deep]     Run deterministic domain gates + gitleaks/ast-grep/osv-scanner
   harness route "<prompt>" [--json]                     Deterministic VI/EN intent router + Vault lesson lookup
   harness absorb-check "<urls or prompt>" [--json]      Pre-check repos/posts/videos/links against CHERRY_PICK_MATRIX & infer 9-domain merge targets
   harness mcp                                           Start zero-dep Harness Kit MCP stdio server (9 typed tools)
   harness script list [domain] | run <id> [-- args...]  List or run allowlisted bundled operational scripts safely
   harness progress summary|check|install-hook [dir]     Check WBS/plan/spec progress sync against changed code files
-  harness memory status|digest|learn|exp|recall|handoff Always-on cross-harness Auto-Memory & Daily Learning
+  harness memory status|digest|learn|exp|recall|handoff Always-on cross-harness Auto-Memory & Cognee-Mac GraphRAG (--graph)
   harness vault status|search|topics|connect|pull       Live connector to 317+ curated YouTube/GitHub lessons in lesson-everyday
 `);
+}
+
+function findTrustedCogneeMac(home = os.homedir()) {
+  const dirs = [path.join(home, '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin'];
+  for (const d of dirs) {
+    const candidate = path.join(d, 'cognee-mac');
+    try {
+      const real = fs.realpathSync(candidate);
+      const st = fs.statSync(real);
+      if (!st.isFile()) continue;
+      if (process.platform !== 'win32') {
+        fs.accessSync(real, fs.constants.X_OK);
+        if ((st.mode & 0o022) !== 0) continue;
+        if (typeof process.getuid === 'function') {
+          const uid = process.getuid();
+          if (st.uid !== 0 && st.uid !== uid) continue;
+        }
+      }
+      return real;
+    } catch {}
+  }
+  return null;
+}
+
+function buildSanitizedCogneeEnv() {
+  const clean = {};
+  const secretKeyRe = /(?:API_KEY|TOKEN|SECRET|PASSWORD|PRIVATE_KEY|COOKIE|SESSION|^AWS_|^GITHUB_|^GH_|^OPENAI_|^ANTHROPIC_|^GEMINI_|^GOOGLE_API)/i;
+  for (const [k, v] of Object.entries(process.env)) {
+    if (secretKeyRe.test(k)) continue;
+    clean[k] = v;
+  }
+  clean.TELEMETRY_DISABLED = '1';
+  clean.LLM_API_KEY = 'local-offline';
+  return clean;
+}
+
+function sanitizeTerminalOutput(text) {
+  return String(text || '')
+    .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\u202A-\u202E\u2066-\u2069\u200E\u200F]/g, '')
+    .trim();
+}
+
+function validateCogneeDataset(raw) {
+  const ds = String(raw || 'mac_brain').trim();
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(ds)) {
+    throw new Error(`Invalid --dataset "${ds}". Must match /^[A-Za-z0-9_-]{1,64}$/.`);
+  }
+  return ds;
 }
 
 try {
@@ -95,7 +148,7 @@ try {
       console.log(`  [SKIP] Vault pull skipped: ${e.message}`);
     }
     if (withTools) {
-      console.log('=== 2. Upgrading Core MCP/CLI Packages (graphify, serena, agent-reach, context-mode) ===');
+      console.log('=== 2. Upgrading Core MCP/CLI Packages (graphify, serena, gitnexus, agent-reach, context-mode) ===');
       for (const r of upgradeCoreTools()) {
         console.log(`  [${r.ok ? 'OK' : 'WARN'}] ${r.tool}: ${r.detail}`);
       }
@@ -104,7 +157,7 @@ try {
     if (g.ran) {
       console.log(`  [${g.ok ? 'OK' : 'WARN'}] Workspace graphify update: ${g.detail}`);
     }
-    console.log('=== 3. Auto-Enabling Core MCPs (harness, graphify, serena, context-mode) & All 4 Harnesses ===');
+    console.log('=== 3. Auto-Enabling 5 Core MCPs (harness, graphify, serena, gitnexus, context-mode) & All 4 Harnesses ===');
     const mcp = syncCoreMcps();
     console.log(`  [OK] Core MCPs: ${mcp.availableCore.join(', ')}`);
     const res = installAll();
@@ -225,14 +278,20 @@ try {
   if (cmd === 'memory') {
     ensureSeeded();
     const subArgs = argv.slice(2);
+    const cogneeMacBin = findTrustedCogneeMac();
+    const hasCogneeMac = Boolean(cogneeMacBin);
+
     if (!sub || sub === 'status') {
       const res = recallMemory('', { cwd: process.cwd() });
       const vaultIdx = loadVaultIndex();
+      const modes = getModes();
       console.log(`Auto-Memory Directory: ${resolveMemoryDir()}`);
       console.log(`  • Lessons learned:      ${res.totalLessons ?? res.lessons.length}`);
       console.log(`  • Daily experiences:    ${res.totalExperiences ?? res.experiences.length}`);
       console.log(`  • Active repo handoff:  ${res.handoff ? `${res.handoff.scope} (${res.handoff.branch || 'no-git'}, updated ${res.handoff.updatedAt})` : 'none yet'}`);
       console.log(`  • Lesson Everyday Vault:${vaultIdx ? ` CONNECTED (${vaultIdx.count} lessons: ${vaultIdx.youtubeCount} YouTube · ${vaultIdx.instincts.length} instincts · ${vaultIdx.experiencesCount} exp)` : ' not connected'}`);
+      console.log(`  • Cognee-Mac GraphRAG:  ${hasCogneeMac ? `READY (${cogneeMacBin}, 0MB idle RAM, sync=${modes.cogneeSync ? 'ON' : 'OFF'})` : 'not installed'}`);
+      console.log(`  • Always-On Modes:      rtkAuto=${modes.rtkAuto ? 'ON' : 'OFF'} · ponytail=${modes.ponytail} · caveman=${modes.caveman}`);
       process.exit(0);
     }
     if (sub === 'digest') {
@@ -249,11 +308,13 @@ try {
           consequence: { type: 'string' },
           confidence: { type: 'string' },
           source: { type: 'string' },
+          graph: { type: 'boolean' },
+          dataset: { type: 'string' },
         },
       });
       const [trigger, rule] = positionals;
       if (!trigger || !rule) {
-        console.error('Usage: harness memory learn "<trigger>" "<rule>" [--scope global|project] [--consequence "..."] [--confidence 4] [--source "..."]');
+        console.error('Usage: harness memory learn "<trigger>" "<rule>" [--scope global|project] [--consequence "..."] [--confidence 4] [--source "..."] [--graph] [--dataset mac_brain]');
         process.exit(1);
       }
       const rawScope = values.scope || 'global';
@@ -267,6 +328,27 @@ try {
         source: values.source || 'cli',
       });
       console.log(`[LEARNED] ${saved.id} [c=${saved.confidence}|hits=${saved.hits}|${saved.scope}] ${saved.trigger} -> ${saved.rule}`);
+      if (values.graph) {
+        if (!hasCogneeMac) {
+          console.error('[WARN] --graph skipped: trusted cognee-mac binary not installed');
+        } else {
+          const dataset = validateCogneeDataset(values.dataset);
+          const safeNote = redactSecrets(`When ${saved.trigger} -> ${saved.rule}${saved.consequence ? ' (why: ' + saved.consequence + ')' : ''}`);
+          try {
+            const out = execFileSync(cogneeMacBin, ['remember', safeNote, dataset], {
+              encoding: 'utf8',
+              stdio: ['ignore', 'pipe', 'pipe'],
+              env: buildSanitizedCogneeEnv(),
+              maxBuffer: 2 * 1024 * 1024,
+              timeout: 45_000,
+            });
+            const cleanOut = sanitizeTerminalOutput(out);
+            if (cleanOut) console.log(cleanOut);
+          } catch (e) {
+            console.error(`[WARN] cognee-mac sync failed: ${sanitizeTerminalOutput(e.message)}`);
+          }
+        }
+      }
       process.exit(0);
     }
     if (sub === 'exp') {
@@ -298,7 +380,17 @@ try {
       process.exit(0);
     }
     if (sub === 'recall') {
-      const query = subArgs.join(' ');
+      const { values, positionals } = parseArgs({
+        args: subArgs,
+        allowPositionals: true,
+        strict: true,
+        options: {
+          graph: { type: 'boolean' },
+          dataset: { type: 'string' },
+        },
+      });
+      const withGraph = Boolean(values.graph);
+      const query = positionals.join(' ').trim();
       const res = recallMemory(query, { cwd: process.cwd() });
       console.log(`=== Auto-Memory Lessons (${res.lessons.length}) ===`);
       for (const l of res.lessons.slice(0, 10)) {
@@ -325,6 +417,29 @@ try {
       if (res.handoff) {
         console.log(`=== Current Repo Handoff (${res.handoff.scope}) ===`);
         console.log(`  branch=${res.handoff.branch} | dirty=${res.handoff.dirtyCount} | summary=${res.handoff.summary || '(auto)'} | next=${res.handoff.nextSteps || '(none)'}`);
+      }
+      if (withGraph) {
+        if (!query) {
+          console.error('[WARN] --graph requires a non-empty search query: harness memory recall "<query>" --graph [--dataset mac_brain]');
+        } else if (!hasCogneeMac) {
+          console.error('[WARN] --graph skipped: trusted cognee-mac binary not installed');
+        } else {
+          const dataset = validateCogneeDataset(values.dataset);
+          const safeQuery = redactSecrets(query);
+          try {
+            const out = execFileSync(cogneeMacBin, ['recall', safeQuery, dataset], {
+              encoding: 'utf8',
+              stdio: ['ignore', 'pipe', 'pipe'],
+              env: buildSanitizedCogneeEnv(),
+              maxBuffer: 2 * 1024 * 1024,
+              timeout: 45_000,
+            });
+            const cleanOut = sanitizeTerminalOutput(out);
+            if (cleanOut) console.log(cleanOut);
+          } catch (e) {
+            console.error(`[WARN] cognee-mac recall failed: ${sanitizeTerminalOutput(e.message)}`);
+          }
+        }
       }
       process.exit(0);
     }
@@ -468,6 +583,29 @@ try {
     }
     console.error('Usage: harness progress summary|check|install-hook [dir] [--staged]');
     process.exit(1);
+  }
+
+  if (cmd === 'mode') {
+    if (sub === '-h' || sub === '--help') {
+      console.log('Usage: harness mode status | harness mode <rtk|ponytail|caveman|cognee> <on|off|lite|full|ultra>');
+      process.exit(0);
+    }
+    if ((!sub || sub === 'status') && argv.length <= 2) {
+      const m = getModes();
+      console.log('Harness Kit Always-On Accelerators & Modes:');
+      console.log(`  • rtk (auto-rewrite):  ${m.rtkAuto ? 'ON' : 'OFF'} (60-90% CLI token savings via PreToolUse)`);
+      console.log(`  • ponytail (YAGNI):    ${m.ponytail} (off|lite|full|ultra)`);
+      console.log(`  • caveman (terse):     ${m.caveman} (off|lite|full|ultra)`);
+      console.log(`  • cognee (GraphRAG):   ${m.cogneeSync ? 'ON' : 'OFF'} (~/.local/bin/cognee-mac 0MB idle RAM)`);
+      process.exit(0);
+    }
+    if (!arg || argv.length !== 3) {
+      console.error('Usage: harness mode status | harness mode <rtk|ponytail|caveman|cognee> <on|off|lite|full|ultra>');
+      process.exit(1);
+    }
+    const updated = setMode(sub, arg);
+    console.log(`[UPDATED] Always-On Modes: rtkAuto=${updated.rtkAuto ? 'ON' : 'OFF'} | ponytail=${updated.ponytail} | caveman=${updated.caveman} | cogneeSync=${updated.cogneeSync ? 'ON' : 'OFF'}`);
+    process.exit(0);
   }
 
   if (cmd === 'domain' || cmd === 'pack') {

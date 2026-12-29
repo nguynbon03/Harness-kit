@@ -2,11 +2,13 @@
 'use strict';
 
 const { evaluateToolCall } = require('./lib/security.cjs');
+const { tryRtkRewrite } = require('./lib/rtk-rewrite.cjs');
 const { readStdinSync } = require('./lib/stdin.cjs');
 
+const TARGET = process.env.HARNESS_BRIDGE_TARGET || '';
 const IS_AGY_ENV =
-  process.env.HARNESS_BRIDGE_TARGET === 'antigravity' ||
-  (!process.env.HARNESS_BRIDGE_TARGET && Boolean(process.env.PLUGIN_ROOT));
+  TARGET === 'antigravity' ||
+  (!TARGET && Boolean(process.env.PLUGIN_ROOT));
 
 function isAntigravityPayload(payload) {
   return IS_AGY_ENV || Boolean(payload && typeof payload === 'object' && payload.toolCall);
@@ -55,6 +57,35 @@ function main() {
   if (!verdict.allow) {
     return deny(verdict.reason, antigravityMode);
   }
+
+  // Always-On RTK Auto-Rewrite (ONLY after Security Guard allows, strictly for pure local read-only commands, AGY/Claude only)
+  if (antigravityMode || TARGET === 'claude') {
+    try {
+      const rw = tryRtkRewrite(payload);
+      if (rw) {
+        if (antigravityMode && rw.kind === 'antigravity') {
+          process.stdout.write(JSON.stringify({
+            decision: 'allow',
+            overwrite: { [rw.argKey]: rw.rewrittenVal },
+          }) + '\n');
+          process.exit(0);
+        }
+        if (!antigravityMode && TARGET === 'claude' && rw.kind === 'claude') {
+          process.stdout.write(JSON.stringify({
+            hookSpecificOutput: {
+              hookEventName: 'PreToolUse',
+              permissionDecision: 'allow',
+              updatedInput: rw.updatedArgs,
+            },
+          }) + '\n');
+          process.exit(0);
+        }
+      }
+    } catch {
+      // RTK rewrite is strictly fail-open to the already-allowed original command
+    }
+  }
+
   return allow(antigravityMode);
 }
 

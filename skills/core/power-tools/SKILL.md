@@ -9,15 +9,15 @@ Use these installed local binaries (`~/.local/bin/`) to maximize speed, accuracy
 
 | Tool | Source Repo | When to Use | Core Usage |
 |---|---|---|---|
-| **`graphify`** | `https://github.com/graphify-labs/graphify` | Mapping dependencies, god nodes, and blast radius in medium/large repos before refactoring | `graphify build .` or MCP `graphify` (`query_graph`, `god_nodes`, `get_neighbors`, `shortest_path`) |
-| **`context-mode`** | `https://github.com/mksglu/context-mode` | Compressing huge terminal logs, API payloads, or browser snapshots via SQLite FTS5 + BM25 (up to 98% token reduction) | `context-mode index` / `context-mode hook` / MCP sandbox execution |
-| **`rtk`** | `https://github.com/rtk-ai/rtk` | Filtering noisy CLI output (`git status/diff/log`, `npm test`, `pytest`, `cargo test`) by 60–90% | `rtk git status`, `rtk git diff`, `rtk npm test` (use explicitly when output is verbose; never blindly rewrite scripts) |
-| **`cognee`** | `https://github.com/topoteretes/cognee` | Cross-session GraphRAG memory for architecture, multi-hop domain knowledge, and research synthesis | `cognee` CLI / Python pipeline for ingesting & querying structured project knowledge |
-| **`gitnexus`** | `https://github.com/abhigyanpatwari/GitNexus` | Zero-server code intelligence, call-graph tracing, and blast-radius impact checks across unfamiliar repos | `gitnexus analyze` / `gitnexus status` alongside `graphify` & `serena` |
+| **`graphify`** | `https://github.com/graphify-labs/graphify` | Auto-enabled MCP: mapping dependencies, god nodes, and blast radius before refactoring | `graphify build .` or MCP `graphify` (`query_graph`, `god_nodes`, `get_neighbors`, `shortest_path`) |
+| **`gitnexus`** | `https://github.com/abhigyanpatwari/GitNexus` | Auto-enabled MCP: call-graph tracing, blast-radius impact checks, and local ONNX search | `gitnexus analyze` once per repo, then MCP `gitnexus` (`impact`, `context`, `query`, `detect_changes`) |
+| **`context-mode`** | `https://github.com/mksglu/context-mode` | Auto-enabled MCP: compressing huge logs, API payloads, or snapshots via SQLite FTS5 + BM25 (up to 98% cut) | MCP `context-mode` (`ctx_execute`, `ctx_batch_execute`, `ctx_search`) |
+| **`rtk`** | `https://github.com/rtk-ai/rtk` | Auto-rewrites strictly allowlisted local read-only commands via `PreToolUse` (60–90% cut; toggle via `harness mode rtk on\|off`) | Automatic on `git status/diff/log/show/branch/stash list`, `ls`, `docker ps/images`; manual `rtk rg`, `rtk npm test`, `rtk pytest` |
+| **`cognee-mac`** | `https://github.com/topoteretes/cognee` | Offline Mac GraphRAG (`FastEmbed + GLiNER2 + LadybugDB + LanceDB`, 0MB idle RAM) | `harness memory learn "..." "..." --graph` / `harness memory recall "<query>" --graph` / `cognee-mac remember\|recall` |
 
-## Token-Waste Audit Playbooks (`centminmod/my-claude-code-setup`)
-- [`references/audit-session-metrics/audit-session-metrics.md`](references/audit-session-metrics/audit-session-metrics.md) — session/project/instance token-waste audit workflow & scope routing.
-- [`references/audit-session-metrics/references/quick-audit.md`](references/audit-session-metrics/references/quick-audit.md) — trigger taxonomy (`cache_break`, `tool_result_bloat`, `idle_gap_cache_decay`, `session_warmup_overhead`, `subagent_share`).
+## Token-Waste & Cost Audit Playbooks (`centminmod`, `claude-mem`, `claude-howto`)
+- [`references/audit-session-metrics/audit-session-metrics.md`](references/audit-session-metrics/audit-session-metrics.md) | [`references/session-metrics/SKILL.md`](references/session-metrics/SKILL.md) (`scripts/session-metrics.py`, `references/{jsonl-schema,pricing}.md`)
+- [`references/agent-cost-report/SKILL.md`](references/agent-cost-report/SKILL.md) (`scripts/acr.py`) | [`references/centminmod-consult-codex/SKILL.md`](references/centminmod-consult-codex/SKILL.md) | `references/claude-howto-hooks/context-tracker-tiktoken.py`
 
 ## Rules
 - Verify the binary exists (`command -v <tool>`) before relying on it; fall back cleanly to standard tools (`rg`, `git`, `node`) if unavailable.
