@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "routing": "explicit-opt-in",
+  "packs": {
+    "web-saas": {
+      "description": "Fullstack SaaS & web apps: Clean Architecture APIs, Auth, Stripe/VietQR payments, SQL tuning, and modern frontend UI.",
+      "skills": ["web-saas"]
+    },
+    "ecommerce": {
+      "description": "Shopify themes/apps, storefronts, product funnels, checkout CRO, and inventory/order integrity.",
+      "skills": ["ecommerce"]
+    },
+    "browser-automation": {
+      "description": "Playwright E2E testing, stealth browser automation, scraping pipelines, and live UI QA.",
+      "skills": ["browser-automation"]
+    },
+    "growth-content": {
+      "description": "SEO/AEO audits, conversion copywriting, Vietnamese humanizing, and solopreneur content/SOP systems.",
+      "skills": ["growth-content"]
+    },
+    "devops-cloud": {
+      "description": "Cloudflare Workers, Docker containers, CI/CD pipelines, and safe zero-downtime deployment.",
+      "skills": ["devops-cloud"]
+    },
+    "data-media": {
+      "description": "Polars high-speed ETL analytics, FFmpeg audio/video processing, and Remotion programmatic video.",
+      "skills": ["data-media"]
+    }
+  }
+}

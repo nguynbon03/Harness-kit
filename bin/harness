@@ -1,0 +1,86 @@
+#!/usr/bin/env node
+'use strict';
+
+const { installAll } = require('../scripts/installer.cjs');
+const { runDoctor } = require('../scripts/doctor.cjs');
+const { verifyKit } = require('../scripts/verify-kit.cjs');
+const { loadPacksManifest, getEnabledPacks, setPackEnabled } = require('../scripts/pack-manager.cjs');
+
+const [cmd, sub, arg] = process.argv.slice(2);
+
+function printHelp() {
+  console.log(`Harness Kit CLI v1.0.0
+
+Usage:
+  harness install                 Install & sync symlinks/adapters to all harnesses
+  harness doctor                  Audit health & parity across Antigravity, Claude Code, Codex
+  harness verify                  Validate all SKILL.md, agents, and CORE.md rules
+  harness pack list               Show available opt-in domain packs & status
+  harness pack enable <name>      Enable a domain pack and re-sync symlinks
+  harness pack disable <name>     Disable a domain pack and re-sync symlinks
+`);
+}
+
+try {
+  if (!cmd || cmd === '-h' || cmd === '--help') {
+    printHelp();
+    process.exit(0);
+  }
+
+  if (cmd === 'install') {
+    const res = installAll();
+    console.log(`Installed Harness Kit across Antigravity, Claude Code, Codex, and Orca:`);
+    console.log(`  • Workflows:     ${res.workflows}`);
+    console.log(`  • Core skills:   ${res.coreSkills}`);
+    console.log(`  • Agents:        ${res.agents}`);
+    console.log(`  • Active packs:  ${res.enabledPacks.length ? res.enabledPacks.join(', ') : 'none (core only)'}`);
+    process.exit(0);
+  }
+
+  if (cmd === 'doctor') {
+    const report = runDoctor();
+    for (const c of report.checks) {
+      const icon = c.ok ? 'PASS' : 'FAIL';
+      console.log(`[${icon}] ${c.name} — ${c.detail}`);
+    }
+    process.exit(report.ok ? 0 : 1);
+  }
+
+  if (cmd === 'verify') {
+    const res = verifyKit();
+    if (res.ok) {
+      console.log(`[PASS] Kit verified: ${res.skillCount} skills/workflows, ${res.agentCount} agents, rules/CORE.md <= 100L.`);
+      process.exit(0);
+    } else {
+      for (const e of res.errors) console.error(`[FAIL] ${e}`);
+      process.exit(1);
+    }
+  }
+
+  if (cmd === 'pack') {
+    if (!sub || sub === 'list') {
+      const manifest = loadPacksManifest();
+      const enabled = new Set(getEnabledPacks());
+      for (const [name, info] of Object.entries(manifest.packs || {})) {
+        const mark = enabled.has(name) ? '[ON ]' : '[OFF]';
+        console.log(`${mark} ${name.padEnd(20)} ${info.description}`);
+      }
+      process.exit(0);
+    }
+    if ((sub === 'enable' || sub === 'disable') && arg) {
+      const updated = setPackEnabled(arg, sub === 'enable');
+      installAll();
+      console.log(`Pack "${arg}" ${sub}d. Active packs: ${updated.length ? updated.join(', ') : 'none'}`);
+      process.exit(0);
+    }
+    console.error('Usage: harness pack <list|enable <name>|disable <name>>');
+    process.exit(1);
+  }
+
+  console.error(`Unknown command: ${cmd}`);
+  printHelp();
+  process.exit(1);
+} catch (err) {
+  console.error(`[HarnessKit Error] ${err.message}`);
+  process.exit(1);
+}

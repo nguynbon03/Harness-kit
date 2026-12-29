@@ -1,0 +1,18 @@
+---
+name: writing-for-agents
+description: Authoring lean skills, AGENTS.md, CLAUDE.md, and context pointers without context rot or bloat.
+---
+
+# Writing for Agents
+
+Use when creating or editing skills, workflows, agent prompts, or `AGENTS.md`/`CLAUDE.md`.
+
+## Principles
+1. **Respect two budgets**: Always-loaded text (`AGENTS.md`, model-invoked skill descriptions) spends *context load* every turn. User-invoked commands (`disable-model-invocation: true`) spend zero context load.
+2. **Front-load context pointers**: Put the leading trigger word first, one trigger per distinct branch, no synonym padding.
+3. **Progressive disclosure**: Keep `SKILL.md` focused on ordered steps and completion criteria (<= 80 lines); push branch-specific details into sibling `references/` files behind clear pointers.
+4. **Prompt the positive**: State the exact desired behavior directly; reserve prohibitions for hard safety boundaries paired with the safe alternative.
+5. **Single source of truth**: Keep each rule in one file and let the environment (`package.json`, `--help`, directory tree) answer lookup facts.
+
+## Done means
+- File is concise, non-duplicative, uses harness-agnostic actions, and ends with a binary `Done means` check.

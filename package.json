@@ -1,0 +1,20 @@
+{
+  "name": "harness-kit",
+  "version": "1.0.0",
+  "description": "Unified Lean AI Engineering Harness Kit for Antigravity, Claude Code, Codex CLI, and Orca",
+  "license": "MIT",
+  "private": true,
+  "bin": {
+    "harness": "./bin/harness"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "install:kit": "node ./bin/harness install",
+    "doctor": "node ./bin/harness doctor",
+    "pack:list": "node ./bin/harness pack list",
+    "verify": "node ./bin/harness verify",
+    "test": "node --test tests/*.test.cjs"
+  }
+}

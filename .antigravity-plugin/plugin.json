@@ -1,0 +1,8 @@
+{
+  "name": "harness-kit",
+  "displayName": "Harness Kit",
+  "version": "1.0.0",
+  "description": "Lean multi-harness AI engineering kit with explicit workflows, opt-in domain packs, and fail-closed security hooks.",
+  "category": "Developer Tools",
+  "license": "MIT"
+}
