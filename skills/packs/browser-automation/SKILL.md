@@ -1,16 +1,17 @@
 ---
 name: pack-browser-automation
-description: Browser automation pack for Playwright E2E tests, resilient scraping/crawling, and live visual QA verification.
+description: Browser automation & E2E QA pack combining Agent-Browser, Playwright Web-Testing, Chrome-Profile management, and Stealth Browser scripts.
 ---
 
-# Domain Pack: Browser Automation & Crawling
+# Domain Pack: Browser Automation & Live QA (48 Files)
 
-Enable via `harness pack enable browser-automation` when building crawlers, E2E suites, or browser QA flows.
+Enable via `harness pack enable browser-automation` for E2E testing, browser automation, Chrome profile workflows, or live UI verification.
 
-## Focus Areas
-1. **Selector Stability**: Prefer role/label/testid locators and explicit condition-based waits over fragile CSS paths or fixed `sleep()`.
-2. **Resilient Extraction**: Rate limiting, bounded retries with backoff, structured schema validation, and clean checkpoint/resume state.
-3. **Visual QA**: Verify real network requests, console errors, and desktop + mobile screenshots against live rendered DOM.
+## Absorbed Verbatim Playbooks & Scripts
+- **Agent Browser**: [`references/agent-browser/SKILL.md`](references/agent-browser/SKILL.md)
+- **Playwright Web Testing**: [`references/web-testing/SKILL.md`](references/web-testing/SKILL.md)
+- **Chrome Profile Manager**: [`references/chrome-profile/SKILL.md`](references/chrome-profile/SKILL.md)
+- **Stealth & Anti-Flake Browser**: [`references/browser-stealth/SKILL.md`](references/browser-stealth/SKILL.md)
 
 ## Done means
-- Automation/E2E suite runs reproducibly without flaky sleeps and exits `0`.
+- Automation/E2E suite runs deterministically with condition-based waits (zero fixed sleeps) and exits `0`.

@@ -6,6 +6,7 @@ const os = require('node:os');
 const { ROOT, getEnabledPacks } = require('./pack-manager.cjs');
 const { verifyKit } = require('./verify-kit.cjs');
 const { verifySkillLinks } = require('./verify-refs.cjs');
+const { checkAllClis } = require('./check-clis.cjs');
 
 function checkSymlinkTarget(linkPath, expectedSubstr) {
   try {
@@ -186,6 +187,18 @@ function runDoctor(opts = {}) {
     ok: binCheck.ok,
     detail: binCheck.detail,
   });
+
+  // External Power-Tool CLIs (only enforced when checking real host HOME)
+  if (!opts.home) {
+    const cliCheck = checkAllClis();
+    checks.push({
+      name: 'External Power-Tool CLIs (15 binaries)',
+      ok: cliCheck.ok,
+      detail: cliCheck.ok
+        ? `${cliCheck.found.length}/${cliCheck.total} installed (graphify, context-mode, rtk, cognee, agent-reach, scrapling, browser-use...)`
+        : `missing: ${cliCheck.missing.join(', ')}`,
+    });
+  }
 
   const allOk = checks.every((c) => c.ok);
   return { ok: allOk, checks };

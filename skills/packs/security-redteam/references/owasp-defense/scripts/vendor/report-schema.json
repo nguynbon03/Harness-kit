@@ -1,0 +1,14 @@
+{
+  "$comment": "Canonical OWASP Findings Validation Schema for validate-findings.cjs",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "title", "verdict"],
+    "additionalProperties": true,
+    "properties": {
+      "id": { "type": "string", "minLength": 1, "visibleContent": true },
+      "title": { "type": "string", "minLength": 3, "visibleContent": true },
+      "verdict": { "type": "string", "enum": ["confirmed", "needs_validation", "rejected"] }
+    }
+  }
+}

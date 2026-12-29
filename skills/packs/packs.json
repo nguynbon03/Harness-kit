@@ -3,40 +3,44 @@
   "routing": "explicit-opt-in",
   "packs": {
     "web-saas": {
-      "description": "Fullstack SaaS & web apps: Clean Architecture APIs, Auth, Stripe/VietQR payments, SQL tuning, Unslop & Taste-Skill UI.",
+      "description": "Fullstack Web/Mobile/SaaS: Backend APIs, Better-Auth, Stripe/VietQR, SQL Tuning, Unslop, Taste-Skill, UI-UX-Pro-Max, React, Three.js/Shaders.",
       "skills": ["web-saas"]
     },
     "ecommerce": {
-      "description": "Shopify themes/apps, storefronts, product funnels, checkout CRO, and inventory/order integrity.",
+      "description": "E-Commerce & Shopify: Liquid/Hydrogen themes, storefronts, checkout CRO, product funnels, and inventory-safe order flows.",
       "skills": ["ecommerce"]
     },
     "browser-automation": {
-      "description": "Playwright E2E testing, stealth browser automation, scraping pipelines, and live UI QA.",
+      "description": "Browser QA & E2E: Agent-Browser, Playwright Web-Testing, Chrome-Profile management, and Stealth Browser automation.",
       "skills": ["browser-automation"]
     },
     "mmo-scraping": {
-      "description": "MMO workflows, stealth scraping & site cloning (Scrapling, browser-use, Puppeteer, ai-website-cloner, Agent-Reach).",
+      "description": "MMO, Stealth Scraping & Site Cloning: Scrapling, Agent-Reach, AI Website Cloner, 4-Stage Web Cloner, browser-use, and Puppeteer.",
       "skills": ["mmo-scraping"]
     },
     "security-redteam": {
-      "description": "Deep AppSec & Red-Team hardening (cloudflare/security-audit-skill + SnailSploit/Claude-Red).",
+      "description": "AppSec & Red-Team: Cloudflare Security Audit, Claude-Red, OWASP Defense, Prompt Guard, Security Scan, and CTI Expert.",
       "skills": ["security-redteam"]
     },
     "reverse-cli": {
-      "description": "Reverse engineering, CLI-Anything wrapping, GitNexus/Graphify indexing, and Karpathy autoresearch loops.",
+      "description": "Reverse Engineering & CLI Wrapping: CLI-Anything, Karpathy Autoresearch, Graphify AST, Repomix, GKG, and REA Reverse.",
       "skills": ["reverse-cli"]
     },
     "growth-content": {
-      "description": "SEO/AEO audits, conversion copywriting, blader/humanizer (EN) + humanizer-tieng-viet (VI).",
+      "description": "Growth, SEO/AEO & Copywriting: blader/humanizer (EN), humanizer-tieng-viet (VI), Copywriting, CRO, and Solopreneur Work Intel.",
       "skills": ["growth-content"]
     },
     "devops-cloud": {
-      "description": "Cloudflare Workers, Docker containers, CI/CD pipelines, 7-tier resolve_env.py, and zero-downtime deploys.",
+      "description": "DevOps & Cloud: Cloudflare Workers, Docker multi-stage, CI/CD Deploy, and 7-tier resolve_env.py.",
       "skills": ["devops-cloud"]
     },
     "data-media": {
-      "description": "Polars ETL analytics, FFmpeg/Remotion video, Obsidian skills, and Google Colab CLI integration.",
+      "description": "Data, Office Docs & Media: Polars ETL, FFmpeg/Media Studio, Remotion Video, Office Docs (docx/pdf/pptx/xlsx), Mermaid/Excalidraw, Obsidian, Colab.",
       "skills": ["data-media"]
+    },
+    "ai-llm-mcp": {
+      "description": "AI Agents & MCP Engineering: MCP Builder, CodeMode MCP, Context Engineering, AI Multimodal, Google ADK, Cognee GraphRAG, Sequential Thinking.",
+      "skills": ["ai-llm-mcp"]
     }
   }
 }

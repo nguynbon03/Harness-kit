@@ -1,16 +1,16 @@
 ---
 name: pack-devops-cloud
-description: DevOps & cloud pack for Cloudflare Workers, Docker multi-stage builds, CI/CD workflows, and safe zero-downtime deploys.
+description: DevOps & Cloud pack with full ClaudeKit DevOps & Deploy playbooks, Cloudflare Workers/Docker multi-stage scripts, and 7-tier resolve_env.py (52 files).
 ---
 
-# Domain Pack: DevOps & Cloud
+# Domain Pack: DevOps, Cloudflare & Cloud Deploy (52 Files)
 
-Enable via `harness pack enable devops-cloud` when deploying Workers, containers, or CI/CD pipelines.
+Enable via `harness pack enable devops-cloud` for Cloudflare Workers, Docker containers, CI/CD workflows, and safe zero-downtime releases.
 
-## Focus Areas
-1. **Cloudflare Workers**: Clean `wrangler.jsonc`, typed bindings (D1/KV/R2/DO), local dev verification before production deploy.
-2. **Containers**: Minimal multi-stage Dockerfiles, non-root runtime user, pinned base images, explicit `.dockerignore`.
-3. **Safe Ship**: Pre-deploy health checks, secret injection via env/platform secrets (never baked in), and documented rollback steps.
+## Absorbed Verbatim Playbooks & Scripts
+- **DevOps & Cloud Infra**: [`references/devops/SKILL.md`](references/devops/SKILL.md)
+- **Deployment Workflows**: [`references/deploy/SKILL.md`](references/deploy/SKILL.md) | [`references/cloudflare-docker-deploy/SKILL.md`](references/cloudflare-docker-deploy/SKILL.md)
+- **7-Tier `.env` Resolver**: `scripts/resolve_env.py`
 
 ## Done means
-- Build/deploy dry-run or staging verification exits `0` with zero secrets in artifacts.
+- Build/deploy checks exit `0`, zero secrets leak into images/logs, and rollback path is verified.

@@ -1,0 +1,28 @@
+{
+  "repo": "Panniantong/Agent-Reach",
+  "localSkillDir": "agent-reach",
+  "topLevelItemsCount": 19,
+  "topLevelItems": [
+    ".github",
+    ".gitignore",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "README.md",
+    "REPO_MANIFEST.json",
+    "SECURITY.md",
+    "SKILL.md",
+    "SKILL_en.md",
+    "agent_reach",
+    "constraints.txt",
+    "docs",
+    "llms.txt",
+    "pyproject.toml",
+    "references",
+    "scripts",
+    "test.sh",
+    "tests"
+  ],
+  "upstream": "Panniantong/Agent-Reach",
+  "upstreamSource": "manifest"
+}

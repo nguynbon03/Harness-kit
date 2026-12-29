@@ -11,7 +11,7 @@ test('Harness Kit integrity passes (skills, workflows, agents, CORE.md)', () => 
   const res = verifyKit();
   assert.equal(res.ok, true, `Kit verification errors: ${res.errors.join('; ')}`);
   assert.equal(res.agentCount, 14);
-  assert.equal(res.skillCount, 34);
+  assert.equal(res.skillCount, 35);
 });
 
 test('All SKILL.md entrypoint relative links resolve on disk (0 broken links)', () => {

@@ -1,17 +1,17 @@
 ---
 name: pack-web-saas
-description: Fullstack SaaS engineering pack for Clean Architecture APIs, Auth, Stripe/VietQR payments, SQL indexing, and responsive UI.
+description: Fullstack Web, Mobile & SaaS pack combining Backend Clean Arch, Better-Auth, Stripe/VietQR, SQL Tuning, Unslop, Taste-Skill, UI-UX-Pro-Max, React, Mobile, Three.js & Shaders.
 ---
 
-# Domain Pack: Web & SaaS
+# Domain Pack: Web, Mobile & SaaS (316 Files)
 
-Enable via `harness pack enable web-saas` when building web apps or SaaS products.
+Enable via `harness pack enable web-saas` when building web apps, mobile apps, or SaaS products.
 
-## Focus Areas
-1. **Backend & API**: Hexagonal/Clean Architecture boundaries, strict input validation, idempotent mutations, clear error envelopes.
-2. **Auth & Billing**: Session/OAuth/RBAC checks on every endpoint; webhook HMAC verification + idempotency ledger + row locks on Stripe/VietQR/Polar orders.
-3. **Database**: ESR composite index order (Equality, Sort, Range), zero-downtime expand-contract migrations, `EXPLAIN ANALYZE` on hot queries.
-4. **Frontend UI (Anti-Slop)**: Read [`references/unslop/SKILL.md`](references/unslop/SKILL.md) (verbatim from `heydamir/unslop` + `scripts/snapshot.mjs` & `story.mjs`) for intentional typography, 60-30-10 palette, responsive mobile navigation, and live visual QA.
+## Absorbed Verbatim Playbooks & Scripts
+- **Backend, Auth & Payments**: [`references/backend-development/SKILL.md`](references/backend-development/SKILL.md) | [`references/better-auth/SKILL.md`](references/better-auth/SKILL.md) | [`references/payment-integration/SKILL.md`](references/payment-integration/SKILL.md) | [`references/payment-vietqr-stripe/SKILL.md`](references/payment-vietqr-stripe/SKILL.md)
+- **Database & SQL Tuning**: [`references/databases/SKILL.md`](references/databases/SKILL.md) | [`references/db-sql-tuning/SKILL.md`](references/db-sql-tuning/SKILL.md)
+- **Frontend UI & Anti-Slop**: [`references/unslop/SKILL.md`](references/unslop/SKILL.md) | [`references/taste-skill/`](references/taste-skill/) | [`references/ui-ux-pro-max/SKILL.md`](references/ui-ux-pro-max/SKILL.md) | [`references/frontend-design/SKILL.md`](references/frontend-design/SKILL.md) | [`references/react-best-practices/SKILL.md`](references/react-best-practices/SKILL.md) | [`references/web-design-guidelines/SKILL.md`](references/web-design-guidelines/SKILL.md)
+- **Frameworks, Mobile & 3D**: [`references/web-frameworks/SKILL.md`](references/web-frameworks/SKILL.md) | [`references/tanstack/SKILL.md`](references/tanstack/SKILL.md) | [`references/mobile-development/SKILL.md`](references/mobile-development/SKILL.md) | [`references/threejs/SKILL.md`](references/threejs/SKILL.md) | [`references/shader/SKILL.md`](references/shader/SKILL.md)
 
 ## Done means
-- End-to-end API, DB migration, auth/payment edge cases, and live UI checks pass with `exit 0`.
+- End-to-end API, DB migration, auth/payment 4-flow edge cases, and live UI visual QA pass with `exit 0`.
