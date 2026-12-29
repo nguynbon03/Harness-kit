@@ -118,6 +118,7 @@ function main() {
 
   const coreSpecs = getCoreMcpSpecs(target);
   const mcpLabels = {
+    harness: 'harness (gate/route/vault/memory/scripts)',
     graphify: 'graphify (AST code graph)',
     serena: 'serena (LSP symbols)',
     'context-mode': 'context-mode (FTS5 compression)',

@@ -396,7 +396,7 @@ function runDoctor(opts = {}) {
 
   const mcpAudit = auditCoreMcps({ home: opts.home });
   checks.push({
-    name: 'Core MCP Auto-Wiring (graphify, serena, context-mode)',
+    name: 'Core MCP Auto-Wiring (harness, graphify, serena, context-mode)',
     ok: mcpAudit.ok,
     detail: mcpAudit.detail,
   });

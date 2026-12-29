@@ -2,6 +2,11 @@
   "schema_version": 3,
   "description": "Unified MCP Server & Local CLI Accelerator Registry for Harness Kit v4.5 (Antigravity, Claude Code, Codex CLI, Orca)",
   "servers": {
+    "harness": {
+      "transport": "mcp-stdio",
+      "purpose": "Zero-dep Harness Kit executable MCP server: harness_route, harness_gate (gitleaks/ast-grep/osv-scanner), harness_vault_search (317+ YouTube lessons), harness_memory_recall/learn, harness_script_list/run, harness_receipt_status",
+      "domains": ["core", "fe", "be", "db", "devops", "security", "mmo", "growth", "data", "ai"]
+    },
     "github": {
       "transport": "mcp-stdio",
       "purpose": "Live GitHub repo trees, file reads, PRs, issues, actions, and code search",

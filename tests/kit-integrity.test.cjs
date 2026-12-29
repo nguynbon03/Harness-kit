@@ -55,7 +55,7 @@ test('SessionStart hook emits Antigravity protojson by default and Claude/Codex 
   assert.match(agyMsg, /HarnessKit v4\.5/);
   assert.match(agyMsg, /5-Angle Consultant/);
   assert.match(agyMsg, /Deep-Ref Fan-Out/);
-  assert.match(agyMsg, /Auto-Active MCPs: graphify/);
+  assert.match(agyMsg, /Auto-Active MCPs: harness.*graphify/);
   assert.match(agyMsg, /\/harness:init/);
   assert.match(agyMsg, /\/harness:fe/);
   assert.match(agyMsg, /Auto-Memory & Daily Learning/);

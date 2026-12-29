@@ -165,10 +165,32 @@ function verifyReceipt(entry, opts = {}) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+function readRecentReceipts(opts = {}) {
+  const stateDir = resolveStateDir(opts);
+  const receiptsPath = opts.receiptsPath || path.join(stateDir, 'receipts.jsonl');
+  const limit = Math.max(1, Math.min(500, Number(opts.limit) || 100));
+  if (!fs.existsSync(receiptsPath)) return [];
+  try {
+    const lines = fs.readFileSync(receiptsPath, 'utf8').split(/\r?\n/).filter(Boolean);
+    const slice = lines.slice(-limit);
+    const out = [];
+    for (const line of slice) {
+      try {
+        const parsed = JSON.parse(line);
+        if (parsed && typeof parsed === 'object') out.push(parsed);
+      } catch {}
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 module.exports = {
   VERIFY_SEG_RE,
   isVerificationCommand,
   isExitAuthoritative,
   recordReceipt,
   verifyReceipt,
+  readRecentReceipts,
 };

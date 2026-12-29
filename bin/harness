@@ -28,6 +28,7 @@ const {
 } = require('../scripts/lesson-vault.cjs');
 const { syncCoreMcps, upgradeCoreTools, refreshWorkspaceGraph } = require('../scripts/mcp-sync.cjs');
 const { runGate, listScripts, runAllowlistedScript } = require('../scripts/gate-runner.cjs');
+const { routePrompt, formatCompactRouteHint } = require('../scripts/intent-router.cjs');
 const { summarizeTrackers, checkCommitProgressSync, installGitPreCommitHook } = require('../hooks/lib/progress-sync.cjs');
 
 const argv = process.argv.slice(2);
@@ -43,6 +44,8 @@ Usage:
   harness verify                                        Validate all workflows, domains, core skills, agents & CORE.md
   harness domain list|enable|disable <name>             Manage all 9 first-class industry domains (alias: pack)
   harness gate <domain|all> [dir] [--json] [--deep]     Run deterministic domain gates + gitleaks/ast-grep/osv-scanner
+  harness route "<prompt>" [--json]                     Deterministic VI/EN intent router + Vault lesson lookup
+  harness mcp                                           Start zero-dep Harness Kit MCP stdio server (8 typed tools)
   harness script list [domain] | run <id> [-- args...]  List or run allowlisted bundled operational scripts safely
   harness progress summary|check|install-hook [dir]     Check WBS/plan/spec progress sync against changed code files
   harness memory status|digest|learn|exp|recall|handoff Always-on cross-harness Auto-Memory & Daily Learning
@@ -342,6 +345,34 @@ try {
     }
     console.error('Usage: harness memory <status|digest|learn|exp|recall|handoff>');
     process.exit(1);
+  }
+
+  if (cmd === 'mcp') {
+    const mcpServerPath = path.resolve(__dirname, '..', 'scripts', 'mcp-server.cjs');
+    const { spawnSync } = require('node:child_process');
+    const r = spawnSync(process.execPath, [mcpServerPath], { stdio: 'inherit' });
+    process.exit(r.status ?? 0);
+  }
+
+  if (cmd === 'route') {
+    const rawArgs = argv.slice(1);
+    const asJson = rawArgs.includes('--json');
+    const promptText = rawArgs.filter((a) => a !== '--json').join(' ');
+    const routed = routePrompt(promptText, { cwd: process.cwd() });
+    if (asJson) {
+      console.log(JSON.stringify(routed, null, 2));
+    } else if (!routed.matched) {
+      console.log('No specific workflow matched (general conversational prompt).');
+    } else {
+      console.log(formatCompactRouteHint(routed));
+      if (routed.vaultLessons && routed.vaultLessons.length > 0) {
+        console.log('Matching Lesson-Everyday Vault:');
+        for (const l of routed.vaultLessons) {
+          console.log(`  - [${l.topic}] ${l.title}${l.source ? ' -> ' + l.source : ''}`);
+        }
+      }
+    }
+    process.exit(0);
   }
 
   if (cmd === 'gate') {

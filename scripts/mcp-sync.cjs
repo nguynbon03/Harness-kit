@@ -69,6 +69,10 @@ function getCoreMcpSpecs(target = 'antigravity') {
   const contextModeBin = findBinary(['context-mode']);
   const specs = {};
 
+  const harnessServer = path.resolve(__dirname, 'mcp-server.cjs');
+  if (fs.existsSync(harnessServer)) {
+    specs.harness = { command: resolveStableNodeBin(), args: [harnessServer] };
+  }
   if (graphifyBin) {
     specs.graphify = { command: graphifyBin, args: [] };
   }
