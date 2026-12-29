@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { getEnabledPacks } = require('../scripts/pack-manager.cjs');
+const { getEnabledDomains } = require('../scripts/pack-manager.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -33,16 +33,15 @@ function loadBootstrapSkill() {
 }
 
 function main() {
-  const packs = getEnabledPacks();
-  const packLabel = packs.length > 0 ? packs.join(', ') : 'none (core only)';
+  const domains = getEnabledDomains();
+  const domainLabel = domains.length > 0 ? domains.map((d) => `/harness:${d}`).join(' ') : 'none';
   const tools = detectPowerTools();
   const toolsLabel = tools.length > 0 ? tools.join(', ') : 'none';
   const bootstrap = loadBootstrapSkill();
 
-  const header = `[HarnessKit v2.2] Auto-Pipeline Active | Workflows: /init /research /grill /spec /plan /build /fix /review /ship /retro | Packs: ${packLabel} | Tools: ${toolsLabel}`;
+  const header = `[HarnessKit v4.0] Auto-Pipeline Active | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
   const msg = bootstrap ? `${header}\n\n${bootstrap}` : header;
 
-  // Check explicit bridge target FIRST to prevent cross-harness env leakage (e.g. Claude spawning Codex)
   const target = process.env.HARNESS_BRIDGE_TARGET || '';
   if (target === 'claude' || target === 'codex') {
     process.stdout.write(JSON.stringify({
@@ -52,7 +51,6 @@ function main() {
       },
     }) + '\n');
   } else if (target === 'antigravity' || (!target && !process.env.CLAUDE_PLUGIN_ROOT)) {
-    // Antigravity strict protojson schema for SessionStart
     process.stdout.write(JSON.stringify({
       injectSteps: [{ systemMessage: { systemMessage: msg } }],
     }) + '\n');

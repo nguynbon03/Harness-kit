@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
-const { ROOT, resolveStateDir, getEnabledPacks, loadPacksManifest } = require('./pack-manager.cjs');
+const { ROOT, resolveStateDir, getEnabledDomains, loadDomainsManifest } = require('./pack-manager.cjs');
 const { parseFrontmatter } = require('./verify-kit.cjs');
 
 const PRESERVED_USER_SKILLS = new Set(['agent-reach', 'humanizer-tieng-viet', 'orca-cli', '.venv']);
@@ -18,7 +18,6 @@ function ensureDir(dir) {
 }
 
 function resolveStableNodeBin() {
-  // Never pin versioned Homebrew Cellar path (/opt/homebrew/Cellar/node/X.Y.Z/bin/node)
   for (const candidate of ['/opt/homebrew/bin/node', '/usr/local/bin/node']) {
     if (fs.existsSync(candidate)) return candidate;
   }
@@ -58,7 +57,6 @@ function backupToCentralDir(srcPath, home, isMove = false) {
     fs.copyFileSync(srcPath, dest);
     try { fs.chmodSync(dest, 0o600); } catch {}
   }
-  // Keep at most 20 recent backups
   try {
     const entries = fs.readdirSync(backupsDir)
       .map((name) => ({ name, mtime: fs.statSync(path.join(backupsDir, name)).mtimeMs }))
@@ -156,6 +154,74 @@ function stripManagedHooks(entries, bridgePath) {
   });
 }
 
+function generateClaudeCommands(commandItems, targetDir) {
+  // Native Claude Code slash command namespace: ~/.claude/commands/harness/<cmd>.md -> /harness:<cmd>
+  ensureDir(targetDir);
+  for (const f of fs.readdirSync(targetDir).filter((x) => x.endsWith('.md'))) {
+    const full = path.join(targetDir, f);
+    if (fs.readFileSync(full, 'utf8').includes(CLAUDE_MANAGED_MARKER)) {
+      fs.unlinkSync(full);
+    }
+  }
+  for (const item of commandItems) {
+    const cmdSlug = item.name.replace(/^harness-/, '');
+    const raw = fs.readFileSync(path.join(item.fullPath, 'SKILL.md'), 'utf8');
+    const fm = parseFrontmatter(raw) || {};
+    const body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, '').trim();
+    const out = [
+      '---',
+      `description: ${JSON.stringify(fm.description || '')}`,
+      fm['argument-hint'] ? `argument-hint: ${JSON.stringify(fm['argument-hint'])}` : null,
+      CLAUDE_MANAGED_MARKER,
+      '---',
+      '',
+      `<!-- Source dir: ${item.fullPath} -->`,
+      body,
+      '',
+    ].filter((x) => x !== null).join('\n');
+    fs.writeFileSync(path.join(targetDir, `${cmdSlug}.md`), out, 'utf8');
+  }
+}
+
+function generateCodexSkills(commandItems, codexSkillsDir, home, rootDir) {
+  // Codex Agent Skills spec requires ^[a-z0-9-]{1,64}$ (no colon) matching directory name
+  ensureDir(codexSkillsDir);
+  cleanManagedSymlinks(codexSkillsDir, rootDir);
+  // Prune previously generated managed harness-* wrapper dirs
+  for (const entry of fs.readdirSync(codexSkillsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !entry.name.startsWith('harness-')) continue;
+    const skFile = path.join(codexSkillsDir, entry.name, 'SKILL.md');
+    if (fs.existsSync(skFile) && fs.readFileSync(skFile, 'utf8').includes(CLAUDE_MANAGED_MARKER)) {
+      fs.rmSync(path.join(codexSkillsDir, entry.name), { recursive: true, force: true });
+    }
+  }
+  for (const item of commandItems) {
+    const destDir = path.join(codexSkillsDir, item.name);
+    ensureDir(destDir);
+    const raw = fs.readFileSync(path.join(item.fullPath, 'SKILL.md'), 'utf8');
+    const fm = parseFrontmatter(raw) || {};
+    const body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, '').trim();
+    const out = [
+      '---',
+      `name: ${item.name}`,
+      `description: ${JSON.stringify(fm.description || '')}`,
+      CLAUDE_MANAGED_MARKER,
+      '---',
+      '',
+      body,
+      '',
+    ].join('\n');
+    fs.writeFileSync(path.join(destDir, 'SKILL.md'), out, 'utf8');
+    // Symlink sibling references/ and scripts/ if present so relative links resolve inside Codex too
+    for (const sub of ['references', 'scripts']) {
+      const srcSub = path.join(item.fullPath, sub);
+      if (fs.existsSync(srcSub)) {
+        safeSymlink(srcSub, path.join(destDir, sub), home, rootDir);
+      }
+    }
+  }
+}
+
 function generateClaudeAgents(agentsSrcDir, targetDir, home, rootDir = ROOT) {
   try {
     const st = fs.lstatSync(targetDir);
@@ -180,7 +246,6 @@ function generateClaudeAgents(agentsSrcDir, targetDir, home, rootDir = ROOT) {
     if (!SAFE_AGENT_NAME_RE.test(name)) throw new Error(`Unsafe agent name "${name}" in ${f}`);
     const body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, '');
     const isReadOnly = fm.read_only === 'true';
-    // Strictly read-only tools for verifiers (NO Bash)
     const tools = isReadOnly
       ? 'Read, Grep, Glob'
       : 'Read, Edit, MultiEdit, Write, Grep, Glob, Bash';
@@ -218,7 +283,6 @@ function generateCodexAgents(agentsSrcDir, targetDir, home) {
   } catch {}
   ensureDir(targetDir);
 
-  // Only prune files explicitly marked as HarnessKit-managed
   for (const f of fs.readdirSync(targetDir).filter((x) => x.endsWith('.toml'))) {
     const full = path.join(targetDir, f);
     const content = fs.readFileSync(full, 'utf8');
@@ -313,26 +377,24 @@ function installAll(opts = {}) {
   const claudeSettingsPath = path.join(home, '.claude', 'settings.json');
   const codexHooksPath = path.join(home, '.codex', 'hooks.json');
 
-  // Validate existing JSON configs upfront BEFORE mutating any directories
   const claudeCfg = readJsonObject(claudeSettingsPath);
   const codexCfg = readJsonObject(codexHooksPath);
 
-  const enabledPacks = opts.enabledPacks || getEnabledPacks({ home, stateDir: opts.stateDir });
-  const packsManifest = loadPacksManifest(root);
+  const enabledDomains = opts.enabledDomains || opts.enabledPacks || getEnabledDomains({ home, root, stateDir: opts.stateDir });
+  const domainsManifest = loadDomainsManifest(root);
 
   const workflows = listDirs(path.join(root, 'workflows'));
   const coreSkills = listDirs(path.join(root, 'skills', 'core'));
-  const activePackSkills = [];
-  for (const packName of enabledPacks) {
-    const packDef = packsManifest.packs && packsManifest.packs[packName];
-    if (!packDef) continue;
-    for (const sk of packDef.skills || []) {
-      const fullPath = path.join(root, 'skills', 'packs', sk);
-      if (fs.existsSync(path.join(fullPath, 'SKILL.md'))) {
-        activePackSkills.push({ name: `pack-${sk}`, fullPath });
-      }
+  const activeDomains = [];
+  for (const key of enabledDomains) {
+    const def = domainsManifest.domains && domainsManifest.domains[key];
+    if (!def) continue;
+    const fullPath = path.join(root, 'skills', 'domains', def.dir);
+    if (fs.existsSync(path.join(fullPath, 'SKILL.md'))) {
+      activeDomains.push({ name: def.dir, fullPath });
     }
   }
+  const allHarnessCommands = [...workflows, ...activeDomains];
 
   const agentsSrc = path.join(root, 'agents');
   const bridgePath = path.join(root, 'hooks', 'bridge.cjs');
@@ -343,29 +405,24 @@ function installAll(opts = {}) {
   ensureDir(binDir);
   safeSymlink(path.join(root, 'bin', 'harness'), path.join(binDir, 'harness'), home, root);
 
-  // 2. Antigravity (~/.gemini/config/plugins/HarnessKit, skills, agents, GEMINI.md/CLAUDE.md)
+  // 2. Antigravity (~/.gemini/config/plugins/HarnessKit, /harness:* commands, agents)
   const agyConfigDir = path.join(home, '.gemini', 'config');
   const agyPluginsDir = path.join(agyConfigDir, 'plugins');
   ensureDir(agyPluginsDir);
   const oldMyKitPlugin = path.join(agyPluginsDir, 'MyKit');
-  if (isManagedSymlink(oldMyKitPlugin, root)) {
-    fs.unlinkSync(oldMyKitPlugin);
-  }
+  if (isManagedSymlink(oldMyKitPlugin, root)) fs.unlinkSync(oldMyKitPlugin);
   safeSymlink(root, path.join(agyPluginsDir, 'HarnessKit'), home, root);
 
-  // Replace any legacy MyKit GEMINI.md/CLAUDE.md symlinks in ~/.gemini/config
   for (const ruleFile of ['GEMINI.md', 'CLAUDE.md']) {
     const p = path.join(agyConfigDir, ruleFile);
-    if (isManagedSymlink(p, root)) {
-      safeSymlink(coreRule, p, home, root);
-    }
+    if (isManagedSymlink(p, root)) safeSymlink(coreRule, p, home, root);
   }
 
   const agySkillsDir = path.join(agyConfigDir, 'skills');
   ensureDir(agySkillsDir);
   cleanManagedSymlinks(agySkillsDir, root);
-  for (const wf of workflows) {
-    safeSymlink(wf.fullPath, path.join(agySkillsDir, wf.name), home, root);
+  for (const cmdItem of allHarnessCommands) {
+    safeSymlink(cmdItem.fullPath, path.join(agySkillsDir, cmdItem.name), home, root);
   }
 
   const agyAgentsDir = path.join(home, '.gemini', 'antigravity', 'agents');
@@ -375,40 +432,35 @@ function installAll(opts = {}) {
     safeSymlink(path.join(agentsSrc, f), path.join(agyAgentsDir, f), home, root);
   }
 
-  // 3. Shared ~/.agents/skills (core skills + enabled packs)
+  // 3. Shared ~/.agents/skills (14 core skills — strictly valid Agent Skills names without colon)
   const sharedAgentsSkills = path.join(home, '.agents', 'skills');
   ensureDir(sharedAgentsSkills);
   cleanManagedSymlinks(sharedAgentsSkills, root);
-  for (const sk of [...coreSkills, ...activePackSkills]) {
+  for (const sk of coreSkills) {
     safeSymlink(sk.fullPath, path.join(sharedAgentsSkills, sk.name), home, root);
   }
 
-  // 4. Claude Code (~/.claude)
+  // 4. Claude Code (~/.claude) — native /harness:<cmd> via ~/.claude/commands/harness/<cmd>.md + core skills
   const claudeDir = path.join(home, '.claude');
   ensureDir(claudeDir);
   safeSymlink(coreRule, path.join(claudeDir, 'CLAUDE.md'), home, root);
   generateClaudeAgents(agentsSrc, path.join(claudeDir, 'agents'), home, root);
+  generateClaudeCommands(allHarnessCommands, path.join(claudeDir, 'commands', 'harness'));
 
   const claudeSkillsDir = path.join(claudeDir, 'skills');
   ensureDir(claudeSkillsDir);
   cleanManagedSymlinks(claudeSkillsDir, root);
-  for (const item of [...workflows, ...coreSkills, ...activePackSkills]) {
-    safeSymlink(item.fullPath, path.join(claudeSkillsDir, item.name), home, root);
+  for (const sk of coreSkills) {
+    safeSymlink(sk.fullPath, path.join(claudeSkillsDir, sk.name), home, root);
   }
   mergeClaudeHooks(claudeSettingsPath, bridgePath, claudeCfg, home);
 
-  // 5. Codex CLI (~/.codex) — only workflows in ~/.codex/skills to avoid duplicating ~/.agents/skills
+  // 5. Codex CLI (~/.codex) — spec-compliant harness-<cmd> skills (no colon) + native .toml agents
   const codexDir = path.join(home, '.codex');
   ensureDir(codexDir);
   safeSymlink(coreRule, path.join(codexDir, 'AGENTS.md'), home, root);
   generateCodexAgents(agentsSrc, path.join(codexDir, 'agents'), home);
-
-  const codexSkillsDir = path.join(codexDir, 'skills');
-  ensureDir(codexSkillsDir);
-  cleanManagedSymlinks(codexSkillsDir, root);
-  for (const wf of workflows) {
-    safeSymlink(wf.fullPath, path.join(codexSkillsDir, wf.name), home, root);
-  }
+  generateCodexSkills(allHarnessCommands, path.join(codexDir, 'skills'), home, root);
   mergeCodexHooks(codexHooksPath, bridgePath, codexCfg, home);
 
   // 6. Orca mirror (macOS & Linux XDG)
@@ -428,8 +480,10 @@ function installAll(opts = {}) {
 
   return {
     workflows: workflows.length,
+    domains: activeDomains.length,
     coreSkills: coreSkills.length,
-    enabledPacks,
+    enabledDomains,
+    enabledPacks: enabledDomains,
     agents: fs.readdirSync(agentsSrc).filter((x) => x.endsWith('.md')).length,
   };
 }

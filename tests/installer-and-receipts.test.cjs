@@ -42,8 +42,18 @@ test('Installer fixes broken ~/.claude/agents symlink, preserves custom Codex ag
 
   const res = installAll({ home: fakeHome });
   assert.equal(res.workflows, 11);
+  assert.equal(res.domains, 9);
   assert.equal(res.coreSkills, 14);
   assert.equal(res.agents, 14);
+
+  // Verify Claude /harness:* native commands and Codex harness-* spec-compliant skills exist
+  assert.equal(fs.existsSync(path.join(fakeHome, '.claude', 'commands', 'harness', 'init.md')), true);
+  assert.equal(fs.existsSync(path.join(fakeHome, '.claude', 'commands', 'harness', 'fe.md')), true);
+  assert.equal(fs.existsSync(path.join(fakeHome, '.codex', 'skills', 'harness-fe', 'SKILL.md')), true);
+  assert.match(
+    fs.readFileSync(path.join(fakeHome, '.codex', 'skills', 'harness-fe', 'SKILL.md'), 'utf8'),
+    /^name: harness-fe$/m
+  );
 
   // Run twice to verify idempotency (no duplicate hooks)
   installAll({ home: fakeHome });

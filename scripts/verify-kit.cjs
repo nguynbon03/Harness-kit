@@ -34,9 +34,9 @@ function verifyKit(rootDir = ROOT) {
   const seenNames = new Set();
 
   const buckets = [
-    { label: 'workflow', dir: path.join(rootDir, 'workflows'), requireUserInvocable: true },
-    { label: 'core-skill', dir: path.join(rootDir, 'skills', 'core'), requireUserInvocable: false },
-    { label: 'pack-skill', dir: path.join(rootDir, 'skills', 'packs'), requireUserInvocable: false },
+    { label: 'workflow', dir: path.join(rootDir, 'workflows'), requireHarnessPrefix: true },
+    { label: 'domain', dir: path.join(rootDir, 'skills', 'domains'), requireHarnessPrefix: true },
+    { label: 'core-skill', dir: path.join(rootDir, 'skills', 'core'), requireHarnessPrefix: false },
   ];
 
   let skillCount = 0;
@@ -60,27 +60,35 @@ function verifyKit(rootDir = ROOT) {
         errors.push(`Duplicate skill/workflow name: "${fm.name}"`);
       }
       seenNames.add(fm.name);
-      if (bucket.requireUserInvocable && fm['user-invocable'] !== 'true') {
-        errors.push(`workflow ${item.name}: must set user-invocable: true`);
+      if (bucket.requireHarnessPrefix) {
+        if (fm['user-invocable'] !== 'true') {
+          errors.push(`${bucket.label} ${item.name}: must set user-invocable: true`);
+        }
+        if (!fm.name.startsWith('harness:')) {
+          errors.push(`${bucket.label} ${item.name}: frontmatter name "${fm.name}" must start with "harness:"`);
+        }
+        if (!item.name.startsWith('harness-')) {
+          errors.push(`${bucket.label} ${item.name}: directory name must start with "harness-"`);
+        }
       }
     }
   }
 
-  // Cross-check packs.json <-> skills/packs/*
-  const packsManifestPath = path.join(rootDir, 'skills', 'packs', 'packs.json');
-  if (fs.existsSync(packsManifestPath)) {
+  // Cross-check domains.json <-> skills/domains/harness-*
+  const domainsManifestPath = path.join(rootDir, 'skills', 'domains', 'domains.json');
+  if (!fs.existsSync(domainsManifestPath)) {
+    errors.push('Missing skills/domains/domains.json');
+  } else {
     try {
-      const manifest = JSON.parse(fs.readFileSync(packsManifestPath, 'utf8'));
-      for (const [packName, def] of Object.entries(manifest.packs || {})) {
-        for (const sk of def.skills || []) {
-          const skPath = path.join(rootDir, 'skills', 'packs', sk, 'SKILL.md');
-          if (!fs.existsSync(skPath)) {
-            errors.push(`packs.json pack "${packName}" references missing skill "${sk}"`);
-          }
+      const manifest = JSON.parse(fs.readFileSync(domainsManifestPath, 'utf8'));
+      for (const [key, def] of Object.entries(manifest.domains || {})) {
+        const skPath = path.join(rootDir, 'skills', 'domains', def.dir, 'SKILL.md');
+        if (!fs.existsSync(skPath)) {
+          errors.push(`domains.json "${key}" references missing "${def.dir}/SKILL.md"`);
         }
       }
     } catch (e) {
-      errors.push(`Invalid packs.json: ${e.message}`);
+      errors.push(`Invalid domains.json: ${e.message}`);
     }
   }
 

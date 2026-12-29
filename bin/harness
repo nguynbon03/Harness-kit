@@ -4,20 +4,20 @@
 const { installAll } = require('../scripts/installer.cjs');
 const { runDoctor } = require('../scripts/doctor.cjs');
 const { verifyKit } = require('../scripts/verify-kit.cjs');
-const { loadPacksManifest, getEnabledPacks, setPackEnabled } = require('../scripts/pack-manager.cjs');
+const { loadDomainsManifest, getEnabledDomains, setDomainEnabled } = require('../scripts/pack-manager.cjs');
 
 const [cmd, sub, arg] = process.argv.slice(2);
 
 function printHelp() {
-  console.log(`Harness Kit CLI v1.0.0
+  console.log(`Harness Kit CLI v4.0.0
 
 Usage:
-  harness install                 Install & sync symlinks/adapters to all harnesses
-  harness doctor                  Audit health & parity across Antigravity, Claude Code, Codex
-  harness verify                  Validate all SKILL.md, agents, and CORE.md rules
-  harness pack list               Show available opt-in domain packs & status
-  harness pack enable <name>      Enable a domain pack and re-sync symlinks
-  harness pack disable <name>     Disable a domain pack and re-sync symlinks
+  harness install                    Install & sync /harness:* commands, agents & hooks to all harnesses
+  harness doctor                     Audit health, /harness:* parity & 15 CLIs across all harnesses
+  harness verify                     Validate all workflows, domains, core skills, agents & CORE.md
+  harness domain list                Show all 9 first-class industry domains (alias: pack list)
+  harness domain enable <name>       Enable a domain (fe, be, db, devops, security, mmo, growth, data, ai)
+  harness domain disable <name>      Disable a domain and re-sync
 `);
 }
 
@@ -29,11 +29,11 @@ try {
 
   if (cmd === 'install') {
     const res = installAll();
-    console.log(`Installed Harness Kit across Antigravity, Claude Code, Codex, and Orca:`);
-    console.log(`  • Workflows:     ${res.workflows}`);
-    console.log(`  • Core skills:   ${res.coreSkills}`);
-    console.log(`  • Agents:        ${res.agents}`);
-    console.log(`  • Active packs:  ${res.enabledPacks.length ? res.enabledPacks.join(', ') : 'none (core only)'}`);
+    console.log(`Installed Harness Kit v4.0 across Antigravity, Claude Code, Codex, and Orca:`);
+    console.log(`  • Workflows (/harness:*):  ${res.workflows}`);
+    console.log(`  • Domains   (/harness:*):  ${res.domains} (${res.enabledDomains.join(', ')})`);
+    console.log(`  • Core skills:             ${res.coreSkills}`);
+    console.log(`  • Specialist agents:       ${res.agents}`);
     process.exit(0);
   }
 
@@ -49,7 +49,7 @@ try {
   if (cmd === 'verify') {
     const res = verifyKit();
     if (res.ok) {
-      console.log(`[PASS] Kit verified: ${res.skillCount} skills/workflows, ${res.agentCount} agents, rules/CORE.md <= 100L.`);
+      console.log(`[PASS] Kit verified: ${res.skillCount} workflows/domains/core skills, ${res.agentCount} agents, rules/CORE.md <= 100L.`);
       process.exit(0);
     } else {
       for (const e of res.errors) console.error(`[FAIL] ${e}`);
@@ -57,30 +57,29 @@ try {
     }
   }
 
-  if (cmd === 'pack') {
+  if (cmd === 'domain' || cmd === 'pack') {
     if (!sub || sub === 'list') {
-      const manifest = loadPacksManifest();
-      const enabled = new Set(getEnabledPacks());
-      for (const [name, info] of Object.entries(manifest.packs || {})) {
+      const manifest = loadDomainsManifest();
+      const enabled = new Set(getEnabledDomains());
+      for (const [name, info] of Object.entries(manifest.domains || {})) {
         const mark = enabled.has(name) ? '[ON ]' : '[OFF]';
-        console.log(`${mark} ${name.padEnd(20)} ${info.description}`);
+        console.log(`${mark} /harness:${name.padEnd(10)} ${info.description}`);
       }
       process.exit(0);
     }
     if ((sub === 'enable' || sub === 'disable') && arg && process.argv.length === 5) {
-      const prev = getEnabledPacks();
-      const updated = setPackEnabled(arg, sub === 'enable');
+      const prev = getEnabledDomains();
+      const updated = setDomainEnabled(arg, sub === 'enable');
       try {
         installAll();
       } catch (err) {
-        // Roll back config on install failure
-        setPackEnabled(arg, prev.includes(arg));
+        setDomainEnabled(arg, prev.includes(arg));
         throw err;
       }
-      console.log(`Pack "${arg}" ${sub}d. Active packs: ${updated.length ? updated.join(', ') : 'none'}`);
+      console.log(`Domain "/harness:${arg}" ${sub}d. Active domains: ${updated.length ? updated.join(', ') : 'none'}`);
       process.exit(0);
     }
-    console.error('Usage: harness pack <list|enable <name>|disable <name>>');
+    console.error('Usage: harness domain <list|enable <name>|disable <name>>');
     process.exit(1);
   }
 

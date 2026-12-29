@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { ROOT, getEnabledPacks } = require('./pack-manager.cjs');
+const { ROOT, getEnabledDomains } = require('./pack-manager.cjs');
 const { verifyKit } = require('./verify-kit.cjs');
 const { verifySkillLinks } = require('./verify-refs.cjs');
 const { checkAllClis } = require('./check-clis.cjs');
@@ -67,10 +67,10 @@ function runDoctor(opts = {}) {
 
   const kitCheck = verifyKit(root);
   checks.push({
-    name: 'Kit Integrity (frontmatter, <=80L, packs, bidi)',
+    name: 'Kit Integrity (frontmatter, /harness:*, <=80L, bidi)',
     ok: kitCheck.ok,
     detail: kitCheck.ok
-      ? `${kitCheck.skillCount} skills/workflows, ${kitCheck.agentCount} agents`
+      ? `${kitCheck.skillCount} workflows/domains/core skills, ${kitCheck.agentCount} agents`
       : kitCheck.errors.join('; '),
   });
 
@@ -93,22 +93,22 @@ function runDoctor(opts = {}) {
   });
 
   const agySkills = countValidEntries(path.join(home, '.gemini', 'config', 'skills'));
+  const enabledDomains = getEnabledDomains({ home, root, stateDir: opts.stateDir });
   checks.push({
-    name: 'Antigravity `/` Menu Hygiene',
-    ok: agySkills.total >= 10 && agySkills.broken === 0,
-    detail: `${agySkills.total} entries (${agySkills.broken} broken) in ~/.gemini/config/skills`,
+    name: 'Antigravity `/harness:*` Menu Hygiene',
+    ok: agySkills.total >= (11 + enabledDomains.length) && agySkills.broken === 0,
+    detail: `${agySkills.total} entries (${agySkills.broken} broken, ${enabledDomains.length} active domains: ${enabledDomains.join(', ')})`,
   });
 
-  // Shared ~/.agents/skills
+  // Shared ~/.agents/skills (14 core skills, zero colon violation)
   const shared = countValidEntries(path.join(home, '.agents', 'skills'));
-  const packs = getEnabledPacks({ home, stateDir: opts.stateDir });
   checks.push({
-    name: 'Shared ~/.agents/skills (Layer-1 Budget)',
+    name: 'Shared ~/.agents/skills (Layer-1 Core Budget)',
     ok: shared.total >= 14 && shared.broken === 0,
-    detail: `${shared.total} entries (${shared.broken} broken, active packs: ${packs.join(', ') || 'none'})`,
+    detail: `${shared.total} entries (${shared.broken} broken)`,
   });
 
-  // Claude Code
+  // Claude Code (rules, native agents, /harness:* commands, hooks)
   const claudeRule = checkSymlinkTarget(path.join(home, '.claude', 'CLAUDE.md'), 'CORE.md');
   const claudeAgentsPath = path.join(home, '.claude', 'agents');
   let claudeAgentsOk = false;
@@ -122,14 +122,18 @@ function runDoctor(opts = {}) {
       const managed = files.filter((f) =>
         fs.readFileSync(path.join(claudeAgentsPath, f), 'utf8').includes('managed_by: harness-kit')
       ).length;
-      claudeAgentsOk = managed >= 6;
+      claudeAgentsOk = managed >= 14;
       claudeAgentsDetail = `${managed}/${files.length} managed native Claude agents`;
     }
   } catch {}
+  const claudeCmdDir = path.join(home, '.claude', 'commands', 'harness');
+  const claudeCmdCount = fs.existsSync(claudeCmdDir)
+    ? fs.readdirSync(claudeCmdDir).filter((x) => x.endsWith('.md')).length
+    : 0;
   checks.push({
-    name: 'Claude Code Rules & Native Agents',
-    ok: claudeRule.ok && claudeAgentsOk,
-    detail: `CLAUDE.md: ${claudeRule.ok ? 'ok' : claudeRule.detail} | agents: ${claudeAgentsDetail}`,
+    name: 'Claude Code Rules, `/harness:*` Commands & Native Agents',
+    ok: claudeRule.ok && claudeAgentsOk && claudeCmdCount >= (11 + enabledDomains.length),
+    detail: `CLAUDE.md: ${claudeRule.ok ? 'ok' : claudeRule.detail} | /harness:*: ${claudeCmdCount} cmds | agents: ${claudeAgentsDetail}`,
   });
 
   const claudeHooks = checkHooksJson(
@@ -154,6 +158,10 @@ function runDoctor(opts = {}) {
       }
     }
   }
+  const codexSkillsDir = path.join(home, '.codex', 'skills');
+  const codexHarnessSkills = fs.existsSync(codexSkillsDir)
+    ? fs.readdirSync(codexSkillsDir).filter((x) => x.startsWith('harness-')).length
+    : 0;
   const codexHooks = checkHooksJson(
     path.join(home, '.codex', 'hooks.json'),
     ['SessionStart', 'PreToolUse', 'PostToolUse', 'Stop'],
@@ -162,12 +170,12 @@ function runDoctor(opts = {}) {
   const codexTomlPath = path.join(home, '.codex', 'config.toml');
   const codexHooksEnabled = !fs.existsSync(codexTomlPath) || /hooks\s*=\s*true/.test(fs.readFileSync(codexTomlPath, 'utf8'));
   checks.push({
-    name: 'Codex CLI Parity',
-    ok: codexRule.ok && codexManaged >= 6 && codexHooks.ok && codexHooksEnabled,
-    detail: `AGENTS.md: ${codexRule.ok ? 'ok' : 'bad'} | managed agents: ${codexManaged} .toml | hooks: ${codexHooks.detail} | config.toml hooks: ${codexHooksEnabled ? 'on' : 'OFF'}`,
+    name: 'Codex CLI Parity (`$harness-*` skills & `.toml` agents)',
+    ok: codexRule.ok && codexManaged >= 14 && codexHarnessSkills >= (11 + enabledDomains.length) && codexHooks.ok && codexHooksEnabled,
+    detail: `AGENTS.md: ${codexRule.ok ? 'ok' : 'bad'} | skills: ${codexHarnessSkills} harness-* | agents: ${codexManaged} .toml | hooks: ${codexHooks.detail} | config.toml: ${codexHooksEnabled ? 'on' : 'OFF'}`,
   });
 
-  // Orca (checked if present on host)
+  // Orca
   const orcaBase = process.platform === 'darwin'
     ? path.join(home, 'Library', 'Application Support', 'orca', 'antigravity-chat')
     : path.join(process.env.XDG_CONFIG_HOME || path.join(home, '.config'), 'orca', 'antigravity-chat');
@@ -188,14 +196,13 @@ function runDoctor(opts = {}) {
     detail: binCheck.detail,
   });
 
-  // External Power-Tool CLIs (only enforced when checking real host HOME)
   if (!opts.home) {
     const cliCheck = checkAllClis();
     checks.push({
       name: 'External Power-Tool CLIs (15 binaries)',
       ok: cliCheck.ok,
       detail: cliCheck.ok
-        ? `${cliCheck.found.length}/${cliCheck.total} installed (graphify, context-mode, rtk, cognee, agent-reach, scrapling, browser-use...)`
+        ? `${cliCheck.found.length}/${cliCheck.total} installed`
         : `missing: ${cliCheck.missing.join(', ')}`,
     });
   }

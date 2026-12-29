@@ -1,6 +1,6 @@
 {
   "name": "harness-kit",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "Unified Lean AI Engineering Harness Kit for Antigravity, Claude Code, Codex CLI, and Orca",
   "license": "MIT",
   "private": true,

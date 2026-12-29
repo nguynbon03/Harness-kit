@@ -1,0 +1,19 @@
+---
+name: harness:be
+description: Use when building Backend APIs, Clean Architecture, Auth (Better-Auth), Payments (Stripe/VietQR), Web Frameworks, or Shopify E-Commerce (backend, API, auth, thanh toán, shopify).
+user-invocable: true
+argument-hint: "<API, auth, payment, or backend task>"
+---
+
+# `/harness:be` — Backend APIs, Auth, Payments & E-Commerce (90 Files)
+
+Invoke for server architecture, REST/RPC contracts, authentication/RBAC, billing/webhooks, or Shopify apps/storefronts.
+
+## Verbatim Sub-Skills & Playbooks
+- **Backend & Frameworks**: [`references/backend-development/SKILL.md`](references/backend-development/SKILL.md) | [`references/web-frameworks/SKILL.md`](references/web-frameworks/SKILL.md)
+- **Authentication & Sessions**: [`references/better-auth/SKILL.md`](references/better-auth/SKILL.md)
+- **Payments & Webhooks**: [`references/payment-integration/SKILL.md`](references/payment-integration/SKILL.md) | [`references/payment-vietqr-stripe/SKILL.md`](references/payment-vietqr-stripe/SKILL.md)
+- **E-Commerce & Shopify**: [`references/shopify/SKILL.md`](references/shopify/SKILL.md)
+
+## Specialist & Gate
+- Pair with `backend-architect` + `security-auditor`; verify all 4 flows (happy, retry/idempotency, row locks, authz) with `exit 0` tests.

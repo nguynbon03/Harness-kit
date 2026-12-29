@@ -23,7 +23,7 @@ Before submitting any audit, verify every item against real code (`file:line`):
 
 1. **Threat-Model & Surface Discovery**:
    - Inspect changed files (`git diff --name-only`) and trace all entrypoints (HTTP routes, RPC handlers, webhooks, CLI args, file parsers, hook scripts).
-   - Consult `skills/packs/security-redteam/references/cloudflare-audit/` and `skills/packs/security-redteam/references/claude-red/` when deeper domain attack-class checklists apply.
+   - Consult `skills/domains/harness-security/references/cloudflare-audit/` and `skills/domains/harness-security/references/claude-red/` when deeper domain attack-class checklists apply.
 2. **Trace Untrusted Data End-to-End**:
    - Follow every user-controlled or external input from ingestion $\rightarrow$ validation $\rightarrow$ business logic $\rightarrow$ DB/shell/network sink $\rightarrow$ response/log output.
 3. **Verify Exploitability (Zero Speculative FUD)**:

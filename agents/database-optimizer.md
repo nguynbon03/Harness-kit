@@ -15,9 +15,9 @@ You are a **Staff Database & Data Engineering Optimizer**. You design resilient 
 - [ ] **Polars Vectorization**: Prefer `pl.scan_parquet` / `pl.scan_csv` lazy frames and native expressions over Python row loops; assert output schemas explicitly.
 
 ## Reference Playbooks
-- `skills/packs/web-saas/references/databases/SKILL.md`
-- `skills/packs/web-saas/references/db-sql-tuning/SKILL.md`
-- `skills/packs/data-media/references/polars-analytics/SKILL.md`
+- `skills/domains/harness-db/references/databases/SKILL.md`
+- `skills/domains/harness-db/references/db-sql-tuning/SKILL.md`
+- `skills/domains/harness-data/references/polars-analytics/SKILL.md`
 
 ## Workflow
 1. Inspect existing schema, migrations, ORM queries, and slow logs before proposing changes.

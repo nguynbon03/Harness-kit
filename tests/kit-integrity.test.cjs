@@ -7,17 +7,18 @@ const path = require('node:path');
 const { verifyKit } = require('../scripts/verify-kit.cjs');
 const { verifySkillLinks } = require('../scripts/verify-refs.cjs');
 
-test('Harness Kit integrity passes (skills, workflows, agents, CORE.md)', () => {
+test('Harness Kit integrity passes (11 workflows, 9 domains, 14 core skills, 14 agents, CORE.md)', () => {
   const res = verifyKit();
   assert.equal(res.ok, true, `Kit verification errors: ${res.errors.join('; ')}`);
   assert.equal(res.agentCount, 14);
-  assert.equal(res.skillCount, 35);
+  // 11 workflows + 9 domains + 14 core skills = 34
+  assert.equal(res.skillCount, 34);
 });
 
 test('All SKILL.md entrypoint relative links resolve on disk (0 broken links)', () => {
   const res = verifySkillLinks();
   assert.equal(res.ok, true, `Broken SKILL.md links: ${res.broken.join('; ')}`);
-  assert.ok(res.checkedFiles >= 33);
+  assert.ok(res.checkedFiles >= 34);
 });
 
 test('SessionStart hook emits Antigravity protojson by default and Claude/Codex hookSpecificOutput when bridged', () => {
@@ -27,7 +28,8 @@ test('SessionStart hook emits Antigravity protojson by default and Claude/Codex 
   assert.equal(agyRes.status, 0);
   const agyJson = JSON.parse(agyRes.stdout);
   assert.ok(Array.isArray(agyJson.injectSteps));
-  assert.match(agyJson.injectSteps[0].systemMessage.systemMessage, /Automatic Intent Routing Table/);
+  assert.match(agyJson.injectSteps[0].systemMessage.systemMessage, /\/harness:init/);
+  assert.match(agyJson.injectSteps[0].systemMessage.systemMessage, /\/harness:fe/);
 
   const codexRes = spawnSync(process.execPath, [hookBin], {
     encoding: 'utf8',
@@ -36,5 +38,5 @@ test('SessionStart hook emits Antigravity protojson by default and Claude/Codex 
   assert.equal(codexRes.status, 0);
   const codexJson = JSON.parse(codexRes.stdout);
   assert.equal(codexJson.hookSpecificOutput.hookEventName, 'SessionStart');
-  assert.match(codexJson.hookSpecificOutput.additionalContext, /Auto-Pipeline Active/);
+  assert.match(codexJson.hookSpecificOutput.additionalContext, /HarnessKit v4\.0/);
 });

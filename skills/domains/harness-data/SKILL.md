@@ -1,0 +1,19 @@
+---
+name: harness:data
+description: Use for Polars ETL analytics, FFmpeg video/audio pipelines, Remotion video, Office docs (docx/pdf/pptx/xlsx), Mermaid/Excalidraw diagrams, Obsidian, or Colab GPU (data, video, ffmpeg, pdf, excel, obsidian, colab).
+user-invocable: true
+argument-hint: "<ETL, video, office doc, diagram, or Colab task>"
+---
+
+# `/harness:data` — Data ETL, Media Production, Office Docs & Obsidian (226 Files)
+
+Invoke for high-speed Polars analytics, FFmpeg/Remotion media workflows, polished Office documents, diagrams, or Colab notebooks.
+
+## Verbatim Sub-Skills & Scripts
+- **Data & GPU Notebooks**: [`references/polars-analytics/SKILL.md`](references/polars-analytics/SKILL.md) | [`references/colab-operator/SKILL.md`](references/colab-operator/SKILL.md)
+- **Video & Audio Production**: [`references/media-processing/SKILL.md`](references/media-processing/SKILL.md) | [`references/media-studio/SKILL.md`](references/media-studio/SKILL.md) | [`references/remotion/SKILL.md`](references/remotion/SKILL.md)
+- **Office Docs**: [`references/office-docs/docx/SKILL.md`](references/office-docs/docx/SKILL.md) | [`references/office-docs/pdf/SKILL.md`](references/office-docs/pdf/SKILL.md) | [`references/office-docs/pptx/SKILL.md`](references/office-docs/pptx/SKILL.md) | [`references/office-docs/xlsx/SKILL.md`](references/office-docs/xlsx/SKILL.md)
+- **Diagrams & Knowledge Vault**: [`references/mermaidjs-v11/SKILL.md`](references/mermaidjs-v11/SKILL.md) | [`references/excalidraw/SKILL.md`](references/excalidraw/SKILL.md) | [`references/obsidian-skills/`](references/obsidian-skills/)
+
+## Specialist & Gate
+- Pair with `media-producer` or `database-optimizer`; validate output artifacts on disk (`exit 0`).

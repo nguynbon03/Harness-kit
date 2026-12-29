@@ -17,15 +17,15 @@ function resolveConfigPath(opts = {}) {
   return path.join(resolveStateDir(opts), 'config.json');
 }
 
-function loadPacksManifest(rootDir = ROOT) {
-  return JSON.parse(fs.readFileSync(path.join(rootDir, 'skills', 'packs', 'packs.json'), 'utf8'));
+function loadDomainsManifest(rootDir = ROOT) {
+  return JSON.parse(fs.readFileSync(path.join(rootDir, 'skills', 'domains', 'domains.json'), 'utf8'));
 }
 
 function loadConfig(opts = {}) {
   const cfgPath = resolveConfigPath(opts);
-  if (!fs.existsSync(cfgPath)) return { enabledPacks: [] };
+  if (!fs.existsSync(cfgPath)) return {};
   const raw = fs.readFileSync(cfgPath, 'utf8').trim();
-  if (!raw) return { enabledPacks: [] };
+  if (!raw) return {};
   const parsed = JSON.parse(raw);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error(`Invalid JSON object in ${cfgPath}`);
@@ -44,33 +44,42 @@ function saveConfig(cfg, opts = {}) {
   fs.renameSync(tmp, cfgPath);
 }
 
-function getEnabledPacks(opts = {}) {
+function getEnabledDomains(opts = {}) {
+  const rootDir = opts.root || ROOT;
+  const manifest = loadDomainsManifest(rootDir);
+  const valid = new Set(Object.keys(manifest.domains || {}));
   const cfg = loadConfig(opts);
-  return Array.isArray(cfg.enabledPacks) ? cfg.enabledPacks : [];
+  if (Array.isArray(cfg.enabledDomains)) {
+    return cfg.enabledDomains.filter((d) => valid.has(d));
+  }
+  return (manifest.default_enabled || []).filter((d) => valid.has(d));
 }
 
-function setPackEnabled(packName, enabled, opts = {}) {
+function setDomainEnabled(domainName, enabled, opts = {}) {
   const rootDir = opts.root || ROOT;
-  const manifest = loadPacksManifest(rootDir);
-  if (!manifest.packs || !manifest.packs[packName]) {
-    throw new Error(`Unknown pack "${packName}". Available: ${Object.keys(manifest.packs || {}).join(', ')}`);
+  const manifest = loadDomainsManifest(rootDir);
+  if (!manifest.domains || !manifest.domains[domainName]) {
+    throw new Error(`Unknown domain "${domainName}". Available: ${Object.keys(manifest.domains || {}).join(', ')}`);
   }
   const cfg = loadConfig(opts);
-  const current = new Set(Array.isArray(cfg.enabledPacks) ? cfg.enabledPacks : []);
-  if (enabled) current.add(packName);
-  else current.delete(packName);
-  cfg.enabledPacks = [...current].sort();
+  const current = new Set(getEnabledDomains(opts));
+  if (enabled) current.add(domainName);
+  else current.delete(domainName);
+  cfg.enabledDomains = [...current].sort();
   saveConfig(cfg, opts);
-  return cfg.enabledPacks;
+  return cfg.enabledDomains;
 }
 
 module.exports = {
   ROOT,
   resolveStateDir,
   resolveConfigPath,
-  loadPacksManifest,
+  loadDomainsManifest,
+  loadPacksManifest: loadDomainsManifest,
   loadConfig,
   saveConfig,
-  getEnabledPacks,
-  setPackEnabled,
+  getEnabledDomains,
+  getEnabledPacks: getEnabledDomains,
+  setDomainEnabled,
+  setPackEnabled: setDomainEnabled,
 };

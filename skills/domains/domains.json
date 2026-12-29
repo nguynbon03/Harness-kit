@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "default_enabled": ["fe", "be", "db", "devops", "security", "mmo", "growth", "data", "ai"],
+  "domains": {
+    "fe": { "dir": "harness-fe", "description": "Frontend, UI/UX, React, Anti-Slop (Unslop + Taste-Skill), Mobile, Three.js/Shaders, Playwright QA." },
+    "be": { "dir": "harness-be", "description": "Backend Clean Arch, Web Frameworks, Better-Auth, Stripe/VietQR Payments, Shopify E-Commerce." },
+    "db": { "dir": "harness-db", "description": "Databases, SQL ESR Indexing, EXPLAIN ANALYZE, Zero-Downtime Migrations & Row Locking." },
+    "devops": { "dir": "harness-devops", "description": "Cloudflare Workers, Docker Multi-Stage, CI/CD Deploy & 7-Tier resolve_env.py." },
+    "security": { "dir": "harness-security", "description": "Cloudflare Security Audit, Claude-Red, OWASP Defense, Security Scan, CTI & Prompt Guard." },
+    "mmo": { "dir": "harness-mmo", "description": "Scrapling, Agent-Reach, AI Website Cloner, Stealth Browser, Chrome Profile, CLI-Anything & REA Reverse." },
+    "growth": { "dir": "harness-growth", "description": "SEO/AEO, CRO, Copywriting, blader/humanizer (EN), humanizer-tieng-viet (VI) & Solopreneur Intel." },
+    "data": { "dir": "harness-data", "description": "Polars ETL, FFmpeg/Media Studio, Remotion Video, Office Docs (docx/pdf/pptx/xlsx), Obsidian & Colab." },
+    "ai": { "dir": "harness-ai", "description": "MCP Builder, CodeMode MCP, Context Engineering, AI Multimodal, Google ADK, Cognee, Autoresearch, Graphify & Repomix." }
+  }
+}
