@@ -43,7 +43,7 @@ test('Installer fixes broken ~/.claude/agents symlink, preserves custom Codex ag
   const res = installAll({ home: fakeHome });
   assert.equal(res.workflows, 11);
   assert.equal(res.coreSkills, 14);
-  assert.equal(res.agents, 6);
+  assert.equal(res.agents, 14);
 
   // Run twice to verify idempotency (no duplicate hooks)
   installAll({ home: fakeHome });

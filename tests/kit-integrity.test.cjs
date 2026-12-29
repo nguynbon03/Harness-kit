@@ -10,7 +10,7 @@ const { verifySkillLinks } = require('../scripts/verify-refs.cjs');
 test('Harness Kit integrity passes (skills, workflows, agents, CORE.md)', () => {
   const res = verifyKit();
   assert.equal(res.ok, true, `Kit verification errors: ${res.errors.join('; ')}`);
-  assert.equal(res.agentCount, 6);
+  assert.equal(res.agentCount, 14);
   assert.equal(res.skillCount, 34);
 });
 
