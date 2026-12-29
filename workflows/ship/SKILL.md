@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Run final pre-release checks, update docs/changelog, verify clean git state, and prepare a PR or release.
+description: Verified release & PR readiness combining gstack ship + Builder Ethos, Superpowers finishing-a-development-branch, and Matt Pocock PR evidence format.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[target branch or release note]"
@@ -8,13 +8,19 @@ argument-hint: "[target branch or release note]"
 
 # `/ship` — Verified Release & PR Readiness
 
-Use when a branch or feature is ready to merge, release, or deploy.
+Use when a branch or feature is ready to merge, publish, or deploy.
+
+## Verbatim Playbooks
+- **Release & ship discipline**: [`references/gstack-ship.md`](references/gstack-ship.md)
+- **Builder Ethos (complete coverage, minimal code)**: [`references/gstack-ethos.md`](references/gstack-ethos.md)
+- **Finishing a branch cleanly**: [`references/superpowers-finishing-branch.md`](references/superpowers-finishing-branch.md)
+- **PR visual + merge-danger format**: [`references/matt-pr.md`](references/matt-pr.md)
 
 ## Steps
-1. **Sync & Diff Audit**: Check `git status`, `git diff --stat`, and ensure no unintended files, debug logs, or secrets are staged.
-2. **Fresh Full Verification**: Run the project's full verification commands (tests, typecheck, linter, build) and observe fresh `exit 0` output.
-3. **Docs & Changelog Sync**: Update `README.md`, `CHANGELOG.md`, or plan status if public behavior or CLI commands changed.
-4. **PR / Release Summary**: Produce a concise summary with: what changed, before/after verification proof (exact commands + `exit 0`), and merge-risk call (one-way vs two-way door + rollback plan). Push or open a PR only when the user explicitly confirms.
+1. **Audit git state**: Inspect `git status` and `git diff --stat`; confirm zero debug logs, temp files, or secrets.
+2. **Fresh full verification**: Run full test, lint, typecheck, build, and `harness doctor` (if applicable) — observe fresh `exit 0`.
+3. **Sync docs & changelog**: Update `README.md` / `CHANGELOG.md` / plan checkboxes.
+4. **Release summary**: Include exact verification proof (`exit 0`), merge-danger call (one-way vs two-way door), and rollback plan. Push/PR only on user confirmation.
 
 ## Done means
-- Clean working tree, fresh `exit 0` verification proof, synced docs, and a crisp release/PR summary ready for human sign-off.
+- Clean tree, fresh `exit 0` proof, synced docs, and verified push/PR if requested.

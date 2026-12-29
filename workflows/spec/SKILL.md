@@ -1,24 +1,28 @@
 ---
 name: spec
-description: Lock a formal 1-page Specification with Goal, Non-Goals, 4 edge-case flows, and testable Acceptance Criteria before planning or coding.
+description: Lock a zero-happy-path Specification (Goal, Non-Goals, 4 edge-case flows, binary acceptance criteria) backed by Matt Pocock to-spec and Superpowers brainstorming.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "<feature or system>"
 ---
 
-# `/spec` — Formal Specification Contract (Zero Happy-Path)
+# `/spec` — Formal Zero-Happy-Path Specification Contract
 
 Use right after `/research` + `/grill` and before `/plan` to lock **WHAT** is built and **WHAT IS NOT**.
 
+## Verbatim Playbooks
+- **Spec authoring & issue publishing**: [`references/matt-to-spec.md`](references/matt-to-spec.md)
+- **Design exploration & visual companion**: [`references/superpowers-brainstorming/SKILL.md`](references/superpowers-brainstorming/SKILL.md)
+
 ## Steps
-1. **Lock Goal & Non-Goals**: State the exact user outcome, success metric, and explicit Out-of-Scope boundaries.
-2. **Map All 4 Flows (No Happy-Path Only)**:
-   - **Happy Path**: Primary end-to-end flow and exact inputs/outputs.
+1. **Lock Goal & Non-Goals**: State exact user outcome, success metric, and explicit Out-of-Scope boundaries.
+2. **Map All 4 Flows (Zero Happy-Path)**:
+   - **Happy Path**: Primary end-to-end inputs, state transitions, and outputs.
    - **Retry & Idempotency**: Duplicate requests, network retries, partial failures.
-   - **Concurrency & State**: Race conditions, row locks, ordering guarantees.
-   - **Authz & Failure**: Unauthorized access (IDOR/BOLA), malformed payloads, timeouts, rollback behavior.
-3. **Define Binary Acceptance Criteria**: Every requirement must map to a verifiable test or `exit 0` command.
-4. **Save Spec Artifact**: Write to `docs/specs/<slug>.md` and update `docs/GLOSSARY.md` for new domain terms.
+   - **Concurrency & State**: Race conditions, DB row locks, ordering guarantees.
+   - **Authz & Failure**: IDOR/BOLA, malformed inputs, timeouts, rollback behavior.
+3. **Define Binary Acceptance Criteria**: Every requirement binds to an observable test or `exit 0` command.
+4. **Save Artifact**: Write `docs/specs/<slug>.md` and sync `docs/GLOSSARY.md`.
 
 ## Done means
-- `docs/specs/<slug>.md` covers Goal, Non-Goals, all 4 flows, and binary testable acceptance criteria, reviewed and approved before `/plan`.
+- `docs/specs/<slug>.md` locks Goal, Non-Goals, all 4 flows, and binary testable criteria before `/plan`.

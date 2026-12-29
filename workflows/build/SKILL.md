@@ -1,22 +1,26 @@
 ---
 name: build
-description: Execute an approved plan or feature one vertical slice at a time using Red-Green-Refactor TDD.
+description: Execute an approved plan slice-by-slice via Superpowers Subagent-Driven Development, Matt Pocock implement/implement-spec, TDD, and Ponytail minimal engineering.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "<plan path or feature slice>"
 ---
 
-# `/build` — Slice-by-Slice TDD Implementation
+# `/build` — Slice-by-Slice TDD & Subagent-Driven Execution
 
 Use when implementing a feature or executing slices from `docs/plans/.../plan.md`.
 
+## Verbatim Playbooks
+- **Subagent-driven execution + implementer/reviewer prompts**: [`references/superpowers-sdd/SKILL.md`](references/superpowers-sdd/SKILL.md)
+- **Single-slice TDD implementation**: [`references/matt-implement.md`](references/matt-implement.md)
+- **Multi-ticket task-graph execution**: [`references/matt-implement-spec.md`](references/matt-implement-spec.md)
+- **Anti-bloat YAGNI discipline**: `skills/core/ponytail/SKILL.md`
+
 ## Steps
-1. **Load the active slice**: Read the target slice from `plan.md` (or confirm scope for a small task) and inspect existing conventions/tests in the touched modules.
-2. **Red**: Write a failing test that captures the exact desired behavior of the current slice. Run it and confirm it fails for the right reason.
-3. **Green**: Write the minimal, clean production code to make the test pass. Cover the full requirement with minimal diff — avoid speculative abstractions.
-4. **Refactor & Verify**: Clean up duplication, keep modules deep with small interfaces, then run the slice's `Verify:` command (tests + typecheck/lint/build) and confirm `exit 0`.
-5. **Mark progress**: Tick `- [x]` in `plan.md` before moving to the next slice.
+1. **Load active slice**: Read owned files, callers, and existing tests.
+2. **Red**: Write a failing test capturing the exact behavior (and edge cases) of the slice; observe it fail.
+3. **Green (Ponytail minimal complete)**: Write the smallest clean code that covers 100% of the slice's requirements and edge cases without speculative abstractions.
+4. **Refactor & Verify**: Clean duplication, run the slice's `Verify:` command (`exit 0`), tick `- [x]` in `plan.md`, then proceed to `/review`.
 
 ## Done means
-- Every implemented slice has fresh `exit 0` test/build output observed in this session.
-- Ready for independent `/review` before committing or shipping.
+- Every completed slice has fresh `exit 0` verification output observed in this session.

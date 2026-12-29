@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Analyze friction from the finished session and propose targeted upgrades to rules, checks, or skills.
+description: Session retrospective converting agent friction into deterministic rules, checks, or skill upgrades (Matt Pocock retro + gstack retro).
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[focus area]"
@@ -8,16 +8,20 @@ argument-hint: "[focus area]"
 
 # `/retro` — Session Friction to Deterministic Upgrades
 
-Use at the end of a tricky session to improve the agent environment rather than patching one-off code.
+Use after finishing a tricky session to permanently improve the agent environment.
+
+## Verbatim Playbooks
+- **Environment-over-code retro**: [`references/matt-retro.md`](references/matt-retro.md)
+- **Engineering velocity & team retro**: [`references/gstack-retro.md`](references/gstack-retro.md)
 
 ## Steps
-1. **Extract real friction**: Review where the agent wasted turns, misunderstood requirements, missed a bug, or broke a convention.
-2. **Route each friction to the right layer**:
-   - Took too long finding files/facts $\rightarrow$ add a 1-line navigation pointer to `AGENTS.md` / `GLOSSARY.md`.
-   - Made a mistake a machine can catch $\rightarrow$ add a linter rule, type check, test, or hook check.
-   - Missed a judgment call $\rightarrow$ add one crisp positive rule to `CODING_STANDARDS.md` or the relevant skill.
-   - Existing instruction file bloated or ignored $\rightarrow$ prune dead lines.
-3. **Present ranked candidates**: List top 1–5 concrete, small upgrades ordered by severity. Never auto-edit rules without human approval.
+1. **Extract real friction**: Identify where the agent wasted turns, missed an edge case, or broke a convention.
+2. **Route each fix to the right layer**:
+   - Slow navigation $\rightarrow$ 1-line pointer in `AGENTS.md` / `GLOSSARY.md`.
+   - Machine-catchable mistake $\rightarrow$ linter, typecheck, test, or hook guard.
+   - Missed judgment call $\rightarrow$ 1 positive rule in `CORE.md` or relevant skill.
+   - Bloated/ignored text $\rightarrow$ prune dead lines.
+3. **Present ranked candidates** for human approval; never silently rewrite rules.
 
 ## Done means
-- Approved upgrades are applied cleanly and verified (lint/test `exit 0`); rejected candidates are dropped without clutter.
+- Approved upgrades are applied, linted, and verified with `exit 0`.

@@ -1,20 +1,28 @@
 ---
 name: review
-description: Run an independent two-axis audit of the current diff (Spec fidelity + Engineering/Security standards).
+description: Independent multi-axis diff audit (Spec + Standards + Security + Anti-Churn) combining Matt Pocock code-review, gstack review, Superpowers review, and ClaudeKit anti-churn rules.
 user-invocable: true
 disable-model-invocation: true
-argument-hint: "[base-ref or PR/branch]"
+argument-hint: "[base-ref or branch]"
 ---
 
-# `/review` — Independent Two-Axis Diff Audit
+# `/review` — Independent Multi-Layer Diff Audit (`Hunter != Verifier`)
 
-Use after `/build` or `/fix` and before `/ship` (`Hunter != Verifier`).
+Use after `/build` or `/fix` and before `/ship`.
+
+## Verbatim Playbooks
+- **Two-axis review (Spec + Standards)**: [`references/matt-code-review.md`](references/matt-code-review.md)
+- **Production staff-engineer review**: [`references/gstack-review.md`](references/gstack-review.md)
+- **Requesting & receiving review**: [`references/superpowers-requesting-review.md`](references/superpowers-requesting-review.md), [`references/superpowers-receiving-review.md`](references/superpowers-receiving-review.md)
+- **Anti-churn governance rules**: [`references/claudekit-anti-churn-rules.md`](references/claudekit-anti-churn-rules.md)
 
 ## Steps
-1. **Collect the real diff**: Inspect `git status` and `git diff` (against base branch or staged/unstaged changes) plus the originating spec/plan if one exists.
-2. **Axis 1 — Spec & Behavior Fidelity**: Verify every acceptance criterion and edge case is genuinely implemented (no skipped requirements, silent fallbacks, or mocked-out production logic).
-3. **Axis 2 — Standards & Security**: Dispatch read-only `code-reviewer` (and `security-auditor` if touching auth, payments, DB locks, webhooks, or user input) to check concurrency, N+1 queries, error paths, authz/IDOR, and secret hygiene.
-4. **Prioritize findings**: Report findings ordered by severity (`CRITICAL` / `HIGH` / `MEDIUM` / `NIT`) with exact `file:line` and concrete fix. Skip nitpicking if critical defects exist.
+1. **Collect real diff**: Inspect `git status` and `git diff` plus originating spec/plan.
+2. **Dispatch independent read-only reviewers in parallel**:
+   - `code-reviewer`: Spec fidelity, edge cases, concurrency, error paths, test quality.
+   - `security-auditor`: OWASP, authz/IDOR, secrets, shell/SQL injection, webhooks.
+   - `ui-qa`: Live browser verification if UI/frontend changed.
+3. **Rank findings**: Order by `CRITICAL` / `HIGH` / `MEDIUM` / `LOW` with exact `file:line` and concrete minimal fix.
 
 ## Done means
-- Zero unresolved `CRITICAL` or `HIGH` defects remain, or each finding is explicitly documented for fix before shipping.
+- Zero unresolved `CRITICAL` or `HIGH` defects remain, verified by fresh `exit 0` tests after fixes.

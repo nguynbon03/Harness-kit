@@ -1,21 +1,25 @@
 ---
 name: grill
-description: Interview the user relentlessly to resolve ambiguous requirements, lock shared vocabulary, and expose hidden edge cases.
+description: Relentless Socratic alignment, product framing (gstack office-hours), and shared domain glossary + ADR creation (Matt Pocock grill-with-docs).
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "<idea, feature, or problem>"
 ---
 
-# `/grill` — Socratic Alignment & Domain Glossary
+# `/grill` — Socratic Alignment, Product Framing & Domain Glossary
 
-Use before writing a spec or plan whenever requirements are fuzzy, high-stakes, or cross-domain.
+Use before `/spec` and `/plan` whenever requirements are ambiguous, high-stakes, or cross-domain.
+
+## Verbatim Playbooks (Read Matching Branch)
+- **Code & domain modeling**: [`references/matt-grill-with-docs.md`](references/matt-grill-with-docs.md) (updates `GLOSSARY.md` & ADRs inline)
+- **Non-code / general grilling**: [`references/matt-grill-me.md`](references/matt-grill-me.md)
+- **Startup / monetization product framing**: [`references/gstack-office-hours.md`](references/gstack-office-hours.md)
 
 ## Steps
-1. **Look before asking**: Inspect the existing codebase, `README.md`, and `GLOSSARY.md` (if present) so you never ask questions the repo already answers.
-2. **Challenge scope & goal**: Clarify whether this is commercial/production vs learning/experiment, who the user is, and what the narrowest valuable wedge looks like.
-3. **Walk the decision tree**: Ask concise, focused questions (1–3 per turn) resolving each branch: data model, failure modes, auth/permissions, non-goals, and trade-offs. Provide a recommended default for every question.
-4. **Lock shared language**: When domain terms or key decisions stabilize, update `docs/GLOSSARY.md` (crisp 1-line definitions) and record non-obvious architectural choices as short ADRs in `docs/adr/`.
+1. **Scout before asking**: Inspect repo files, `README.md`, and `docs/GLOSSARY.md` first so you never ask what disk already answers.
+2. **Pressure-test premise**: Clarify commercial vs learning goal, target user pain, narrowest valuable wedge, and explicit Non-Goals.
+3. **Walk every decision branch**: Ask 1–3 focused questions per turn with a concrete recommended default until zero major ambiguities remain.
+4. **Lock shared language**: Record crisp 1-line definitions in `docs/GLOSSARY.md` and non-obvious decisions in `docs/adr/`.
 
 ## Done means
-- Zero major ambiguities remain on goal, scope, non-goals, or critical edge cases.
-- Ready to run `/plan` with a crisp 1-paragraph problem & scope summary.
+- Goal, user outcome, Non-Goals, and critical trade-offs are locked with zero remaining ambiguity; ready for `/spec`.
