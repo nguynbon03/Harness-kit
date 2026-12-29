@@ -81,7 +81,7 @@ function runDoctor(opts = {}) {
   const agySkills = countValidEntries(path.join(home, '.gemini', 'config', 'skills'));
   checks.push({
     name: 'Antigravity `/` Menu Hygiene',
-    ok: agySkills.total >= 9 && agySkills.broken === 0,
+    ok: agySkills.total >= 10 && agySkills.broken === 0,
     detail: `${agySkills.total} entries (${agySkills.broken} broken) in ~/.gemini/config/skills`,
   });
 
@@ -90,7 +90,7 @@ function runDoctor(opts = {}) {
   const packs = getEnabledPacks({ home, stateDir: opts.stateDir });
   checks.push({
     name: 'Shared ~/.agents/skills (Layer-1 Budget)',
-    ok: shared.total >= 12 && shared.broken === 0,
+    ok: shared.total >= 14 && shared.broken === 0,
     detail: `${shared.total} entries (${shared.broken} broken, active packs: ${packs.join(', ') || 'none'})`,
   });
 

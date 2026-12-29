@@ -13,5 +13,8 @@ Use whenever diagnosing unexpected failures, crashes, or flaky tests.
 3. **Hypothesize**: Form 2–3 falsifiable hypotheses and run targeted checks to eliminate all but the proven root cause (`file:line`).
 4. **Fix & Lock**: Patch the root cause minimally, confirm the reproduction turns green, and keep the regression test.
 
+## Deep Playbook References
+- [`references/SKILL.md`](references/SKILL.md), [`references/root-cause-tracing.md`](references/root-cause-tracing.md), [`references/defense-in-depth.md`](references/defense-in-depth.md), [`references/condition-based-waiting.md`](references/condition-based-waiting.md), `references/find-polluter.sh`
+
 ## Done means
 - Root cause is proven at exact `file:line`, regression test fails without the fix and passes with it (`exit 0`).

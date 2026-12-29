@@ -10,8 +10,8 @@ test('Harness Kit integrity passes (skills, workflows, agents, CORE.md)', () => 
   const res = verifyKit();
   assert.equal(res.ok, true, `Kit verification errors: ${res.errors.join('; ')}`);
   assert.equal(res.agentCount, 6);
-  // 9 workflows + 12 core skills + 6 pack skills = 27
-  assert.equal(res.skillCount, 27);
+  // 10 workflows + 14 core skills + 9 pack skills = 33
+  assert.equal(res.skillCount, 33);
 });
 
 test('SessionStart hook injects Auto-Pipeline bootstrap without error', () => {
@@ -19,5 +19,6 @@ test('SessionStart hook injects Auto-Pipeline bootstrap without error', () => {
   const res = spawnSync(process.execPath, [hookBin], { encoding: 'utf8' });
   assert.equal(res.status, 0);
   assert.match(res.stdout, /Auto-Pipeline Active/);
-  assert.match(res.stdout, /\/spec/);
+  assert.match(res.stdout, /\/init/);
+  assert.match(res.stdout, /Automatic Intent Routing Table/);
 });

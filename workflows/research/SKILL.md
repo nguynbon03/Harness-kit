@@ -2,7 +2,6 @@
 name: research
 description: Maximum-power primary-source investigation using Agent-Reach (all social/video/forum channels), live web search, GitHub MCP, Graphify AST, and Context-Mode with mandatory clickable URLs.
 user-invocable: true
-disable-model-invocation: true
 argument-hint: "<question, market, repo, or URL>"
 ---
 

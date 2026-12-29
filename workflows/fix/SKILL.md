@@ -2,7 +2,6 @@
 name: fix
 description: 4-phase systematic root-cause debugging backed by Superpowers systematic-debugging (root-cause tracing, defense-in-depth, condition-based waiting, find-polluter.sh) and Matt Pocock diagnosing-bugs.
 user-invocable: true
-disable-model-invocation: true
 argument-hint: "<error, symptom, or flaky test>"
 ---
 

@@ -3,7 +3,7 @@
   "routing": "explicit-opt-in",
   "packs": {
     "web-saas": {
-      "description": "Fullstack SaaS & web apps: Clean Architecture APIs, Auth, Stripe/VietQR payments, SQL tuning, and modern frontend UI.",
+      "description": "Fullstack SaaS & web apps: Clean Architecture APIs, Auth, Stripe/VietQR payments, SQL tuning, Unslop & Taste-Skill UI.",
       "skills": ["web-saas"]
     },
     "ecommerce": {
@@ -14,16 +14,28 @@
       "description": "Playwright E2E testing, stealth browser automation, scraping pipelines, and live UI QA.",
       "skills": ["browser-automation"]
     },
+    "mmo-scraping": {
+      "description": "MMO workflows, stealth scraping & site cloning (Scrapling, browser-use, Puppeteer, ai-website-cloner, Agent-Reach).",
+      "skills": ["mmo-scraping"]
+    },
+    "security-redteam": {
+      "description": "Deep AppSec & Red-Team hardening (cloudflare/security-audit-skill + SnailSploit/Claude-Red).",
+      "skills": ["security-redteam"]
+    },
+    "reverse-cli": {
+      "description": "Reverse engineering, CLI-Anything wrapping, GitNexus/Graphify indexing, and Karpathy autoresearch loops.",
+      "skills": ["reverse-cli"]
+    },
     "growth-content": {
-      "description": "SEO/AEO audits, conversion copywriting, Vietnamese humanizing, and solopreneur content/SOP systems.",
+      "description": "SEO/AEO audits, conversion copywriting, blader/humanizer (EN) + humanizer-tieng-viet (VI).",
       "skills": ["growth-content"]
     },
     "devops-cloud": {
-      "description": "Cloudflare Workers, Docker containers, CI/CD pipelines, and safe zero-downtime deployment.",
+      "description": "Cloudflare Workers, Docker containers, CI/CD pipelines, 7-tier resolve_env.py, and zero-downtime deploys.",
       "skills": ["devops-cloud"]
     },
     "data-media": {
-      "description": "Polars high-speed ETL analytics, FFmpeg audio/video processing, and Remotion programmatic video.",
+      "description": "Polars ETL analytics, FFmpeg/Remotion video, Obsidian skills, and Google Colab CLI integration.",
       "skills": ["data-media"]
     }
   }

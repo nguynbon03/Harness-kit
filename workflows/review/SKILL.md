@@ -2,7 +2,6 @@
 name: review
 description: Independent multi-axis diff audit (Spec + Standards + Security + Anti-Churn) combining Matt Pocock code-review, gstack review, Superpowers review, and ClaudeKit anti-churn rules.
 user-invocable: true
-disable-model-invocation: true
 argument-hint: "[base-ref or branch]"
 ---
 

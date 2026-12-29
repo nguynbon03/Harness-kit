@@ -14,5 +14,8 @@ Use when creating or editing skills, workflows, agent prompts, or `AGENTS.md`/`C
 4. **Prompt the positive**: State the exact desired behavior directly; reserve prohibitions for hard safety boundaries paired with the safe alternative.
 5. **Single source of truth**: Keep each rule in one file and let the environment (`package.json`, `--help`, directory tree) answer lookup facts.
 
+## Deep Playbook References
+- [`references/matt-writing-for-agents.md`](references/matt-writing-for-agents.md), [`references/matt-skill-mechanics.md`](references/matt-skill-mechanics.md), [`references/superpowers-writing-skills.md`](references/superpowers-writing-skills.md)
+
 ## Done means
 - File is concise, non-duplicative, uses harness-agnostic actions, and ends with a binary `Done means` check.

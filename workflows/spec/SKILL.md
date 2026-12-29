@@ -2,7 +2,6 @@
 name: spec
 description: Lock a zero-happy-path Specification (Goal, Non-Goals, 4 edge-case flows, binary acceptance criteria) backed by Matt Pocock to-spec and Superpowers brainstorming.
 user-invocable: true
-disable-model-invocation: true
 argument-hint: "<feature or system>"
 ---
 

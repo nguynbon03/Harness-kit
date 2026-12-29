@@ -12,5 +12,8 @@ Use when isolating parallel work, preparing clean commits, or finishing a featur
 2. **Keep commits atomic**: Group logical changes cleanly; check `git status` and `git diff --staged` before committing so no secrets or scratch artifacts slip in.
 3. **Verify before merge**: Run full tests on the final commit (`exit 0`). Never force-push shared branches (`main`/`master`) without explicit human confirmation.
 
+## Deep Playbook References
+- [`references/superpowers-worktrees.md`](references/superpowers-worktrees.md)
+
 ## Done means
 - Working tree is clean, commits are atomic, and target branch checks pass with `exit 0`.

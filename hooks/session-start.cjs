@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
+const ROOT = path.resolve(__dirname, '..');
+
 function loadEnabledPacks() {
   const stateDir = process.env.HARNESS_STATE_DIR || path.join(os.homedir(), '.harness-kit');
   const cfgPath = path.join(stateDir, 'config.json');
@@ -18,7 +20,7 @@ function loadEnabledPacks() {
 }
 
 function detectPowerTools() {
-  const candidates = ['graphify', 'context-mode', 'rtk', 'cognee'];
+  const candidates = ['graphify', 'context-mode', 'rtk', 'cognee', 'agent-reach'];
   const pathDirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
   const searchDirs = [...new Set([
     ...pathDirs,
@@ -31,16 +33,25 @@ function detectPowerTools() {
   );
 }
 
+function loadBootstrapSkill() {
+  try {
+    const p = path.join(ROOT, 'skills', 'core', 'using-harness', 'SKILL.md');
+    if (fs.existsSync(p)) {
+      return fs.readFileSync(p, 'utf8').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, '').trim();
+    }
+  } catch {}
+  return '';
+}
+
 function main() {
   const packs = loadEnabledPacks();
   const packLabel = packs.length > 0 ? packs.join(', ') : 'none (core only)';
   const tools = detectPowerTools();
   const toolsLabel = tools.length > 0 ? tools.join(', ') : 'none';
+  const bootstrap = loadBootstrapSkill();
 
-  const msg = [
-    `[HarnessKit v1.1] Auto-Pipeline Active (no slash required): Research (+cited URLs) -> Grill/Spec (4 flows, zero happy-path) -> Plan -> TDD+Ponytail Build -> Multi-Layer Review -> Ship -> Retro.`,
-    `Workflows: /research /grill /spec /plan /build /fix /review /ship /retro | Core skills: 12 | Agents: 6 | Packs: ${packLabel} | Power-tools: ${toolsLabel} | \`harness doctor\``,
-  ].join('\n');
+  const header = `[HarnessKit v2.1] Auto-Pipeline Active | Workflows: /init /research /grill /spec /plan /build /fix /review /ship /retro | Packs: ${packLabel} | Tools: ${toolsLabel}`;
+  const msg = bootstrap ? `${header}\n\n${bootstrap}` : header;
 
   const target = process.env.HARNESS_BRIDGE_TARGET || '';
   if (process.env.CLAUDE_PLUGIN_ROOT || target === 'claude') {

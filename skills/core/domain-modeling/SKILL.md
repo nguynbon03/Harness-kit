@@ -12,5 +12,8 @@ Use when designing new modules, refactoring messy boundaries, or aligning domain
 2. **Design deep modules**: Prefer modules with small, stable public interfaces that hide complex internals over fragmented pass-through wrappers.
 3. **Record non-obvious decisions**: Create a short `docs/adr/NNNN-<slug>.md` (Context, Decision, Consequences) only when a choice is hard to reverse or contradicts defaults.
 
+## Deep Playbook References
+- [`references/matt-domain-modeling.md`](references/matt-domain-modeling.md), [`references/matt-codebase-design.md`](references/matt-codebase-design.md)
+
 ## Done means
 - Public interfaces are small, testable through their boundary, and consistent with the project glossary.
