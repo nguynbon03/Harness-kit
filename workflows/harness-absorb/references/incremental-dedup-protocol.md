@@ -50,8 +50,10 @@ Always present one transparent audit table covering EVERY submitted URL before/a
 ```
 
 ## Verification Gate (Mandatory `exit 0` Before Claiming Done)
-1. Clean temporary clones: `rm -rf /tmp/hk-absorb-*`
-2. Syntax-check any newly added scripts (`node --check`, `python3 -I -m py_compile`, `bash -n`) and test-run runnable helpers.
-3. Run full Harness Kit verification gate:
-   `node scripts/verify-refs.cjs && npm test && harness install && harness doctor`
-4. Commit atomically and push to `origin main`.
+1. Update `docs/CHERRY_PICK_MATRIX.md` AND register every KEEP repo's `localTargets`, `requiredFiles` (with `minLines`), and justified `excludedPatterns` in `docs/ABSORB_MANIFEST.json`.
+2. **Mandatory Live Upstream Diff Gate (BEFORE deleting temp clone)**: Run `harness absorb-audit --upstream /tmp/hk-absorb-<slug> --repo <owner/repo>` and observe `exit 0` (0 missing files, 0 truncated files < 75% lines). Any intentionally excluded upstream path MUST have an explicit `excludedPatterns[].reason` in `docs/ABSORB_MANIFEST.json`.
+3. Clean temporary clones: `rm -rf /tmp/hk-absorb-*`
+4. Syntax-check any newly added scripts (`node --check`, `python3 -I -B -c "import ast..."`, `bash -n`) and test-run runnable helpers.
+5. Run full Harness Kit verification gate:
+   `harness absorb-audit && node scripts/verify-refs.cjs && npm test && harness install && harness doctor`
+6. Commit atomically (push only when requested).

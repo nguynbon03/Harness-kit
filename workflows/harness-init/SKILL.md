@@ -10,8 +10,8 @@ argument-hint: "[project-type: saas|company|mmo|reverse]"
 
 Use at the start of any project so every future session immediately sees the architecture, laws, API contracts, WBS progress, and dated execution plan.
 
-## Bundled Verifier Script
-- **Structural harness auditor (`walkinglabs/learn-harness-engineering`)**: `node workflows/harness-init/scripts/validate-harness.mjs <repo-dir>` (5-subsystem anti-gaming scorer for repos adopting the `AGENTS.md` + `feature_list.json` + `progress.md` + `init.sh` layout).
+## Bundled Verifier & Scaffold Scripts (`walkinglabs/learn-harness-engineering`)
+- **Structural harness auditor & generator**: `node workflows/harness-init/scripts/validate-harness.mjs <repo-dir>`, `create-harness.mjs`, `run-benchmark.mjs`, `render-assessment-html.mjs`, `audit-harness.sh` + templates in `templates/harness-creator/`.
 
 ## Steps
 1. **Scan Existing Repo First**: Inspect directory tree, `package.json`/`pyproject.toml`/`Cargo.toml`, git remotes, routes, and schemas (use `graphify` + `serena` if large). Never overwrite existing project files without confirming.

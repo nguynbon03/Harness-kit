@@ -7,17 +7,17 @@ Full-stack, zero-happy-path, autonomous multi-harness AI engineering system comb
 ### 11 Engineering Workflows (`workflows/harness-*`)
 `/harness:init` · `/harness:research` · `/harness:grill` · `/harness:spec` · `/harness:plan` · `/harness:build` · `/harness:fix` · `/harness:review` · `/harness:ship` · `/harness:retro` · `/harness:absorb`
 
-### 9 First-Class Industry Domains (`skills/domains/harness-*` — 1,228 verbatim operational files)
+### 9 First-Class Industry Domains (`skills/domains/harness-*` — 2,334 verbatim operational files)
 | Command | Files | Absorbed Verbatim Playbooks & Scripts |
 |---|---:|---|
-| `/harness:fe` | 228 | `unslop` (+ `snapshot`/`story`), `taste-skill`, `ui-ux-pro-max` (+ `search.py`), `frontend-design`, `react-best-practices`, `web-design-guidelines`, `tanstack`, `mobile-development`, `threejs`, `shader`, `web-testing`, `agent-browser` |
-| `/harness:be` | 88 | `backend-development`, `web-frameworks`, `better-auth`, `payment-integration`, `payment-vietqr-stripe` (+ `payment-check.mjs`), `shopify` |
+| `/harness:fe` | 1,081 | `unslop` (+ `snapshot`/`story`/`gate-check`), `taste-skill` v4+ (refs/subskills/library/scripts/tools), 56 brand `design-md`, 52 `hallmark-themes` (`sloplint.mjs`), `impeccable`, `ui-ux-pro-max`, `frontend-design`, `frontend-development`, `ui-styling`, `design`, `stitch`, `mintlify`, `playwright-interactive`, `react-best-practices`, `tanstack`, `mobile-development`, `threejs`, `shader`, `web-testing`, `agent-browser` |
+| `/harness:be` | 101 | `backend-development`, `web-frameworks`, `clean-arch` (`clean-arch-gate.cjs`, `deep-module-hints.cjs`, `tidy-first`), `better-auth`, `payment-integration`, `payment-vietqr-stripe` (+ `payment-check.mjs`), `shopify` |
 | `/harness:db` | 31 | `databases`, `db-sql-tuning` (+ `db-gate.mjs`, ESR indexing, EXPLAIN, locks, expand-contract migrations) |
 | `/harness:devops` | 54 | `devops`, `deploy`, `cloudflare-docker-deploy` (+ `devops-gate.mjs`), `gh-fix-ci` (`inspect_pr_checks.py`), 7-tier `scripts/resolve_env.py` |
-| `/harness:security` | 235 | `cloudflare/security-audit-skill` (555 tests), `openai/skills` (`security-ownership-map` + `security-threat-model`), `SnailSploit/Claude-Red`, `ck-security`, `security-scan`, `cti-expert`, `owasp-defense` (+ `security-gate.mjs`), `prompt-guard` |
-| `/harness:mmo` | 166 | `D4Vinci/Scrapling` (+ examples), `agent-reach`, `ai-website-cloner`, `web-cloner-4stage`, `browser-stealth`, `chrome-profile`, `CLI-Anything`, `rea-reverse` |
-| `/harness:growth` | 54 | `blader/humanizer` (EN), `humanizer-tieng-viet` (VI), `copywriting`, `growth-seo-cro` (+ `seo-audit-check`/`vn-humanizer-check`), `cro-playbook`, `solopreneur-work-intel` |
-| `/harness:data` | 239 | `polars-analytics`, `colab-operator`, `media-processing`, `media-studio`, `remotion`, `office-docs` (`docx`/`pdf`/`pptx`/`xlsx`), `mermaidjs-v11`, `excalidraw`, `obsidian-skills` (7 official Obsidian skills) |
+| `/harness:security` | 286 | `cloudflare/security-audit-skill` (555 tests), `openai/skills` (`security-best-practices` 10 frameworks + `security-ownership-map` + `security-threat-model`), `SnailSploit/Claude-Red` (38 AppSec/fuzzing/TOCTOU skills), `ck-security`, `security-scan`, `cti-expert`, `owasp-defense` (+ `security-gate.mjs`), `prompt-guard`, `centminmod-secure-prompts` |
+| `/harness:mmo` | 180 | `D4Vinci/Scrapling` (+ examples), `agent-reach`, `ai-website-cloner`, `web-cloner-4stage`, `browser-stealth`, `chrome-profile`, `CLI-Anything` (full plugin + hub), `cli-creator`, `rea-reverse` |
+| `/harness:growth` | 121 | `blader/humanizer` (EN), `humanizer-tieng-viet` (VI), `unslop-text` (`unslop.mjs`), `copywriting`, `blog-draft`, `brand-voice`, `matt-writing`, `growth-seo-cro` (+ `seo-audit-check`/`vn-humanizer-check`), `cro-playbook`, `solopreneur-work-intel` |
+| `/harness:data` | 347 | `polars-analytics`, `colab-operator` (docs + `finetune_run.py`), `media-processing`, `media-studio`, `remotion` + `remotion-director`, `ai-image-creator`, `office-docs` (`docx`/`pdf`/`pptx`/`xlsx`), `markdown-novel-viewer`, `preview`, `mermaidjs-v11`, `excalidraw`, `tech-graph`, `tech-diagramming` (SVG engine), `obsidian-skills` (7 official skills) |
 | `/harness:ai` | 133 | `mcp-builder`, `use-mcp`, `codemode-mcp`, `context-engineering`, `sequential-thinking`, `google-adk-python`, `agentize`, `llms`, `ai-multimodal`, `ai-artist`, `cognee-graphrag`, `autoresearch`, `ck-graphify`, `repomix`, `gkg` |
 
 ## Cross-Harness Rendering & Autonomous Law
@@ -35,10 +35,12 @@ harness install                             # Sync across Antigravity, Claude Co
 harness update                              # One-command auto-sync: pull Lesson Vault, auto-enable harness/graphify/serena/context-mode MCPs & verify
 harness gate <domain|all> [dir]             # Run deterministic domain gates + gitleaks / ast-grep / osv-scanner
 harness route "<prompt>"                    # Deterministic VI/EN intent router + Lesson-Everyday Vault lookup
-harness mcp                                 # Start zero-dep Harness Kit MCP stdio server (8 typed tools)
+harness absorb-check "<urls or prompt>"     # Pre-check repos/posts/videos against CHERRY_PICK_MATRIX & infer 9-domain targets
+harness absorb-audit [--upstream <d> --repo]# Enforce 100% verbatim completeness against ABSORB_MANIFEST.json (or live upstream)
+harness mcp                                 # Start zero-dep Harness Kit MCP stdio server (10 typed tools)
 harness script list|run <id> [-- args...]   # List or safely execute allowlisted bundled operational scripts
 harness progress summary|check [dir]        # Check WBS/plan/spec progress sync against changed code files
-harness doctor                              # 16/16 full health, zero-404 link audit, Core MCPs, Scanners, Vault & 15-CLI check
+harness doctor                              # 18/18 full health, zero-404 link audit, ABSORB_MANIFEST, Core MCPs, Scanners, Vault & 19-CLI check
 harness domain list                         # List all 9 /harness:<domain> commands
 harness memory status|digest|learn|recall   # Always-on cross-harness Auto-Memory & Daily Learning CLI
 harness vault status|search|topics|pull     # Live connector to 317+ YouTube/GitHub lessons in lesson-everyday

@@ -5,16 +5,16 @@ user-invocable: true
 argument-hint: "<API, auth, payment, or backend task>"
 ---
 
-# `/harness:be` — Backend APIs, Auth, Payments & E-Commerce (90 Files)
+# `/harness:be` — Backend APIs, Clean Architecture, Auth, Payments & E-Commerce
 
 Invoke for server architecture, REST/RPC contracts, authentication/RBAC, billing/webhooks, or Shopify apps/storefronts.
 
 ## Verbatim Sub-Skills & Playbooks
-- **Backend & Frameworks**: [`references/backend-development/SKILL.md`](references/backend-development/SKILL.md) | [`references/web-frameworks/SKILL.md`](references/web-frameworks/SKILL.md)
+- **Backend, Clean Arch & Frameworks**: [`references/backend-development/SKILL.md`](references/backend-development/SKILL.md) | [`references/web-frameworks/SKILL.md`](references/web-frameworks/SKILL.md) | [`references/clean-arch/tidy-first-refactoring.md`](references/clean-arch/tidy-first-refactoring.md)
 - **Authentication & Sessions**: [`references/better-auth/SKILL.md`](references/better-auth/SKILL.md)
 - **Payments & Webhooks**: [`references/payment-integration/SKILL.md`](references/payment-integration/SKILL.md) | [`references/payment-vietqr-stripe/SKILL.md`](references/payment-vietqr-stripe/SKILL.md)
 - **E-Commerce & Shopify**: [`references/shopify/SKILL.md`](references/shopify/SKILL.md)
-- **Executable Scripts & Gates**: `references/payment-vietqr-stripe/scripts/payment-check.mjs`, `references/payment-integration/scripts/{checkout-helper,sepay-webhook-verify,polar-webhook-verify}.js`, `references/better-auth/scripts/better_auth_init.py`, `references/shopify/scripts/shopify_init.py`
+- **Executable Scripts & Gates**: `scripts/{clean-arch-gate,deep-module-hints,laravel-clean-code}.cjs`, `scripts/floor-guard.mjs`, `references/payment-vietqr-stripe/scripts/payment-check.mjs`, `references/payment-integration/scripts/{checkout-helper,sepay-webhook-verify,polar-webhook-verify}.js`, `references/better-auth/scripts/better_auth_init.py`, `references/shopify/scripts/shopify_init.py`
 
 ## Specialist & Gate
 - Pair with `backend-architect` + `security-auditor`; run `payment-check.mjs` on billing code and verify all 4 flows (happy, retry/idempotency, row locks, authz) with `exit 0` tests.

@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { auditAbsorbManifest } = require('./absorb-audit.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const MAX_SKILL_LINES = 80;
@@ -47,7 +48,7 @@ function scanStaleUnprefixedCommands(filePath, relLabel, errors) {
   }
 }
 
-function verifyKit(rootDir = ROOT) {
+function verifyKit(rootDir = ROOT, opts = {}) {
   const errors = [];
   const seenNames = new Set();
 
@@ -172,10 +173,18 @@ function verifyKit(rootDir = ROOT) {
     }
   }
 
-  // Verify docs/CHERRY_PICK_MATRIX.md exists for Universal Absorb deduplication
+  // Verify docs/CHERRY_PICK_MATRIX.md & docs/ABSORB_MANIFEST.json parity for Universal Absorb
   const matrixPath = path.join(rootDir, 'docs', 'CHERRY_PICK_MATRIX.md');
   if (!fs.existsSync(matrixPath)) {
     errors.push('Missing docs/CHERRY_PICK_MATRIX.md (required by Universal Absorb pre-check hook)');
+  } else if (!opts.skipAbsorbAudit) {
+    const manifestPath = path.join(rootDir, 'docs', 'ABSORB_MANIFEST.json');
+    if (fs.existsSync(manifestPath)) {
+      const absAudit = auditAbsorbManifest(rootDir);
+      if (!absAudit.ok) errors.push(...absAudit.errors);
+    } else if (path.resolve(rootDir) === ROOT) {
+      errors.push('Missing docs/ABSORB_MANIFEST.json (required by Verbatim Absorption Completeness Gate)');
+    }
   }
 
   // Verify CORE.md length <= 100 lines & no bidi chars & no stale prefixes

@@ -1,0 +1,2 @@
+#!/usr/bin/env node
+process.exit(require("./gstack-bridge.cjs").run("gstack-post", process.argv.slice(2)) || 0);

@@ -33,6 +33,7 @@ const { syncCoreMcps, upgradeCoreTools, refreshWorkspaceGraph } = require('../sc
 const { runGate, listScripts, runAllowlistedScript } = require('../scripts/gate-runner.cjs');
 const { routePrompt, formatCompactRouteHint } = require('../scripts/intent-router.cjs');
 const { precheckAbsorbInput, formatAbsorbHookContext } = require('../scripts/absorb-precheck.cjs');
+const { runAbsorbAuditCli } = require('../scripts/absorb-audit.cjs');
 const { summarizeTrackers, checkCommitProgressSync, installGitPreCommitHook } = require('../hooks/lib/progress-sync.cjs');
 
 const argv = process.argv.slice(2);
@@ -51,7 +52,8 @@ Usage:
   harness gate <domain|all> [dir] [--json] [--deep]     Run deterministic domain gates + gitleaks/ast-grep/osv-scanner
   harness route "<prompt>" [--json]                     Deterministic VI/EN intent router + Vault lesson lookup
   harness absorb-check "<urls or prompt>" [--json]      Pre-check repos/posts/videos/links against CHERRY_PICK_MATRIX & infer 9-domain merge targets
-  harness mcp                                           Start zero-dep Harness Kit MCP stdio server (9 typed tools)
+  harness absorb-audit [--upstream <dir> --repo <slug>] Verify 100% verbatim completeness against ABSORB_MANIFEST.json (or diff live cloned upstream)
+  harness mcp                                           Start zero-dep Harness Kit MCP stdio server (10 typed tools)
   harness script list [domain] | run <id> [-- args...]  List or run allowlisted bundled operational scripts safely
   harness progress summary|check|install-hook [dir]     Check WBS/plan/spec progress sync against changed code files
   harness memory status|digest|learn|exp|recall|handoff Always-on cross-harness Auto-Memory & Cognee-Mac GraphRAG (--graph)
@@ -469,6 +471,10 @@ try {
     const { spawnSync } = require('node:child_process');
     const r = spawnSync(process.execPath, [mcpServerPath], { stdio: 'inherit' });
     process.exit(r.status ?? 0);
+  }
+
+  if (cmd === 'absorb-audit') {
+    process.exit(runAbsorbAuditCli(argv.slice(1)));
   }
 
   if (cmd === 'absorb-check') {

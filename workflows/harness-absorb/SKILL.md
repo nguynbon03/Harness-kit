@@ -27,7 +27,7 @@ Auto-enforced by the `PreInvocation` (Antigravity) and `UserPromptSubmit` (Claud
 4. **Lifecycle Hooks & Guardrails** (`hooks/`, `hooks.json` across AGY/Claude/Codex)
 5. **MCP & CLI Runtime** (`scripts/mcp-sync.cjs`, `scripts/check-clis.cjs`)
 6. **Owning Specialist Wiring** (`agents/<role>.md` >= 60L Staff-grade + `deep-fanout-dispatch.md`)
-7. **Audit Report & `exit 0` Gate**: Output the mandatory Audit Report Table, log in `docs/CHERRY_PICK_MATRIX.md`, clean `/tmp/hk-absorb-*`, pass `node scripts/verify-refs.cjs && npm test && harness install && harness doctor`, and commit + push.
+7. **Audit Report, Manifest & `exit 0` Gate**: Update `docs/CHERRY_PICK_MATRIX.md` + `docs/ABSORB_MANIFEST.json`, run `harness absorb-audit --upstream /tmp/hk-absorb-<slug> --repo <owner/repo>` (`exit 0`, zero missing/truncated files), clean `/tmp/hk-absorb-*`, output the mandatory Audit Report Table, and pass `harness absorb-audit && node scripts/verify-refs.cjs && npm test && harness install && harness doctor`.
 
 ## Done means
-- Audit Report Table published with clickable URLs, all `NEW`/`MERGE-DOMAIN`/`DELTA` gems copied **verbatim** across all 7 layers into exact matching domains & Staff agents, `docs/CHERRY_PICK_MATRIX.md` updated, 0 broken links, `npm test` + `harness doctor` exit `0`.
+- Audit Report Table published with clickable URLs, all `NEW`/`MERGE-DOMAIN`/`DELTA` gems copied **verbatim** across all 7 layers into exact matching domains & Staff agents, `docs/CHERRY_PICK_MATRIX.md` + `docs/ABSORB_MANIFEST.json` updated, `harness absorb-audit` (`exit 0` live upstream + manifest), 0 broken links, `npm test` + `harness doctor` exit `0`.

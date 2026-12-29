@@ -14,7 +14,7 @@ Use when a branch or feature is ready to merge, publish, or deploy.
 - **Release & ship discipline**: [`references/gstack-ship.md`](references/gstack-ship.md)
 - **Builder Ethos (complete coverage, minimal code)**: [`references/gstack-ethos.md`](references/gstack-ethos.md)
 - **Finishing a branch cleanly**: [`references/superpowers-finishing-branch.md`](references/superpowers-finishing-branch.md)
-- **PR visual + merge-danger format**: [`references/matt-pr.md`](references/matt-pr.md)
+- **PR visual, 6-phase ThinkRail ship & yeet (`mattpocock`, `JetBrains/thinkrail`, `openai/skills`)**: [`references/matt-pr.md`](references/matt-pr.md) | [`references/thinkrail-shipping-a-pr/SKILL.md`](references/thinkrail-shipping-a-pr/SKILL.md) | [`references/yeet/SKILL.md`](references/yeet/SKILL.md) | `scripts/ship-check.mjs`
 
 ## Steps
 1. **Audit git state**: Inspect `git status` and `git diff --stat`; confirm zero debug logs, temp files, or secrets.

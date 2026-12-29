@@ -30,6 +30,69 @@ const DOMAIN_TOPIC_MAP = {
   data: ['database-performance', 'ai-engineering', 'system-design'],
 };
 
+const VI_DIACRITIC_RE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+const MAX_SEARCH_QUERY_CHARS = 2000;
+const MAX_SEARCH_TOKENS = 120;
+
+// Normalize old vs new Vietnamese tone placement ONLY in open syllables (not after "q" and not
+// before trailing letters/digits), so "hoá"/"huỷ" <-> "hóa"/"hủy" without mangling "ngoài"/"loại"/"quý"/"toàn".
+const VI_TONE_NORMALIZE_LOOKUP = {
+  oà: 'òa', oá: 'óa', oả: 'ỏa', oã: 'õa', oạ: 'ọa',
+  oè: 'òe', oé: 'óe', oẻ: 'ỏe', oẽ: 'õe', oẹ: 'ọe',
+  uỳ: 'ùy', uý: 'úy', uỷ: 'ủy', uỹ: 'ũy', uỵ: 'ụy',
+};
+const VI_OPEN_SYLLABLE_TONE_RE = /(?<!q)(o[àáảãạèéẻẽẹ]|u[ỳýỷỹỵ])(?=$|[^\p{L}\p{N}])/gu;
+
+function normalizeVietnameseText(str) {
+  return String(str || '')
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(VI_OPEN_SYLLABLE_TONE_RE, (m) => VI_TONE_NORMALIZE_LOOKUP[m] || m);
+}
+
+// Filtered ONLY against accented Vietnamese tokens (and exact NFC forms) so accented tech words
+// like "tối", "bảng", "phân", "mã", "nhớ", "vấn", "chủ", "cài", "tự", "hiệu", "độ", "xác", "thực"
+// are preserved while grammatical fillers ("bạn", "về", "để", "có", "và", "cho", "tôi", ...) are removed.
+const VI_DIACRITIC_STOPWORDS = new Set([
+  'và', 'là', 'để', 'có', 'thể', 'đã', 'sẽ', 'đang', 'về', 'bạn', 'của', 'cho', 'tôi', 'này',
+  'đó', 'đây', 'khi', 'thì', 'mà', 'với', 'các', 'một', 'những', 'được', 'không', 'giúp', 'hãy',
+  'vào', 'lên', 'xuống', 'từ', 'đến', 'ở', 'tại', 'vì', 'nếu', 'nên', 'cần', 'muốn', 'làm', 'xem',
+  'đọc', 'hiểu', 'nhanh', 'nhất', 'nhé', 'nha', 'từng', 'người', 'cái', 'đưa', 'tùy', 'theo',
+  'như', 'thế', 'nào', 'cũng', 'rất', 'quá', 'lại', 'hay', 'hoặc', 'trong', 'ngoài', 'trên',
+  'dưới', 'giữa', 'nhiều', 'ít', 'mới', 'cũ', 'đều', 'chỉ', 'vẫn', 'rồi', 'xong', 'đi', 'bị',
+  'bởi', 'vậy', 'thôi', 'nhưng', 'tuy', 'nữa', 'chưa', 'phải', 'đúng', 'sai', 'tốt', 'xấu',
+  'hơn', 'bằng', 'gì', 'sao', 'đâu', 'bao', 'nhiêu', 'mấy', 'hết', 'cả', 'tất', 'mọi', 'mỗi',
+  'riêng', 'chung', 'chính', 'đầy', 'đủ', 'hiện', 'dùng', 'sử', 'dụng', 'giùm', 'mình', 'anh',
+  'em', 'chị', 'ra', 'qua', 'nơi', 'cách', 'loại', 'việc', 'lúc', 'sau', 'trước', 'đầu', 'cuối',
+  'bên', 'cạnh', 'vừa', 'nhằm', 'còn', 'khác', 'giống', 'chứ', 'nhỉ', 'ơi', 'hả', 'nhờ', 'hỏi',
+  'ăn',
+]);
+
+// Filtered ONLY against unaccented tokens (English + unambiguous unaccented Vietnamese filler).
+// Never applied to accented Vietnamese words, and excludes tech tokens (ai/db/ui/go/js/ts/ci/cd/pr/doc/di/bi)
+// as well as high-collision unaccented Vietnamese tech stems (ban/ve/tau/toi/bang/phan/ma/nho/van/chu/cai/hieu/dung/xac/thuc).
+const ASCII_STOPWORDS = new Set([
+  'the', 'and', 'for', 'with', 'this', 'that', 'from', 'into', 'onto', 'about', 'what', 'why',
+  'where', 'when', 'which', 'who', 'how', 'can', 'could', 'will', 'would', 'shall', 'should',
+  'may', 'might', 'must', 'are', 'was', 'were', 'been', 'being', 'have', 'has', 'had', 'does',
+  'did', 'done', 'not', 'but', 'nor', 'yet', 'out', 'off', 'over', 'under', 'again', 'then',
+  'once', 'here', 'there', 'all', 'any', 'both', 'each', 'few', 'more', 'most', 'other', 'some',
+  'such', 'only', 'own', 'same', 'than', 'too', 'very', 'just', 'also', 'now', 'please', 'help',
+  'make', 'want', 'need', 'use', 'using', 'used', 'like', 'get', 'set', 'let', 'put', 'try',
+  'see', 'read', 'write', 'check', 'show', 'give', 'take', 'find', 'know', 'think', 'good',
+  'best', 'fast', 'full', 'exact', 'our', 'your', 'their', 'them', 'they', 'you', 'me', 'my',
+  'we', 'us', 'he', 'him', 'his', 'she', 'her', 'it', 'its', 'an', 'as', 'at', 'be', 'by', 'do',
+  'if', 'in', 'is', 'no', 'of', 'on', 'or', 'so', 'to', 'up', 'am', 'ok', 'okay', 'yes', 'hi',
+  'hello', 'hey',
+  'va', 'cua', 'cho', 'khong', 'duoc', 'nhung', 'cac', 'mot', 'voi', 'nay', 'nhu', 'khi', 'thi',
+  'giup', 'muon', 'nhanh', 'nhat', 'nhe', 'nha', 'nguoi', 'theo', 'trong', 'ngoai', 'tren',
+  'duoi', 'giua', 'nhieu', 'cung', 'phai', 'chua', 'hoac', 'minh', 'gium', 'tung', 'dua', 'tuy',
+  'nao', 'rat', 'qua', 'lai', 'moi', 'deu', 'chi', 'roi', 'xong', 'boi', 'vay', 'thoi', 'nua',
+  'hon', 'sao', 'dau', 'het', 'tat', 'rieng', 'chung', 'day', 'viec', 'cach', 'loai', 'truoc',
+  'sau', 'cuoi', 'ben', 'canh', 'vua', 'khac', 'giong', 'nham', 'con', 'nhi', 'la', 'de', 'co',
+  'da', 'tu', 'vi', 'ra', 'nen', 'can', 'lam', 'xem', 'hoi',
+]);
+
 function stripDiacritics(str) {
   return String(str || '')
     .normalize('NFD')
@@ -39,12 +102,103 @@ function stripDiacritics(str) {
     .toLowerCase();
 }
 
-function tokenizeSearch(str) {
-  return [...new Set(
-    stripDiacritics(str)
-      .split(/[^a-z0-9]+/)
-      .filter((t) => t.length >= 2)
-  )];
+function tokenizeSearchQuery(str) {
+  const cleaned = normalizeVietnameseText(String(str || '').slice(0, MAX_SEARCH_QUERY_CHARS))
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/file:\/\/\S+/gi, ' ')
+    .replace(/(?:^|[\s(`"'[])\/?harness:[a-z0-9-]+/gi, ' ');
+  const hasAccents = VI_DIACRITIC_RE.test(cleaned);
+  const rawWords = cleaned.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const tokens = [];
+  const seen = new Set();
+
+  for (const raw of rawWords) {
+    const hasAccent = VI_DIACRITIC_RE.test(raw);
+    if (VI_DIACRITIC_STOPWORDS.has(raw)) continue;
+    const ascii = stripDiacritics(raw).replace(/[^a-z0-9]/g, '');
+    if (ascii.length < 2) continue;
+    // Never apply ASCII/English stopwords to accented Vietnamese tokens (e.g. "tối", "bảng", "độ", "sở")
+    if (!hasAccent && ASCII_STOPWORDS.has(ascii)) continue;
+    const dedupKey = hasAccents ? raw : ascii;
+    if (!seen.has(dedupKey)) {
+      seen.add(dedupKey);
+      tokens.push({ raw, ascii, hasAccent });
+      if (tokens.length >= MAX_SEARCH_TOKENS) break;
+    }
+  }
+  return { tokens, hasAccents };
+}
+
+function extractFieldWords(text) {
+  const rawSet = new Set();
+  const asciiSet = new Set();
+  const lower = normalizeVietnameseText(text);
+  const hasAccents = VI_DIACRITIC_RE.test(lower);
+  for (const w of lower.split(/[^\p{L}\p{N}]+/u).filter(Boolean)) {
+    const ascii = stripDiacritics(w).replace(/[^a-z0-9]/g, '');
+    if (ascii.length < 2) continue;
+    rawSet.add(w);
+    asciiSet.add(ascii);
+  }
+  return { rawSet, asciiSet, hasAccents };
+}
+
+function matchFieldToken(field, tok, queryHasAccents) {
+  // When both query and text use Vietnamese diacritics, require exact accented matching for
+  // Vietnamese words so homographs like "đêm"/"đếm", "tài"/"tải", "huy"/"hủy", "thành"/"thanh" do not collide.
+  if (queryHasAccents && field.hasAccents) {
+    if (field.rawSet.has(tok.raw)) return 1.0;
+    if (!tok.hasAccent) {
+      const a = tok.ascii;
+      if (a.length >= 5 && a.endsWith('es') && field.rawSet.has(a.slice(0, -2))) return 0.9;
+      if (a.length >= 4) {
+        if (a.endsWith('s') && field.rawSet.has(a.slice(0, -1))) return 0.9;
+        if (field.rawSet.has(a + 's') || field.rawSet.has(a + 'es')) return 0.9;
+      }
+      if (a.length >= 5) {
+        for (const w of field.rawSet) {
+          if (!VI_DIACRITIC_RE.test(w) && w.startsWith(a)) return 0.5;
+        }
+      }
+    }
+    return 0;
+  }
+
+  const a = tok.ascii;
+  if (field.asciiSet.has(a)) return 1.0;
+  if (a.length >= 5 && a.endsWith('es') && field.asciiSet.has(a.slice(0, -2))) return 0.9;
+  if (a.length >= 4) {
+    if (a.endsWith('s') && field.asciiSet.has(a.slice(0, -1))) return 0.9;
+    if (field.asciiSet.has(a + 's') || field.asciiSet.has(a + 'es')) return 0.9;
+  }
+  if (a.length >= 5) {
+    for (const w of field.asciiSet) {
+      if (w.startsWith(a)) return 0.5;
+    }
+  }
+  return 0;
+}
+
+function passesStrictRelevance(stats, tokens) {
+  const totalQueryTokens = tokens.length;
+  if (!stats || stats.score <= 0 || totalQueryTokens <= 0) return false;
+  if (totalQueryTokens === 1) {
+    const onlyTok = tokens[0];
+    // Single-token auto-injection requires an unaccented >=3-char technical keyword exact/plural hit
+    // (e.g. "redis", "deadlock", "jwt"), blocking generic standalone Vietnamese words ("quyền", "đơn", "tiền").
+    return !onlyTok.hasAccent && onlyTok.ascii.length >= 3 && stats.strongKwHits >= 1;
+  }
+  if (stats.matchedCount < 2) return false;
+  if (stats.kwHits >= 2 && (stats.titleHits >= 1 || stats.slugHits >= 1) && stats.baseScore >= 16) {
+    return true;
+  }
+  if (stats.kwHits >= 1 && stats.titleHits >= 2 && stats.coverage >= 0.35 && stats.baseScore >= 18) {
+    return true;
+  }
+  if (stats.titleHits >= 3 && stats.slugHits >= 2 && stats.coverage >= 0.45 && stats.baseScore >= 20) {
+    return true;
+  }
+  return false;
 }
 
 function isValidVaultDir(dir) {
@@ -369,9 +523,20 @@ function searchVault(query = '', opts = {}) {
   }
 
   const limit = Math.max(1, Math.min(50, Number(opts.limit) || 10));
-  const tokens = tokenizeSearch(query);
+  const rawQuery = String(query || '').trim();
+  const strict = Boolean(opts.strict);
 
-  if (tokens.length === 0) {
+  if (!rawQuery) {
+    if (strict) {
+      return {
+        connected: true,
+        vaultDir: idx.vaultDir,
+        totalLessons: idx.lessons.length,
+        lessons: [],
+        instincts: [],
+        experiences: [],
+      };
+    }
     return {
       connected: true,
       vaultDir: idx.vaultDir,
@@ -382,53 +547,128 @@ function searchVault(query = '', opts = {}) {
     };
   }
 
-  const scoreItem = (fields) => {
-    let score = 0;
-    for (const [text, weight] of fields) {
-      const hay = stripDiacritics(text);
+  const { tokens, hasAccents } = tokenizeSearchQuery(rawQuery);
+  if (tokens.length === 0) {
+    return {
+      connected: true,
+      vaultDir: idx.vaultDir,
+      totalLessons: idx.lessons.length,
+      lessons: [],
+      instincts: [],
+      experiences: [],
+    };
+  }
+
+  // Precompute word sets and corpus document frequency for IDF ranking
+  const df = new Map();
+  const indexedPool = pool.map((l) => {
+    const titleW = extractFieldWords(l.title);
+    const kwW = extractFieldWords(l.keywords);
+    const slugW = extractFieldWords(l.slug);
+    const topicW = extractFieldWords(l.topic);
+    const repoFitW = extractFieldWords(l.repoFit);
+    const authorW = extractFieldWords(l.author);
+    const docAscii = new Set([
+      ...titleW.asciiSet,
+      ...kwW.asciiSet,
+      ...slugW.asciiSet,
+      ...topicW.asciiSet,
+      ...repoFitW.asciiSet,
+      ...authorW.asciiSet,
+    ]);
+    for (const w of docAscii) df.set(w, (df.get(w) || 0) + 1);
+    return { item: l, titleW, kwW, slugW, topicW, repoFitW, authorW };
+  });
+  const docCount = indexedPool.length;
+
+  const scoredLessons = indexedPool
+    .map((entry) => {
+      let score = 0;
+      let baseScore = 0;
+      let matchedCount = 0;
+      let kwHits = 0;
+      let strongKwHits = 0;
+      let titleHits = 0;
+      let slugHits = 0;
+
       for (const tok of tokens) {
-        if (hay.includes(tok)) score += weight;
+        const mT = matchFieldToken(entry.titleW, tok, hasAccents);
+        // If query and title both use Vietnamese diacritics and the token exists in the title
+        // ONLY with a different diacritic (e.g. "huy" vs "hủy"), suppress false ASCII slug & ASCII keyword hits.
+        const titleDiacriticConflict = hasAccents && entry.titleW.hasAccents && mT === 0 && entry.titleW.asciiSet.has(tok.ascii);
+        const mK = (titleDiacriticConflict && !entry.kwW.hasAccents)
+          ? 0
+          : matchFieldToken(entry.kwW, tok, hasAccents);
+        const mS = titleDiacriticConflict ? 0 : matchFieldToken(entry.slugW, tok, false);
+        const mTp = matchFieldToken(entry.topicW, tok, false);
+        const mR = matchFieldToken(entry.repoFitW, tok, hasAccents);
+        const mA = matchFieldToken(entry.authorW, tok, hasAccents);
+
+        if (mT > 0 || mK > 0 || mS > 0 || mTp > 0 || mR > 0 || mA > 0) {
+          const idf = docCount >= 5 ? Math.log(1 + docCount / (1 + (df.get(tok.ascii) || 1))) : 1;
+          const raw = mT * 4 + mK * 4 + mS * 3 + mTp * 2 + mR * 1.5 + mA * 1;
+          baseScore += raw;
+          score += raw * idf;
+          matchedCount++;
+          if (mK > 0) kwHits++;
+          if (mK >= 0.9) strongKwHits++;
+          if (mT > 0) titleHits++;
+          if (mS > 0) slugHits++;
+        }
+      }
+
+      const coverage = tokens.length ? matchedCount / tokens.length : 0;
+      return {
+        item: entry.item,
+        score,
+        baseScore,
+        matchedCount,
+        kwHits,
+        strongKwHits,
+        titleHits,
+        slugHits,
+        coverage,
+      };
+    })
+    .filter((x) => (strict ? passesStrictRelevance(x, tokens) : x.score > 0))
+    .sort((a, b) => b.score - a.score || (b.item.verdict === 'ADOPT_NOW' ? 1 : 0) - (a.item.verdict === 'ADOPT_NOW' ? 1 : 0))
+    .slice(0, limit)
+    .map((x) => x.item);
+
+  const scoreWordFields = (fields) => {
+    let score = 0;
+    for (const [text, weight, asciiOnly] of fields) {
+      const f = extractFieldWords(text);
+      for (const tok of tokens) {
+        score += matchFieldToken(f, tok, asciiOnly ? false : hasAccents) * weight;
       }
     }
     return score;
   };
 
-  const matchedLessons = pool
-    .map((l) => ({
-      item: l,
-      score: scoreItem([
-        [l.title, 4],
-        [l.keywords, 3],
-        [l.slug, 3],
-        [l.topic, 2],
-        [l.repoFit, 2],
-        [l.author, 1],
-      ]),
-    }))
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score || (b.item.verdict === 'ADOPT_NOW' ? 1 : 0) - (a.item.verdict === 'ADOPT_NOW' ? 1 : 0))
-    .slice(0, limit)
-    .map((x) => x.item);
+  const matchedInstincts = strict
+    ? []
+    : idx.instincts
+        .map((i) => ({ item: i, score: scoreWordFields([[i.pattern, 3, true], [i.action, 3, false], [i.domain, 2, true]]) }))
+        .filter((x) => x.score > 0)
+        .sort((a, b) => b.score - a.score || b.item.confidence - a.item.confidence)
+        .slice(0, limit)
+        .map((x) => x.item);
 
-  const matchedInstincts = idx.instincts
-    .map((i) => ({ item: i, score: scoreItem([[i.pattern, 3], [i.action, 3], [i.domain, 2]]) }))
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score || b.item.confidence - a.item.confidence)
-    .slice(0, limit)
-    .map((x) => x.item);
-
-  const matchedExperiences = idx.experiences
-    .map((e) => ({ item: e, score: scoreItem([[e.summary, 3], [e.project, 2]]) }))
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map((x) => x.item);
+  const matchedExperiences = strict
+    ? []
+    : idx.experiences
+        .map((e) => ({ item: e, score: scoreWordFields([[e.summary, 3, false], [e.project, 2, true]]) }))
+        .filter((x) => x.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, limit)
+        .map((x) => x.item);
 
   return {
     connected: true,
     vaultDir: idx.vaultDir,
     totalLessons: idx.lessons.length,
-    lessons: matchedLessons,
+    lessons: scoredLessons,
     instincts: matchedInstincts,
     experiences: matchedExperiences,
   };

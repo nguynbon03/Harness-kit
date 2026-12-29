@@ -1,0 +1,2275 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-29",
+  "description": "Machine-readable verbatim absorption ledger for all 30 KEEP repositories in docs/CHERRY_PICK_MATRIX.md. Enforced deterministically by scripts/absorb-audit.cjs, harness doctor, and npm test.",
+  "repos": [
+    {
+      "id": 1,
+      "repo": "obra/superpowers",
+      "sourceUrl": "https://github.com/obra/superpowers",
+      "canonicalKey": "github.com/obra/superpowers",
+      "localTargets": [
+        "workflows/harness-spec/references/superpowers-brainstorming",
+        "workflows/harness-plan/references/superpowers-writing-plans.md",
+        "workflows/harness-build/references/superpowers-sdd",
+        "workflows/harness-build/references/superpowers-dispatching-parallel-agents.md",
+        "workflows/harness-build/references/superpowers-executing-plans",
+        "workflows/harness-review/references/superpowers-requesting-review.md",
+        "workflows/harness-review/references/superpowers-receiving-review.md",
+        "workflows/harness-review/references/superpowers-code-reviewer-prompt.md",
+        "workflows/harness-ship/references/superpowers-finishing-branch.md",
+        "workflows/harness-retro/references/superpowers-diagnosing",
+        "skills/core/using-harness/references",
+        "skills/core/tdd/references",
+        "skills/core/systematic-debugging/references",
+        "skills/core/verification-gate/references/superpowers-verification.md",
+        "skills/core/writing-for-agents/references/superpowers-writing-skills.md",
+        "skills/core/writing-for-agents/references/references",
+        "skills/core/writing-for-agents/scripts/render-graphs.js",
+        "skills/core/git-worktree/references/superpowers-worktrees.md"
+      ],
+      "requiredFiles": [
+        {
+          "path": "workflows/harness-build/references/superpowers-dispatching-parallel-agents.md",
+          "minLines": 151
+        },
+        {
+          "path": "workflows/harness-build/references/superpowers-executing-plans/SKILL.md",
+          "minLines": 312
+        },
+        {
+          "path": "workflows/harness-build/references/superpowers-executing-plans/scripts/task-start",
+          "minLines": 31
+        },
+        {
+          "path": "workflows/harness-build/references/superpowers-executing-plans/scripts/task-done",
+          "minLines": 56
+        },
+        {
+          "path": "workflows/harness-build/references/superpowers-sdd/SKILL.md",
+          "minLines": 310
+        },
+        {
+          "path": "workflows/harness-retro/references/superpowers-diagnosing/SKILL.md",
+          "minLines": 109
+        },
+        {
+          "path": "workflows/harness-retro/references/superpowers-diagnosing/templates/report.md",
+          "minLines": 74
+        },
+        {
+          "path": "workflows/harness-spec/references/superpowers-brainstorming/SKILL.md",
+          "minLines": 320
+        },
+        {
+          "path": "workflows/harness-plan/references/superpowers-writing-plans.md",
+          "minLines": 184
+        },
+        {
+          "path": "workflows/harness-review/references/superpowers-requesting-review.md",
+          "minLines": 63
+        },
+        {
+          "path": "workflows/harness-review/references/superpowers-receiving-review.md",
+          "minLines": 185
+        },
+        {
+          "path": "workflows/harness-ship/references/superpowers-finishing-branch.md",
+          "minLines": 258
+        },
+        {
+          "path": "skills/core/writing-for-agents/scripts/render-graphs.js",
+          "minLines": 160
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/references/CLAUDE_MD_TESTING.md",
+          "minLines": 171
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/references/graphviz-conventions.dot",
+          "minLines": 154
+        }
+      ],
+      "upstreamMap": {
+        "skills/writing-plans/SKILL.md": "workflows/harness-plan/references/superpowers-writing-plans.md",
+        "skills/dispatching-parallel-agents/SKILL.md": "workflows/harness-build/references/superpowers-dispatching-parallel-agents.md",
+        "skills/requesting-code-review/SKILL.md": "workflows/harness-review/references/superpowers-requesting-review.md",
+        "skills/requesting-code-review/code-reviewer.md": "workflows/harness-review/references/superpowers-code-reviewer-prompt.md",
+        "skills/receiving-code-review/SKILL.md": "workflows/harness-review/references/superpowers-receiving-review.md",
+        "skills/finishing-a-development-branch/SKILL.md": "workflows/harness-ship/references/superpowers-finishing-branch.md",
+        "skills/using-superpowers/SKILL.md": "skills/core/using-harness/references/superpowers-using.md",
+        "skills/test-driven-development/SKILL.md": "skills/core/tdd/references/superpowers-tdd.md",
+        "skills/subagent-driven-development/SKILL.md": "workflows/harness-build/references/superpowers-sdd/SKILL.md",
+        "skills/systematic-debugging/SKILL.md": "skills/core/systematic-debugging/references/SKILL.md",
+        "skills/verification-before-completion/SKILL.md": "skills/core/verification-gate/references/superpowers-verification.md",
+        "skills/writing-skills/SKILL.md": "skills/core/writing-for-agents/references/superpowers-writing-skills.md",
+        "skills/using-git-worktrees/SKILL.md": "skills/core/git-worktree/references/superpowers-worktrees.md"
+      },
+      "excludedPatterns": [
+        {
+          "pattern": "hooks/**",
+          "reason": "Superseded by Harness Kit unified cross-harness hooks/bridge.cjs & hooks/session-start.cjs"
+        },
+        {
+          "pattern": ".claude-plugin/**",
+          "reason": "Harness Kit ships its own unified plugin manifests"
+        },
+        {
+          "pattern": ".codex-plugin/**",
+          "reason": "Harness Kit ships its own unified Codex adapter"
+        },
+        {
+          "pattern": ".cursor-plugin/**",
+          "reason": "Third-party IDE wrapper not used by Harness Kit"
+        },
+        {
+          "pattern": ".devin-plugin/**",
+          "reason": "Third-party IDE wrapper not used by Harness Kit"
+        },
+        {
+          "pattern": ".hermes-plugin/**",
+          "reason": "Third-party IDE wrapper not used by Harness Kit"
+        },
+        {
+          "pattern": ".kimi-plugin/**",
+          "reason": "Third-party IDE wrapper not used by Harness Kit"
+        },
+        {
+          "pattern": ".muse-plugin/**",
+          "reason": "Third-party IDE wrapper not used by Harness Kit"
+        },
+        {
+          "pattern": ".opencode/**",
+          "reason": "Third-party IDE wrapper not used by Harness Kit"
+        },
+        {
+          "pattern": ".pi/**",
+          "reason": "Third-party IDE wrapper not used by Harness Kit"
+        },
+        {
+          "pattern": "commands/**",
+          "reason": "Thin slash-command aliases superseded by /harness:* workflows"
+        },
+        {
+          "pattern": "docs/**",
+          "reason": "Repo historical plans and internal spec docs"
+        },
+        {
+          "pattern": "tests/**",
+          "reason": "Upstream repository self-test suite"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 2,
+      "repo": "mattpocock/skills",
+      "sourceUrl": "https://github.com/mattpocock/skills",
+      "canonicalKey": "github.com/mattpocock/skills",
+      "localTargets": [
+        "workflows/harness-grill/references/matt-grilling.md",
+        "workflows/harness-grill/references/matt-wait-what.md",
+        "workflows/harness-research/references/matt-wayfinder.md",
+        "workflows/harness-spec/references/matt-to-spec.md",
+        "workflows/harness-spec/references/matt-prototype",
+        "workflows/harness-plan/references/matt-triage",
+        "workflows/harness-plan/references/matt-ea.md",
+        "workflows/harness-build/references/matt-implement.md",
+        "workflows/harness-build/references/matt-implement-spec.md",
+        "workflows/harness-build/references/matt-wizard",
+        "workflows/harness-build/references/matt-software-factory",
+        "workflows/harness-build/references/matt-loop-me.md",
+        "workflows/harness-review/references/matt-code-review.md",
+        "workflows/harness-ship/references/matt-pr.md",
+        "workflows/harness-retro/references/matt-retro.md",
+        "skills/core/tdd/references/matt-tdd.md",
+        "skills/core/tdd/references/matt-migrate-to-shoehorn.md",
+        "skills/core/domain-modeling/references",
+        "skills/core/video-and-memory/references/matt-handoff.md",
+        "skills/core/video-and-memory/references/matt-teach",
+        "skills/core/git-worktree/references/matt-git-guardrails",
+        "skills/core/writing-for-agents/references/matt-writing-for-agents.md",
+        "skills/core/writing-for-agents/references/matt-skill-mechanics.md",
+        "skills/core/writing-for-agents/references/matt-scaffold-exercises.md",
+        "skills/core/writing-for-agents/references/matt-perfect-docs",
+        "skills/domains/harness-growth/references/matt-writing"
+      ],
+      "requiredFiles": [
+        {
+          "path": "workflows/harness-grill/references/matt-grilling.md",
+          "minLines": 27
+        },
+        {
+          "path": "workflows/harness-grill/references/matt-wait-what.md",
+          "minLines": 7
+        },
+        {
+          "path": "workflows/harness-build/references/matt-wizard/SKILL.md",
+          "minLines": 40
+        },
+        {
+          "path": "workflows/harness-build/references/matt-wizard/template.sh",
+          "minLines": 212
+        },
+        {
+          "path": "workflows/harness-build/references/matt-software-factory/SKILL.md",
+          "minLines": 89
+        },
+        {
+          "path": "workflows/harness-plan/references/matt-triage/issue-tracker-github.md",
+          "minLines": 45
+        },
+        {
+          "path": "skills/core/git-worktree/references/matt-git-guardrails/scripts/block-dangerous-git.sh",
+          "minLines": 23
+        },
+        {
+          "path": "skills/core/video-and-memory/references/matt-teach/SKILL.md",
+          "minLines": 128
+        },
+        {
+          "path": "skills/core/domain-modeling/references/matt-ts-deep-modules/dependency-cruiser.config.cjs",
+          "minLines": 87
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/matt-perfect-docs/SKILL.md",
+          "minLines": 60
+        },
+        {
+          "path": "skills/domains/harness-growth/references/matt-writing/writing-beats.md",
+          "minLines": 61
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "**/agents/openai.yaml",
+          "reason": "Codex marketplace metadata stubs not needed by Harness Kit"
+        },
+        {
+          "pattern": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
+          "reason": "Upstream plugin installer superseded by harness install"
+        },
+        {
+          "pattern": "skills/engineering/setup-matt-pocock-skills/domain.md",
+          "reason": "Upstream plugin installer template superseded by harness install"
+        },
+        {
+          "pattern": "skills/in-progress/claude-handoff/**",
+          "reason": "Superseded by absorbed skills/productivity/handoff/SKILL.md"
+        },
+        {
+          "pattern": "skills/deprecated/**",
+          "reason": "Deprecated upstream skills intentionally skipped"
+        },
+        {
+          "pattern": ".agents/**",
+          "reason": "Upstream repo local symlinks and mirror metadata"
+        },
+        {
+          "pattern": ".claude-plugin/**",
+          "reason": "Upstream plugin manifest superseded by Harness Kit manifest"
+        },
+        {
+          "pattern": "docs/**",
+          "reason": "Auto-generated website landing docs duplicating SKILL.md"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 3,
+      "repo": "garrytan/gstack",
+      "sourceUrl": "https://github.com/garrytan/gstack",
+      "canonicalKey": "github.com/garrytan/gstack",
+      "localTargets": [
+        "vendor/gstack",
+        "workflows/harness-grill/references/gstack-office-hours.md",
+        "workflows/harness-plan/references/gstack-plan-ceo-review.md",
+        "workflows/harness-plan/references/gstack-plan-eng-review.md",
+        "workflows/harness-review/references/gstack-review.md",
+        "workflows/harness-ship/references/gstack-ship.md",
+        "workflows/harness-ship/references/gstack-ethos.md",
+        "workflows/harness-retro/references/gstack-retro.md"
+      ],
+      "requiredFiles": [
+        {
+          "path": "vendor/gstack/ETHOS.md",
+          "minLines": 458
+        },
+        {
+          "path": "vendor/gstack/bin/gstack-bridge.cjs",
+          "minLines": 285
+        },
+        {
+          "path": "vendor/gstack/review/greptile-triage.md",
+          "minLines": 192
+        },
+        {
+          "path": "vendor/gstack/autoplan/SKILL.md",
+          "minLines": 144
+        },
+        {
+          "path": "vendor/gstack/careful/SKILL.md",
+          "minLines": 105
+        },
+        {
+          "path": "vendor/gstack/guard/SKILL.md",
+          "minLines": 80
+        },
+        {
+          "path": "vendor/gstack/plan-design-review/SKILL.md",
+          "minLines": 675
+        },
+        {
+          "path": "vendor/gstack/design-consultation/SKILL.md",
+          "minLines": 456
+        },
+        {
+          "path": "vendor/gstack/design-shotgun/SKILL.md",
+          "minLines": 562
+        },
+        {
+          "path": "vendor/gstack/devex-review/SKILL.md",
+          "minLines": 729
+        },
+        {
+          "path": "vendor/gstack/spec/SKILL.md",
+          "minLines": 520
+        },
+        {
+          "path": "vendor/gstack/test-audit/SKILL.md",
+          "minLines": 209
+        },
+        {
+          "path": "vendor/gstack/skillify/SKILL.md",
+          "minLines": 452
+        },
+        {
+          "path": "vendor/gstack/codex/SKILL.md",
+          "minLines": 476
+        },
+        {
+          "path": "vendor/gstack/land-and-deploy/SKILL.md",
+          "minLines": 90
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "**/*.tmpl",
+          "reason": "Build-time template sources; compiled verbatim SKILL.md & sections/*.md absorbed"
+        },
+        {
+          "pattern": "**/manifest.json",
+          "reason": "Upstream gstack template compiler metadata"
+        },
+        {
+          "pattern": "browse/**",
+          "reason": "Standalone gstack Chromium binary runtime superseded by Playwright/Chrome DevTools MCP"
+        },
+        {
+          "pattern": "capy/**",
+          "reason": "gstack-specific companion desktop service"
+        },
+        {
+          "pattern": "qm/**",
+          "reason": "gstack-specific queue service"
+        },
+        {
+          "pattern": "openclaw/**",
+          "reason": "gstack-specific OpenClaw adapter"
+        },
+        {
+          "pattern": "test/**",
+          "reason": "Upstream gstack test fixtures"
+        },
+        {
+          "pattern": "benchmark*/**",
+          "reason": "Upstream gstack benchmark suites"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 4,
+      "repo": "~/claude-kit",
+      "sourceUrl": "~/claude-kit",
+      "canonicalKey": "~/claude-kit",
+      "localTargets": [
+        "skills/domains/harness-fe/references/design",
+        "skills/domains/harness-fe/references/frontend-development",
+        "skills/domains/harness-fe/references/ui-styling",
+        "skills/domains/harness-fe/references/mintlify",
+        "skills/domains/harness-fe/references/stitch",
+        "workflows/harness-research/references/docs-seeker",
+        "workflows/harness-grill/references/problem-solving",
+        "skills/domains/harness-data/references/markdown-novel-viewer",
+        "workflows/harness-plan/references/plans-kanban",
+        "skills/domains/harness-data/references/preview",
+        "skills/domains/harness-data/references/tech-graph",
+        "workflows/harness-build/references/ck-loop",
+        "workflows/harness-plan/references/ck-predict",
+        "workflows/harness-plan/references/ck-scenario",
+        "workflows/harness-plan/scripts/set-active-plan.cjs",
+        "skills/domains/harness-devops/scripts/resolve_env.py",
+        "rules/output-styles",
+        "templates/plans",
+        "hooks/notifications",
+        "workflows/harness-review/references/claudekit-code-simplifier.md"
+      ],
+      "requiredFiles": [
+        {
+          "path": "workflows/harness-plan/scripts/set-active-plan.cjs",
+          "minLines": 142
+        },
+        {
+          "path": "skills/domains/harness-devops/scripts/resolve_env.py",
+          "minLines": 312
+        },
+        {
+          "path": "skills/domains/harness-fe/references/design/SKILL.md",
+          "minLines": 276
+        },
+        {
+          "path": "skills/domains/harness-fe/references/frontend-development/SKILL.md",
+          "minLines": 367
+        },
+        {
+          "path": "skills/domains/harness-fe/references/ui-styling/SKILL.md",
+          "minLines": 296
+        },
+        {
+          "path": "skills/domains/harness-fe/references/ui-styling/scripts/shadcn_add.py",
+          "minLines": 263
+        },
+        {
+          "path": "skills/domains/harness-fe/references/mintlify/SKILL.md",
+          "minLines": 115
+        },
+        {
+          "path": "skills/domains/harness-fe/references/stitch/SKILL.md",
+          "minLines": 174
+        },
+        {
+          "path": "workflows/harness-research/references/docs-seeker/SKILL.md",
+          "minLines": 94
+        },
+        {
+          "path": "workflows/harness-grill/references/problem-solving/SKILL.md",
+          "minLines": 93
+        },
+        {
+          "path": "skills/domains/harness-data/references/tech-graph/SKILL.md",
+          "minLines": 396
+        },
+        {
+          "path": "workflows/harness-build/references/ck-loop/SKILL.md",
+          "minLines": 170
+        },
+        {
+          "path": "templates/plans/feature-implementation-template.md",
+          "minLines": 75
+        },
+        {
+          "path": "hooks/notifications/notify.cjs",
+          "minLines": 141
+        },
+        {
+          "path": "workflows/harness-review/references/claudekit-code-simplifier.md",
+          "minLines": 49
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "claude/skills/ui-styling/canvas-fonts/**",
+          "reason": "5.5MB raw TTF font binaries omitted to keep git repo lean"
+        },
+        {
+          "pattern": "claude/hooks/*.cjs",
+          "reason": "Legacy Claude-Kit glue hooks consolidated into Harness Kit hooks/"
+        },
+        {
+          "pattern": "claude/scripts/**",
+          "reason": "Legacy Claude-Kit installers superseded by Harness Kit scripts/"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 5,
+      "repo": "~/MyKit",
+      "sourceUrl": "~/MyKit",
+      "canonicalKey": "~/mykit",
+      "localTargets": [
+        "templates/project-starter",
+        "templates/global/native-dev-daily-phrase-bank.md",
+        "skills/domains/harness-fe/references/design-md",
+        "skills/domains/harness-fe/scripts/use-brand-design-md.cjs",
+        "skills/domains/harness-fe/references/hallmark-themes",
+        "skills/domains/harness-fe/references/impeccable",
+        "skills/domains/harness-fe/references/unslop/scripts-extra",
+        "skills/domains/harness-fe/references/motion-3d",
+        "skills/domains/harness-data/references/tech-diagramming",
+        "skills/domains/harness-data/references/remotion-director",
+        "skills/core/tdd/scripts/mutation-probe.mjs",
+        "skills/core/tdd/scripts/property-checker.mjs",
+        "skills/domains/harness-be/scripts",
+        "skills/domains/harness-be/references/clean-arch",
+        "workflows/harness-research/scripts/url-fetch-cascade.mjs",
+        "workflows/harness-spec/references/thinkrail/scripts",
+        "workflows/harness-review/references/code-review-eval",
+        "workflows/harness-build/scripts/factory-maskara-gate.mjs",
+        "skills/core/ponytail/scripts/ponytail-verify.cjs",
+        "workflows/harness-ship/scripts/ship-check.mjs"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/domains/harness-fe/scripts/use-brand-design-md.cjs",
+          "minLines": 81
+        },
+        {
+          "path": "skills/domains/harness-fe/references/hallmark-themes/vendor/scripts/sloplint.mjs",
+          "minLines": 3982
+        },
+        {
+          "path": "skills/domains/harness-fe/references/impeccable/scripts/live-browser.js",
+          "minLines": 12476
+        },
+        {
+          "path": "skills/domains/harness-fe/references/unslop/scripts-extra/gate-check.mjs",
+          "minLines": 864
+        },
+        {
+          "path": "skills/domains/harness-fe/references/motion-3d/emilkowalski-motion-playbook.md",
+          "minLines": 55
+        },
+        {
+          "path": "skills/domains/harness-data/references/tech-diagramming/scripts/diagram_renderers.py",
+          "minLines": 407
+        },
+        {
+          "path": "skills/domains/harness-data/references/remotion-director/references/component-library.md",
+          "minLines": 548
+        },
+        {
+          "path": "skills/core/tdd/scripts/mutation-probe.mjs",
+          "minLines": 189
+        },
+        {
+          "path": "skills/domains/harness-be/scripts/clean-arch-gate.cjs",
+          "minLines": 371
+        },
+        {
+          "path": "skills/domains/harness-be/references/clean-arch/tidy-first-refactoring.md",
+          "minLines": 163
+        },
+        {
+          "path": "workflows/harness-research/scripts/url-fetch-cascade.mjs",
+          "minLines": 388
+        },
+        {
+          "path": "workflows/harness-spec/references/thinkrail/scripts/check-module-boundaries.ts",
+          "minLines": 351
+        },
+        {
+          "path": "workflows/harness-build/scripts/factory-maskara-gate.mjs",
+          "minLines": 223
+        },
+        {
+          "path": "skills/core/ponytail/scripts/ponytail-verify.cjs",
+          "minLines": 85
+        },
+        {
+          "path": "workflows/harness-ship/scripts/ship-check.mjs",
+          "minLines": 86
+        },
+        {
+          "path": "templates/global/native-dev-daily-phrase-bank.md",
+          "minLines": 64
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "workflows/mykit-*",
+          "reason": "Legacy MyKit workflows superseded by unified /harness:* workflows"
+        },
+        {
+          "pattern": "agents/**",
+          "reason": "Legacy 26L MyKit agent stubs superseded by 14 Staff-grade agents (>= 60L)"
+        },
+        {
+          "pattern": "skills/gstack-ceo-ship/references/{plan-ceo-review,ship-checklist}.md",
+          "reason": "Compiled older MyKit copies superseded by verbatim vendor/gstack/ & workflows/harness-{plan,ship}/references/gstack-*.md"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 6,
+      "repo": "heydamir/unslop",
+      "sourceUrl": "https://github.com/heydamir/unslop",
+      "canonicalKey": "github.com/heydamir/unslop",
+      "localTargets": [
+        "skills/domains/harness-fe/references/unslop"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/domains/harness-fe/references/unslop/SKILL.md",
+          "minLines": 216
+        },
+        {
+          "path": "skills/domains/harness-fe/references/unslop/scripts/snapshot.mjs",
+          "minLines": 239
+        },
+        {
+          "path": "skills/domains/harness-fe/references/unslop/scripts/story.mjs",
+          "minLines": 465
+        },
+        {
+          "path": "skills/domains/harness-fe/references/unslop/references/visuals.md",
+          "minLines": 76
+        },
+        {
+          "path": "skills/domains/harness-fe/references/unslop/references/tokens.md",
+          "minLines": 126
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": ".claude-plugin/**",
+          "reason": "Upstream plugin manifest superseded by Harness Kit manifest"
+        },
+        {
+          "pattern": "examples/**",
+          "reason": "Upstream demo HTML fixtures outside reusable skill tree"
+        },
+        {
+          "pattern": "test/**",
+          "reason": "Upstream repo test fixtures"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 7,
+      "repo": "Leonxlnx/taste-skill",
+      "sourceUrl": "https://github.com/Leonxlnx/taste-skill",
+      "canonicalKey": "github.com/leonxlnx/taste-skill",
+      "localTargets": [
+        "skills/domains/harness-fe/references/taste-skill"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/domains/harness-fe/references/taste-skill/SKILL.md",
+          "minLines": 62
+        },
+        {
+          "path": "skills/domains/harness-fe/references/taste-skill/taste-copywriting/SKILL.md",
+          "minLines": 27
+        },
+        {
+          "path": "skills/domains/harness-fe/references/taste-skill/references/compose.md",
+          "minLines": 266
+        },
+        {
+          "path": "skills/domains/harness-fe/references/taste-skill/references/interactions.md",
+          "minLines": 32
+        },
+        {
+          "path": "skills/domains/harness-fe/references/taste-skill/references/layouts.md",
+          "minLines": 65
+        },
+        {
+          "path": "skills/domains/harness-fe/references/taste-skill/subskills/print/SKILL.md",
+          "minLines": 13
+        },
+        {
+          "path": "skills/domains/harness-fe/references/taste-skill/library/palettes.json",
+          "minLines": 2060
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "skills/taste-skill/assets/**",
+          "reason": "Large 3,171-file binary stock-photo/font/texture library excluded except referenced HTML/CSS demos (own/, motion/parts/, paper/, pages/)"
+        },
+        {
+          "pattern": ".claude-plugin/**",
+          "reason": "Upstream plugin manifest superseded by Harness Kit manifest"
+        },
+        {
+          "pattern": ".codex-plugin/**",
+          "reason": "Upstream Codex manifest superseded by Harness Kit adapter"
+        },
+        {
+          "pattern": ".agents/**",
+          "reason": "Upstream agent metadata wrappers"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 8,
+      "repo": "blader/humanizer",
+      "sourceUrl": "https://github.com/blader/humanizer",
+      "canonicalKey": "github.com/blader/humanizer",
+      "localTargets": [
+        "skills/domains/harness-growth/references/humanizer"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/domains/harness-growth/references/humanizer/SKILL.md",
+          "minLines": 368
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": ".claude-plugin/**",
+          "reason": "Upstream plugin manifest superseded by Harness Kit manifest"
+        },
+        {
+          "pattern": ".codex-plugin/**",
+          "reason": "Upstream Codex manifest superseded by Harness Kit adapter"
+        },
+        {
+          "pattern": ".cursor-plugin/**",
+          "reason": "Upstream Cursor manifest"
+        },
+        {
+          "pattern": ".agents/**",
+          "reason": "Upstream agent metadata wrappers"
+        },
+        {
+          "pattern": "**/agents/openai.yaml",
+          "reason": "Codex marketplace metadata stub"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 9,
+      "repo": "cloudflare/security-audit-skill",
+      "sourceUrl": "https://github.com/cloudflare/security-audit-skill",
+      "canonicalKey": "github.com/cloudflare/security-audit-skill",
+      "localTargets": [
+        "skills/domains/harness-security/references/cloudflare-audit"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/domains/harness-security/references/cloudflare-audit/README.md",
+          "minLines": 272
+        },
+        {
+          "path": "skills/domains/harness-security/references/cloudflare-audit/skills/security-audit/SKILL.md",
+          "minLines": 260
+        },
+        {
+          "path": "skills/domains/harness-security/references/cloudflare-audit/skills/security-audit/advise.cjs",
+          "minLines": 399
+        },
+        {
+          "path": "skills/domains/harness-security/references/cloudflare-audit/skills/security-audit/validate-findings.cjs",
+          "minLines": 876
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "bench/**",
+          "reason": "535 internal benchmark harness & variant files excluded per absorption law"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 10,
+      "repo": "SnailSploit/Claude-Red",
+      "sourceUrl": "https://github.com/SnailSploit/Claude-Red",
+      "canonicalKey": "github.com/snailsploit/claude-red",
+      "localTargets": [
+        "skills/domains/harness-security/references/claude-red"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/domains/harness-security/references/claude-red/README.md",
+          "minLines": 349
+        },
+        {
+          "path": "skills/domains/harness-security/references/claude-red/MINDMAP.md",
+          "minLines": 195
+        },
+        {
+          "path": "skills/domains/harness-security/references/claude-red/skills/exploit-dev/offensive-toctou.md",
+          "minLines": 313
+        },
+        {
+          "path": "skills/domains/harness-security/references/claude-red/skills/exploit-dev/offensive-mitigations.md",
+          "minLines": 1219
+        },
+        {
+          "path": "skills/domains/harness-security/references/claude-red/skills/fuzzing/offensive-bug-identification.md",
+          "minLines": 1134
+        },
+        {
+          "path": "skills/domains/harness-security/references/claude-red/skills/fuzzing/offensive-fuzzing.md",
+          "minLines": 305
+        },
+        {
+          "path": "skills/domains/harness-security/references/claude-red/skills/fuzzing/offensive-vuln-classes.md",
+          "minLines": 1109
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "Skills/wireless/**",
+          "reason": "Wireless RF / Wi-Fi / BLE / LoRaWAN hardware playbooks intentionally excluded from software AppSec scope"
+        },
+        {
+          "pattern": "Skills/iot/**",
+          "reason": "Hardware UART/JTAG IoT playbooks intentionally excluded"
+        },
+        {
+          "pattern": "Skills/social-engineering/**",
+          "reason": "Phishing & social-engineering playbooks intentionally excluded"
+        },
+        {
+          "pattern": "Skills/active-directory/**",
+          "reason": "Offensive red-team AD/C2 playbooks outside defensive AppSec scope"
+        },
+        {
+          "pattern": "Skills/forensics/**",
+          "reason": "Red-team forensics outside AppSec scope"
+        },
+        {
+          "pattern": "Skills/infrastructure/**",
+          "reason": "Red-team C2 infrastructure outside AppSec scope"
+        },
+        {
+          "pattern": "Skills/network/**",
+          "reason": "Red-team network pivoting outside AppSec scope"
+        },
+        {
+          "pattern": "Skills/post-exploitation/**",
+          "reason": "Offensive post-exploitation playbooks outside defensive AppSec scope"
+        },
+        {
+          "pattern": "Skills/privesc/**",
+          "reason": "Host privilege-escalation red-team playbooks outside AppSec scope"
+        },
+        {
+          "pattern": "Skills/recon/**",
+          "reason": "Red-team host recon outside AppSec scope"
+        },
+        {
+          "pattern": "Skills/exploit-dev/offensive-basic-exploitation/**",
+          "reason": "Multi-week binary exploit-dev course outside defensive AppSec scope"
+        },
+        {
+          "pattern": "Skills/exploit-dev/offensive-crash-analysis/**",
+          "reason": "Binary exploit-dev course outside defensive AppSec scope"
+        },
+        {
+          "pattern": "Skills/exploit-dev/offensive-exploit-dev-course/**",
+          "reason": "Binary exploit-dev course outside defensive AppSec scope"
+        },
+        {
+          "pattern": "Skills/exploit-dev/offensive-exploit-development/**",
+          "reason": "Binary exploit-dev course outside defensive AppSec scope"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 11,
+      "repo": "DeadInternetStudios/100x-engineer-skill",
+      "sourceUrl": "https://github.com/DeadInternetStudios/100x-engineer-skill",
+      "canonicalKey": "github.com/deadinternetstudios/100x-engineer-skill",
+      "localTargets": [
+        "skills/core/verification-gate/references/100x-engineer-verification.md",
+        "skills/core/verification-gate/references/100x",
+        "skills/domains/harness-growth/references/unslop-text",
+        "hooks/lib/receipts.cjs"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/core/verification-gate/references/100x-engineer-verification.md",
+          "minLines": 395
+        },
+        {
+          "path": "skills/core/verification-gate/references/100x/SKILL.md",
+          "minLines": 131
+        },
+        {
+          "path": "skills/core/verification-gate/references/100x/verification.md",
+          "minLines": 182
+        },
+        {
+          "path": "skills/core/verification-gate/references/100x/assets/property-checker.mjs",
+          "minLines": 654
+        },
+        {
+          "path": "skills/core/verification-gate/references/100x/assets/asset-check.mjs",
+          "minLines": 150
+        },
+        {
+          "path": "skills/core/verification-gate/references/100x/references/properties.md",
+          "minLines": 79
+        },
+        {
+          "path": "skills/core/verification-gate/references/100x/modes/100x-cook.md",
+          "minLines": 52
+        },
+        {
+          "path": "skills/domains/harness-growth/references/unslop-text/SKILL.md",
+          "minLines": 179
+        },
+        {
+          "path": "skills/domains/harness-growth/references/unslop-text/scripts/unslop.mjs",
+          "minLines": 17
+        },
+        {
+          "path": "hooks/lib/receipts.cjs",
+          "minLines": 210
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "plugins/100x/**",
+          "reason": "Generated duplicate copy of skills/100x/** with .md suffixes"
+        },
+        {
+          "pattern": "docs/i18n/**",
+          "reason": "19-language translated README mirrors excluded"
+        },
+        {
+          "pattern": "test/**",
+          "reason": "Upstream CLI test corpus"
+        },
+        {
+          "pattern": "evals/**",
+          "reason": "Upstream eval runner corpus"
+        },
+        {
+          "pattern": "verify/**",
+          "reason": "Upstream CLI verification fixtures"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 12,
+      "repo": "DietrichGebert/ponytail",
+      "sourceUrl": "https://github.com/DietrichGebert/ponytail",
+      "canonicalKey": "github.com/dietrichgebert/ponytail",
+      "localTargets": [
+        "skills/core/ponytail"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/core/ponytail/SKILL.md",
+          "minLines": 26
+        },
+        {
+          "path": "skills/core/ponytail/references/ponytail-full.md",
+          "minLines": 47
+        },
+        {
+          "path": "skills/core/ponytail/references/ponytail-audit.md",
+          "minLines": 93
+        },
+        {
+          "path": "skills/core/ponytail/references/ponytail-debt.md",
+          "minLines": 40
+        },
+        {
+          "path": "skills/core/ponytail/references/ponytail-gain.md",
+          "minLines": 47
+        },
+        {
+          "path": "skills/core/ponytail/references/ponytail-help.md",
+          "minLines": 70
+        },
+        {
+          "path": "skills/core/ponytail/references/ponytail-review.md",
+          "minLines": 93
+        },
+        {
+          "path": "skills/core/ponytail/references/ponytail-task-to-pr.md",
+          "minLines": 162
+        },
+        {
+          "path": "skills/core/ponytail/references/ponytail-rule.md",
+          "minLines": 27
+        },
+        {
+          "path": "skills/core/ponytail/references/examples/README.md",
+          "minLines": 16
+        },
+        {
+          "path": "skills/core/ponytail/references/examples/rate-limit.md",
+          "minLines": 245
+        }
+      ],
+      "upstreamMap": {
+        "skills/ponytail/SKILL.md": "skills/core/ponytail/references/ponytail-full.md",
+        ".agents/rules/ponytail.md": "skills/core/ponytail/references/ponytail-rule.md"
+      },
+      "excludedPatterns": [
+        {
+          "pattern": "hooks/**",
+          "reason": "Standalone Ponytail SessionStart/TUI hooks superseded by Harness Kit SessionStart"
+        },
+        {
+          "pattern": ".claude-plugin/**",
+          "reason": "Upstream IDE plugin adapter superseded by Harness Kit"
+        },
+        {
+          "pattern": ".codex-plugin/**",
+          "reason": "Upstream IDE plugin adapter superseded by Harness Kit"
+        },
+        {
+          "pattern": ".cursor/**",
+          "reason": "Upstream IDE adapter not used by Harness Kit"
+        },
+        {
+          "pattern": ".openclaw/**",
+          "reason": "Upstream IDE adapter not used by Harness Kit"
+        },
+        {
+          "pattern": ".opencode/**",
+          "reason": "Upstream IDE adapter not used by Harness Kit"
+        },
+        {
+          "pattern": ".clinerules/**",
+          "reason": "Upstream IDE adapter not used by Harness Kit"
+        },
+        {
+          "pattern": ".kiro/**",
+          "reason": "Upstream IDE adapter not used by Harness Kit"
+        },
+        {
+          "pattern": ".qoder*/**",
+          "reason": "Upstream IDE adapter not used by Harness Kit"
+        },
+        {
+          "pattern": ".windsurf/**",
+          "reason": "Upstream IDE adapter not used by Harness Kit"
+        },
+        {
+          "pattern": ".devin-plugin/**",
+          "reason": "Upstream IDE adapter not used by Harness Kit"
+        },
+        {
+          "pattern": ".grok-plugin/**",
+          "reason": "Upstream IDE adapter not used by Harness Kit"
+        },
+        {
+          "pattern": ".kimi-plugin/**",
+          "reason": "Upstream IDE adapter not used by Harness Kit"
+        },
+        {
+          "pattern": "commands/**",
+          "reason": "Duplicate TOML command wrappers of the 7 core skills"
+        },
+        {
+          "pattern": ".agents/skills/**",
+          "reason": "Duplicate copy of skills/ponytail*/SKILL.md"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 13,
+      "repo": "JuliusBrussee/caveman",
+      "sourceUrl": "https://github.com/JuliusBrussee/caveman",
+      "canonicalKey": "github.com/juliusbrussee/caveman",
+      "localTargets": [
+        "skills/core/caveman"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/core/caveman/SKILL.md",
+          "minLines": 21
+        },
+        {
+          "path": "skills/core/caveman/references/caveman-full.md",
+          "minLines": 81
+        },
+        {
+          "path": "skills/core/caveman/references/caveman-commit.md",
+          "minLines": 57
+        },
+        {
+          "path": "skills/core/caveman/references/caveman-review.md",
+          "minLines": 47
+        },
+        {
+          "path": "skills/core/caveman/references/ultracave.md",
+          "minLines": 57
+        },
+        {
+          "path": "skills/core/caveman/references/megacave.md",
+          "minLines": 59
+        },
+        {
+          "path": "skills/core/caveman/references/cavecrew.md",
+          "minLines": 77
+        },
+        {
+          "path": "skills/core/caveman/references/caveman-explore.md",
+          "minLines": 41
+        },
+        {
+          "path": "skills/core/caveman/references/caveman-activate.md",
+          "minLines": 18
+        },
+        {
+          "path": "skills/core/caveman/references/modes/native-core.md",
+          "minLines": 15
+        },
+        {
+          "path": "skills/core/caveman/references/modes/migration.md",
+          "minLines": 16
+        },
+        {
+          "path": "skills/core/caveman/references/caveman-compress/scripts/compress.py",
+          "minLines": 1229
+        },
+        {
+          "path": "skills/core/caveman/references/caveman-compress/scripts/benchmark.py",
+          "minLines": 72
+        },
+        {
+          "path": "skills/core/caveman/references/agents/cavecrew-investigator.md",
+          "minLines": 51
+        }
+      ],
+      "upstreamMap": {
+        "skills/caveman/SKILL.md": "skills/core/caveman/references/caveman-full.md"
+      },
+      "excludedPatterns": [
+        {
+          "pattern": "engine/**",
+          "reason": "Standalone Go proxy/middleware excluded per absorption spec"
+        },
+        {
+          "pattern": "proxy/**",
+          "reason": "Standalone proxy excluded per absorption spec"
+        },
+        {
+          "pattern": "extension/**",
+          "reason": "Standalone browser extension excluded per absorption spec"
+        },
+        {
+          "pattern": "plugins/**",
+          "reason": "Packaged duplicate of skills/**"
+        },
+        {
+          "pattern": "skills/caveman-setup/**",
+          "reason": "Coupled to standalone Caveman Cloud gateway API"
+        },
+        {
+          "pattern": "skills/caveman-discover/**",
+          "reason": "Coupled to standalone Caveman CLI middleware"
+        },
+        {
+          "pattern": "skills/caveman-evidence-review/**",
+          "reason": "Coupled to standalone Caveman CLI middleware"
+        },
+        {
+          "pattern": "skills/caveman-manage/**",
+          "reason": "Coupled to standalone Caveman CLI middleware"
+        },
+        {
+          "pattern": "skills/caveman-optimize/**",
+          "reason": "Coupled to standalone Caveman CLI middleware"
+        },
+        {
+          "pattern": "skills/caveman-learn/**",
+          "reason": "Coupled to standalone cavemem Go binary"
+        },
+        {
+          "pattern": "skills/caveman-stats/**",
+          "reason": "Coupled to standalone Caveman telemetry"
+        },
+        {
+          "pattern": "src/hooks/**",
+          "reason": "Standalone Caveman plugin hooks superseded by Harness Kit hooks"
+        },
+        {
+          "pattern": "src/mcp-servers/**",
+          "reason": "Standalone Caveman MCP server"
+        },
+        {
+          "pattern": "src/plugins/**",
+          "reason": "Standalone Caveman plugin packaging"
+        },
+        {
+          "pattern": "src/tools/**",
+          "reason": "Standalone Caveman build tools"
+        },
+        {
+          "pattern": ".claude-plugin/**",
+          "reason": "Upstream plugin manifest"
+        },
+        {
+          "pattern": ".codex*/**",
+          "reason": "Upstream Codex manifest"
+        },
+        {
+          "pattern": ".cursor-plugin/**",
+          "reason": "Upstream Cursor manifest"
+        },
+        {
+          "pattern": "tests/**",
+          "reason": "Upstream test fixtures"
+        },
+        {
+          "pattern": "evals/**",
+          "reason": "Upstream eval fixtures"
+        },
+        {
+          "pattern": "benchmarks/**",
+          "reason": "Upstream benchmark fixtures"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 14,
+      "repo": "alibaba/open-code-review",
+      "sourceUrl": "https://github.com/alibaba/open-code-review",
+      "canonicalKey": "github.com/alibaba/open-code-review",
+      "localTargets": [
+        "workflows/harness-review/references/open-code-review"
+      ],
+      "requiredFiles": [
+        {
+          "path": "workflows/harness-review/references/open-code-review/SKILL.md",
+          "minLines": 212
+        },
+        {
+          "path": "workflows/harness-review/references/open-code-review/ASSURANCE_CASE.md",
+          "minLines": 108
+        },
+        {
+          "path": "workflows/harness-review/references/open-code-review/scripts/review_pr.py",
+          "minLines": 255
+        },
+        {
+          "path": "workflows/harness-review/references/open-code-review/open-code-review-delegate/SKILL.md",
+          "minLines": 212
+        },
+        {
+          "path": "workflows/harness-review/references/open-code-review/commands/review.md",
+          "minLines": 33
+        },
+        {
+          "path": "workflows/harness-review/references/open-code-review/qca-system-prompt.md",
+          "minLines": 23
+        },
+        {
+          "path": "workflows/harness-review/references/open-code-review/prompts/review_filter_task_user.md",
+          "minLines": 77
+        },
+        {
+          "path": "workflows/harness-review/references/open-code-review/prompts/plan_task_system.md",
+          "minLines": 33
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "plugins/open-code-review/codex/**",
+          "reason": "Duplicate plugin copy of claude-code commands"
+        },
+        {
+          "pattern": "plugins/open-code-review/opencode/**",
+          "reason": "Duplicate plugin copy"
+        },
+        {
+          "pattern": "plugins/open-code-review/kimi-code/**",
+          "reason": "Duplicate plugin copy"
+        },
+        {
+          "pattern": "plugins/open-code-review/dsh/**",
+          "reason": "Duplicate plugin copy"
+        },
+        {
+          "pattern": "extensions/**",
+          "reason": "VS Code and JetBrains IDE webview extensions"
+        },
+        {
+          "pattern": "docs/i18n/**",
+          "reason": "Translated doc mirrors"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 15,
+      "repo": "JetBrains/thinkrail",
+      "sourceUrl": "https://github.com/JetBrains/thinkrail",
+      "canonicalKey": "github.com/jetbrains/thinkrail",
+      "localTargets": [
+        "workflows/harness-spec/references/thinkrail",
+        "workflows/harness-review/references/thinkrail-reviewing-a-pr",
+        "workflows/harness-ship/references/thinkrail-shipping-a-pr",
+        "workflows/harness-research/references/thinkrail-librarian"
+      ],
+      "requiredFiles": [
+        {
+          "path": "workflows/harness-spec/references/thinkrail/README.md",
+          "minLines": 209
+        },
+        {
+          "path": "workflows/harness-spec/references/thinkrail/AGENTS.md",
+          "minLines": 135
+        },
+        {
+          "path": "workflows/harness-spec/references/thinkrail/architecture.md",
+          "minLines": 532
+        },
+        {
+          "path": "workflows/harness-spec/references/thinkrail/workflow-skills/SPEC.md",
+          "minLines": 369
+        },
+        {
+          "path": "workflows/harness-spec/references/thinkrail/workflow-skills/writing-specs/SKILL.md",
+          "minLines": 47
+        },
+        {
+          "path": "workflows/harness-spec/references/thinkrail/spec-graph/SKILL.md",
+          "minLines": 90
+        },
+        {
+          "path": "workflows/harness-review/references/thinkrail-reviewing-a-pr/SKILL.md",
+          "minLines": 82
+        },
+        {
+          "path": "workflows/harness-review/references/thinkrail-reviewing-a-pr/brief-template.html",
+          "minLines": 129
+        },
+        {
+          "path": "workflows/harness-ship/references/thinkrail-shipping-a-pr/SKILL.md",
+          "minLines": 68
+        },
+        {
+          "path": "workflows/harness-research/references/thinkrail-librarian/SKILL.md",
+          "minLines": 176
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "apps/**",
+          "reason": "Electrobun+React desktop IDE application source code"
+        },
+        {
+          "pattern": "packages/server/skills/**",
+          "reason": "ThinkRail desktop Settings UI internal help skills"
+        },
+        {
+          "pattern": "pi-extensions/**",
+          "reason": "ThinkRail server TypeScript UI extensions"
+        },
+        {
+          "pattern": ".pi/prompts/**",
+          "reason": "Trivial 6-line demo prompts overlapping /harness:review & tdd"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 16,
+      "repo": "obsidianmd/obsidian-skills",
+      "sourceUrl": "https://github.com/obsidianmd/obsidian-skills",
+      "canonicalKey": "github.com/obsidianmd/obsidian-skills",
+      "localTargets": [
+        "skills/domains/harness-data/references/obsidian-skills"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/domains/harness-data/references/obsidian-skills/defuddle/SKILL.md",
+          "minLines": 39
+        },
+        {
+          "path": "skills/domains/harness-data/references/obsidian-skills/json-canvas/SKILL.md",
+          "minLines": 228
+        },
+        {
+          "path": "skills/domains/harness-data/references/obsidian-skills/knap/SKILL.md",
+          "minLines": 94
+        },
+        {
+          "path": "skills/domains/harness-data/references/obsidian-skills/obsidian-bases/SKILL.md",
+          "minLines": 573
+        },
+        {
+          "path": "skills/domains/harness-data/references/obsidian-skills/obsidian-cli/SKILL.md",
+          "minLines": 131
+        },
+        {
+          "path": "skills/domains/harness-data/references/obsidian-skills/obsidian-headless/SKILL.md",
+          "minLines": 75
+        },
+        {
+          "path": "skills/domains/harness-data/references/obsidian-skills/obsidian-markdown/SKILL.md",
+          "minLines": 192
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "plugins/**",
+          "reason": "Duplicate packaged copy of skills/**"
+        },
+        {
+          "pattern": ".agents/**",
+          "reason": "Marketplace metadata manifest"
+        },
+        {
+          "pattern": ".claude-plugin/**",
+          "reason": "Marketplace metadata manifest"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 17,
+      "repo": "googlecolab/google-colab-cli",
+      "sourceUrl": "https://github.com/googlecolab/google-colab-cli",
+      "canonicalKey": "github.com/googlecolab/google-colab-cli",
+      "localTargets": [
+        "skills/domains/harness-data/references/colab-operator"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/domains/harness-data/references/colab-operator/SKILL.md",
+          "minLines": 77
+        },
+        {
+          "path": "skills/domains/harness-data/references/colab-operator/examples/finetune_run.py",
+          "minLines": 139
+        },
+        {
+          "path": "skills/domains/harness-data/references/colab-operator/references/01_session_management.md",
+          "minLines": 168
+        },
+        {
+          "path": "skills/domains/harness-data/references/colab-operator/references/04_automation_and_utility.md",
+          "minLines": 363
+        },
+        {
+          "path": "skills/domains/harness-data/references/colab-operator/references/06_ssh_access.md",
+          "minLines": 204
+        },
+        {
+          "path": "skills/domains/harness-data/references/colab-operator/references/demos.md",
+          "minLines": 556
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "src/**",
+          "reason": "Python colab CLI package installed globally via binary"
+        },
+        {
+          "pattern": "tests/**",
+          "reason": "Upstream CLI unit tests"
+        },
+        {
+          "pattern": "integration/**",
+          "reason": "Upstream CLI integration tests"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 18,
+      "repo": "rohitg00/agentmemory",
+      "sourceUrl": "https://github.com/rohitg00/agentmemory",
+      "canonicalKey": "github.com/rohitg00/agentmemory",
+      "localTargets": [
+        "skills/core/video-and-memory/references/agentmemory",
+        "scripts/memory-engine.cjs"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/core/video-and-memory/references/agentmemory/memory-discipline.md",
+          "minLines": 58
+        },
+        {
+          "path": "skills/core/video-and-memory/references/agentmemory/lesson.md",
+          "minLines": 65
+        },
+        {
+          "path": "skills/core/video-and-memory/references/agentmemory/handoff.md",
+          "minLines": 75
+        },
+        {
+          "path": "skills/core/video-and-memory/references/agentmemory/recall.md",
+          "minLines": 88
+        },
+        {
+          "path": "skills/core/video-and-memory/references/agentmemory/remember.md",
+          "minLines": 63
+        },
+        {
+          "path": "skills/core/video-and-memory/references/agentmemory/forget.md",
+          "minLines": 90
+        },
+        {
+          "path": "skills/core/video-and-memory/references/agentmemory/recap.md",
+          "minLines": 63
+        },
+        {
+          "path": "skills/core/video-and-memory/references/agentmemory/write-agentmemory-skill/evaluate.mjs",
+          "minLines": 110
+        },
+        {
+          "path": "skills/core/video-and-memory/references/agentmemory/hooks/antigravity-bridge.mjs",
+          "minLines": 112
+        },
+        {
+          "path": "scripts/memory-engine.cjs",
+          "minLines": 865
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "plugin/skills/agentmemory-*/**",
+          "reason": "Daemon-specific internal REST/Convex admin docs"
+        },
+        {
+          "pattern": "plugin/skills/*/TROUBLESHOOTING.md",
+          "reason": "Duplicated 94L copies of absorbed _shared/TROUBLESHOOTING.md"
+        },
+        {
+          "pattern": "website/**",
+          "reason": "Marketing website source"
+        },
+        {
+          "pattern": "benchmark/**",
+          "reason": "Upstream benchmark corpus"
+        },
+        {
+          "pattern": "eval/**",
+          "reason": "Upstream eval corpus"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 19,
+      "repo": "akitaonrails/ai-memory",
+      "sourceUrl": "https://github.com/akitaonrails/ai-memory",
+      "canonicalKey": "github.com/akitaonrails/ai-memory",
+      "localTargets": [
+        "skills/core/video-and-memory/references/ai-memory",
+        "scripts/memory-engine.cjs",
+        "hooks/stop-handoff.cjs"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/core/video-and-memory/references/ai-memory/ai-memory-durable-pages.md",
+          "minLines": 118
+        },
+        {
+          "path": "skills/core/video-and-memory/references/ai-memory/ai-memory-handoff.md",
+          "minLines": 54
+        },
+        {
+          "path": "skills/core/video-and-memory/references/ai-memory/ai-memory-learning-maintenance.md",
+          "minLines": 45
+        },
+        {
+          "path": "skills/core/video-and-memory/references/ai-memory/ai-memory-messaging.md",
+          "minLines": 45
+        },
+        {
+          "path": "skills/core/video-and-memory/references/ai-memory/ai-memory-retrieval.md",
+          "minLines": 128
+        },
+        {
+          "path": "skills/core/video-and-memory/references/ai-memory/ai-memory-routing-install.md",
+          "minLines": 57
+        },
+        {
+          "path": "skills/core/video-and-memory/references/ai-memory/status.md",
+          "minLines": 29
+        },
+        {
+          "path": "skills/core/video-and-memory/references/ai-memory/hooks-claude-code.json",
+          "minLines": 124
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "plugins/codex/skills/**",
+          "reason": "Exact mirror duplicate of absorbed plugins/claude-code/skills/**"
+        },
+        {
+          "pattern": "hooks/**",
+          "reason": "Thin shell wrappers calling standalone ai-memory binary"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 20,
+      "repo": "thedotmack/claude-mem",
+      "sourceUrl": "https://github.com/thedotmack/claude-mem",
+      "canonicalKey": "github.com/thedotmack/claude-mem",
+      "localTargets": [
+        "skills/core/video-and-memory/references/claude-mem",
+        "skills/core/power-tools/references/agent-cost-report",
+        "skills/core/writing-for-agents/references/claude-mem-mode-creator",
+        "workflows/harness-review/references/anti-pattern-czar.md"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/core/video-and-memory/references/claude-mem/mem-search.md",
+          "minLines": 288
+        },
+        {
+          "path": "skills/core/video-and-memory/references/claude-mem/smart-explore.md",
+          "minLines": 171
+        },
+        {
+          "path": "skills/core/video-and-memory/references/claude-mem/timeline-report.md",
+          "minLines": 232
+        },
+        {
+          "path": "skills/core/video-and-memory/references/claude-mem/weekly-digests.md",
+          "minLines": 281
+        },
+        {
+          "path": "skills/core/power-tools/references/agent-cost-report/SKILL.md",
+          "minLines": 219
+        },
+        {
+          "path": "skills/core/power-tools/references/agent-cost-report/scripts/acr.py",
+          "minLines": 205
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/claude-mem-mode-creator/SKILL.md",
+          "minLines": 150
+        },
+        {
+          "path": "workflows/harness-review/references/anti-pattern-czar.md",
+          "minLines": 107
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "plugin/skills/2026/**",
+          "reason": "Promotional release announcement skill"
+        },
+        {
+          "pattern": "plugin/skills/cloud-sync/**",
+          "reason": "SaaS cloud-sync specific skill"
+        },
+        {
+          "pattern": "plugin/skills/request-progress/**",
+          "reason": "31.5kL generated bundle tied to claude-mem daemon"
+        },
+        {
+          "pattern": "plugin/skills/agent-cost-report/scripts/tests/**",
+          "reason": "Upstream test fixtures"
+        },
+        {
+          "pattern": "plugin/scripts/**",
+          "reason": "Compiled 10.5kL daemon build bundles"
+        },
+        {
+          "pattern": "src/**",
+          "reason": "Standalone TypeScript/React daemon source"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 21,
+      "repo": "centminmod/my-claude-code-setup",
+      "sourceUrl": "https://github.com/centminmod/my-claude-code-setup",
+      "canonicalKey": "github.com/centminmod/my-claude-code-setup",
+      "localTargets": [
+        "skills/core/writing-for-agents/references/centminmod-core-rules.md",
+        "skills/core/writing-for-agents/references/centminmod-cleanup-context.md",
+        "skills/core/writing-for-agents/references/centminmod-claude-docs-consultant",
+        "skills/core/writing-for-agents/references/centminmod-agents",
+        "skills/core/power-tools/references/audit-session-metrics",
+        "skills/core/power-tools/references/session-metrics",
+        "skills/core/power-tools/references/centminmod-consult-codex",
+        "skills/core/power-tools/references/centminmod-consult-zai",
+        "skills/core/power-tools/references/centminmod-unified-notifier.py",
+        "workflows/harness-plan/references/centminmod-task-breakdown",
+        "workflows/harness-build/references/centminmod-refactor-code.md",
+        "skills/domains/harness-data/references/ai-image-creator",
+        "skills/domains/harness-security/references/centminmod-secure-prompts.md",
+        "skills/domains/harness-security/references/centminmod-security-audit.md"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/core/writing-for-agents/references/centminmod-core-rules.md",
+          "minLines": 27
+        },
+        {
+          "path": "skills/core/power-tools/references/audit-session-metrics/scripts/audit-extract.py",
+          "minLines": 1177
+        },
+        {
+          "path": "skills/core/power-tools/references/session-metrics/SKILL.md",
+          "minLines": 426
+        },
+        {
+          "path": "skills/core/power-tools/references/session-metrics/scripts/session-metrics.py",
+          "minLines": 1023
+        },
+        {
+          "path": "skills/core/power-tools/references/session-metrics/references/jsonl-schema.md",
+          "minLines": 494
+        },
+        {
+          "path": "skills/core/power-tools/references/session-metrics/references/pricing.md",
+          "minLines": 467
+        },
+        {
+          "path": "workflows/harness-plan/references/centminmod-task-breakdown/SKILL.md",
+          "minLines": 164
+        },
+        {
+          "path": "skills/domains/harness-security/references/centminmod-secure-prompts.md",
+          "minLines": 630
+        },
+        {
+          "path": "workflows/harness-build/references/centminmod-refactor-code.md",
+          "minLines": 789
+        },
+        {
+          "path": "skills/domains/harness-data/references/ai-image-creator/SKILL.md",
+          "minLines": 104
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": ".claude/skills/session-metrics/scripts/vendor/charts/**",
+          "reason": "Vendored third-party JS charting bundles omitted"
+        },
+        {
+          "pattern": ".claude/settings*.json",
+          "reason": "Author personal Claude settings file"
+        },
+        {
+          "pattern": ".claude/hooks/unified_notifier.py.md",
+          "reason": "Prose mirror of absorbed unified_notifier.py"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 22,
+      "repo": "luongnv89/claude-howto",
+      "sourceUrl": "https://github.com/luongnv89/claude-howto",
+      "canonicalKey": "github.com/luongnv89/claude-howto",
+      "localTargets": [
+        "skills/core/writing-for-agents/references/claude-howto-claude-md.md",
+        "skills/core/writing-for-agents/references/claude-howto-clean-code-rules.md",
+        "skills/core/writing-for-agents/references/doc-generator",
+        "skills/core/writing-for-agents/references/setup-auto-mode-permissions.py",
+        "skills/core/writing-for-agents/references/claude-howto-lesson-quiz",
+        "skills/core/writing-for-agents/references/claude-howto-self-assessment",
+        "workflows/harness-build/references/refactor",
+        "workflows/harness-review/references/claude-howto-review",
+        "skills/domains/harness-growth/references/blog-draft",
+        "skills/domains/harness-growth/references/brand-voice",
+        "skills/domains/harness-data/references/claude-howto-remotion-video.md",
+        "skills/core/power-tools/references/claude-howto-hooks/context-tracker-tiktoken.py"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/core/writing-for-agents/references/claude-howto-claude-md.md",
+          "minLines": 205
+        },
+        {
+          "path": "workflows/harness-build/references/refactor/SKILL.md",
+          "minLines": 391
+        },
+        {
+          "path": "workflows/harness-build/references/refactor/scripts/analyze-complexity.py",
+          "minLines": 491
+        },
+        {
+          "path": "workflows/harness-build/references/refactor/scripts/detect-smells.py",
+          "minLines": 640
+        },
+        {
+          "path": "workflows/harness-build/references/refactor/templates/refactoring-plan.md",
+          "minLines": 263
+        },
+        {
+          "path": "workflows/harness-review/references/claude-howto-review/SKILL.md",
+          "minLines": 79
+        },
+        {
+          "path": "workflows/harness-review/references/claude-howto-review/scripts/compare-complexity.py",
+          "minLines": 157
+        },
+        {
+          "path": "skills/domains/harness-growth/references/blog-draft/SKILL.md",
+          "minLines": 254
+        },
+        {
+          "path": "skills/domains/harness-growth/references/brand-voice/SKILL.md",
+          "minLines": 73
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/doc-generator/SKILL.md",
+          "minLines": 76
+        },
+        {
+          "path": "skills/core/power-tools/references/claude-howto-hooks/context-tracker-tiktoken.py",
+          "minLines": 135
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "{fa,ja,ko,uk,vi,zh}/**",
+          "reason": "Translated language mirrors of root English docs"
+        },
+        {
+          "pattern": "scripts/website_templates/**",
+          "reason": "Book/website publishing build templates"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 23,
+      "repo": "D4Vinci/Scrapling",
+      "sourceUrl": "https://github.com/D4Vinci/Scrapling",
+      "canonicalKey": "github.com/d4vinci/scrapling",
+      "localTargets": [
+        "skills/domains/harness-mmo/references/scrapling"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/domains/harness-mmo/references/scrapling/SKILL.md",
+          "minLines": 405
+        },
+        {
+          "path": "skills/domains/harness-mmo/references/scrapling/references/mcp-server.md",
+          "minLines": 424
+        },
+        {
+          "path": "skills/domains/harness-mmo/references/scrapling/examples/01_fetcher_session.py",
+          "minLines": 24
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "scrapling/**",
+          "reason": "Python library installed externally via pip/uv"
+        },
+        {
+          "pattern": "docs/locales/**",
+          "reason": "Translated documentation mirrors"
+        },
+        {
+          "pattern": "tests/**",
+          "reason": "Upstream Python package tests"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 24,
+      "repo": "JCodesMore/ai-website-cloner-template",
+      "sourceUrl": "https://github.com/JCodesMore/ai-website-cloner-template",
+      "canonicalKey": "github.com/jcodesmore/ai-website-cloner-template",
+      "localTargets": [
+        "skills/domains/harness-mmo/references/ai-website-cloner"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/domains/harness-mmo/references/ai-website-cloner/SKILL.md",
+          "minLines": 55
+        },
+        {
+          "path": "skills/domains/harness-mmo/references/ai-website-cloner/commands/clone-website.md",
+          "minLines": 6
+        }
+      ],
+      "upstreamMap": {
+        ".agents/skills/clone-website/SKILL.md": "skills/domains/harness-mmo/references/ai-website-cloner/SKILL.md"
+      },
+      "excludedPatterns": [
+        {
+          "pattern": "src/**",
+          "reason": "Next.js 16 scaffold app boilerplate"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 25,
+      "repo": "HKUDS/CLI-Anything",
+      "sourceUrl": "https://github.com/HKUDS/CLI-Anything",
+      "canonicalKey": "github.com/hkuds/cli-anything",
+      "localTargets": [
+        "skills/domains/harness-mmo/references/cli-anything"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/domains/harness-mmo/references/cli-anything/HARNESS.md",
+          "minLines": 673
+        },
+        {
+          "path": "skills/domains/harness-mmo/references/cli-anything/QUICKSTART.md",
+          "minLines": 218
+        },
+        {
+          "path": "skills/domains/harness-mmo/references/cli-anything/PUBLISHING.md",
+          "minLines": 277
+        },
+        {
+          "path": "skills/domains/harness-mmo/references/cli-anything/templates/SKILL.md.template",
+          "minLines": 111
+        },
+        {
+          "path": "skills/domains/harness-mmo/references/cli-anything/scripts/setup-cli-anything.sh",
+          "minLines": 96
+        },
+        {
+          "path": "skills/domains/harness-mmo/references/cli-anything/verify-plugin.sh",
+          "minLines": 50
+        },
+        {
+          "path": "skills/domains/harness-mmo/references/cli-anything/cli-hub-meta-skill/SKILL.md",
+          "minLines": 129
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "skills/cli-anything-*/**",
+          "reason": "60+ generated per-app CLI wrappers installed on-demand via cli-hub-meta-skill"
+        },
+        {
+          "pattern": "*/agent-harness/**",
+          "reason": "Per-app generated Python harness packages"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 26,
+      "repo": "karpathy/autoresearch",
+      "sourceUrl": "https://github.com/karpathy/autoresearch",
+      "canonicalKey": "github.com/karpathy/autoresearch",
+      "localTargets": [
+        "skills/domains/harness-ai/references/autoresearch"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/domains/harness-ai/references/autoresearch/program.md",
+          "minLines": 103
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "prepare.py",
+          "reason": "Single-GPU nanochat ML benchmark training script"
+        },
+        {
+          "pattern": "train.py",
+          "reason": "Single-GPU nanochat ML benchmark training script"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 27,
+      "repo": "openai/skills",
+      "sourceUrl": "https://github.com/openai/skills",
+      "canonicalKey": "github.com/openai/skills",
+      "localTargets": [
+        "skills/domains/harness-devops/references/gh-fix-ci",
+        "workflows/harness-review/references/gh-address-comments",
+        "skills/domains/harness-security/references/security-ownership-map",
+        "skills/domains/harness-security/references/security-threat-model",
+        "skills/domains/harness-security/references/security-best-practices",
+        "skills/domains/harness-fe/references/playwright-interactive",
+        "skills/domains/harness-mmo/references/cli-creator",
+        "workflows/harness-spec/references/define-goal",
+        "workflows/harness-ship/references/yeet",
+        "skills/core/writing-for-agents/references/openai-skill-creator"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/domains/harness-devops/references/gh-fix-ci/SKILL.md",
+          "minLines": 63
+        },
+        {
+          "path": "skills/domains/harness-devops/references/gh-fix-ci/scripts/inspect_pr_checks.py",
+          "minLines": 459
+        },
+        {
+          "path": "workflows/harness-review/references/gh-address-comments/SKILL.md",
+          "minLines": 23
+        },
+        {
+          "path": "workflows/harness-review/references/gh-address-comments/scripts/fetch_comments.py",
+          "minLines": 214
+        },
+        {
+          "path": "skills/domains/harness-security/references/security-ownership-map/SKILL.md",
+          "minLines": 186
+        },
+        {
+          "path": "skills/domains/harness-security/references/security-threat-model/SKILL.md",
+          "minLines": 73
+        },
+        {
+          "path": "skills/domains/harness-security/references/security-best-practices/SKILL.md",
+          "minLines": 78
+        },
+        {
+          "path": "skills/domains/harness-security/references/security-best-practices/references/javascript-typescript-nextjs-web-server-security.md",
+          "minLines": 1030
+        },
+        {
+          "path": "skills/domains/harness-fe/references/playwright-interactive/SKILL.md",
+          "minLines": 624
+        },
+        {
+          "path": "skills/domains/harness-mmo/references/cli-creator/SKILL.md",
+          "minLines": 144
+        },
+        {
+          "path": "workflows/harness-spec/references/define-goal/SKILL.md",
+          "minLines": 90
+        },
+        {
+          "path": "workflows/harness-ship/references/yeet/SKILL.md",
+          "minLines": 119
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/openai-skill-creator/SKILL.md",
+          "minLines": 332
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "**/agents/openai.yaml",
+          "reason": "Codex marketplace metadata stubs"
+        },
+        {
+          "pattern": "skills/.curated/{cloudflare-deploy,vercel-deploy,netlify-deploy,render-deploy,figma*,notion*,linear,sentry,jupyter-notebook,speech,openai-docs,aspnet-core,winui-app,chatgpt-apps,hatch-pet,migrate-to-codex,pdf,playwright,screenshot,transcribe,doc,spreadsheet,slides}/**",
+          "reason": "Vendor/SaaS plugin skills handled by official Marketplace MCP plugins or already covered by office-docs/playwright-interactive"
+        },
+        {
+          "pattern": "skills/.system/{imagegen,plugin-creator,skill-installer}/**",
+          "reason": "Codex-only system plugins superseded by Antigravity native tools & harness install"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 28,
+      "repo": "can1357/oh-my-pi",
+      "sourceUrl": "https://github.com/can1357/oh-my-pi",
+      "canonicalKey": "github.com/can1357/oh-my-pi",
+      "localTargets": [
+        "skills/core/writing-for-agents/references/omp-prompt-engineering"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/core/writing-for-agents/references/omp-prompt-engineering/system-prompts.md",
+          "minLines": 164
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/omp-prompt-engineering/small-models.md",
+          "minLines": 59
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/omp-prompt-engineering/semantic-compression.md",
+          "minLines": 128
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/omp-prompt-engineering/tool-prompt-optimization.md",
+          "minLines": 105
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/omp-prompt-engineering/scripts/probe.ts",
+          "minLines": 203
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/omp-prompt-engineering/scripts/probe-builtin.ts",
+          "minLines": 143
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/omp-prompt-engineering/commands/review-prs.md",
+          "minLines": 117
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/omp-prompt-engineering/docs/authoring-hooks.md",
+          "minLines": 251
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/omp-prompt-engineering/edit-prompts/hashline.md",
+          "minLines": 28
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "packages/**",
+          "reason": "Rust/TypeScript oh-my-pi runtime source code"
+        },
+        {
+          "pattern": "crates/**",
+          "reason": "Rust runtime crates (except absorbed crates/edit/prompts/**)"
+        },
+        {
+          "pattern": "site/**",
+          "reason": "Marketing/docs website"
+        },
+        {
+          "pattern": ".omp/tools/**",
+          "reason": "oh-my-pi internal TUI harness tools"
+        },
+        {
+          "pattern": ".omp/tests/**",
+          "reason": "oh-my-pi internal TUI tests"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 29,
+      "repo": "walkinglabs/learn-harness-engineering",
+      "sourceUrl": "https://github.com/walkinglabs/learn-harness-engineering",
+      "canonicalKey": "github.com/walkinglabs/learn-harness-engineering",
+      "localTargets": [
+        "skills/core/writing-for-agents/references/harness-runtime-gotchas",
+        "workflows/harness-init/scripts",
+        "workflows/harness-init/templates/harness-creator"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/core/writing-for-agents/references/harness-runtime-gotchas/SKILL.md",
+          "minLines": 100
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/harness-runtime-gotchas/gotchas.md",
+          "minLines": 189
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/harness-runtime-gotchas/tool-registry-pattern.md",
+          "minLines": 180
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/harness-runtime-gotchas/lifecycle-bootstrap-pattern.md",
+          "minLines": 238
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/harness-runtime-gotchas/evals.json",
+          "minLines": 123
+        },
+        {
+          "path": "workflows/harness-init/scripts/validate-harness.mjs",
+          "minLines": 43
+        },
+        {
+          "path": "workflows/harness-init/scripts/create-harness.mjs",
+          "minLines": 68
+        },
+        {
+          "path": "workflows/harness-init/scripts/run-benchmark.mjs",
+          "minLines": 153
+        },
+        {
+          "path": "workflows/harness-init/scripts/render-assessment-html.mjs",
+          "minLines": 24
+        },
+        {
+          "path": "workflows/harness-init/scripts/audit-harness.sh",
+          "minLines": 489
+        },
+        {
+          "path": "workflows/harness-init/templates/harness-creator/feature-list.schema.json",
+          "minLines": 43
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "skills/harness-creator/SKILL.md.uk",
+          "reason": "Ukrainian translation mirror of absorbed English SKILL.md"
+        },
+        {
+          "pattern": "scripts/readme-visuals/**",
+          "reason": "Course website/PDF visual build scripts"
+        },
+        {
+          "pattern": "chapters/**",
+          "reason": "Static course book chapters outside reusable harness-creator skill"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 30,
+      "repo": "google-research/harness2",
+      "sourceUrl": "https://github.com/google-research/harness2",
+      "canonicalKey": "github.com/google-research/harness2",
+      "localTargets": [
+        "workflows/harness-retro/references/harness2-refinement.md",
+        "workflows/harness-retro/references/harness2"
+      ],
+      "requiredFiles": [
+        {
+          "path": "workflows/harness-retro/references/harness2-refinement.md",
+          "minLines": 24
+        },
+        {
+          "path": "workflows/harness-retro/references/harness2/prompts.py",
+          "minLines": 1047
+        },
+        {
+          "path": "workflows/harness-retro/references/harness2/EXPERIMENTS.md",
+          "minLines": 110
+        },
+        {
+          "path": "workflows/harness-retro/references/harness2/core/proposer.py",
+          "minLines": 475
+        },
+        {
+          "path": "workflows/harness-retro/references/harness2/core/tree.py",
+          "minLines": 385
+        },
+        {
+          "path": "workflows/harness-retro/references/harness2/core/judge.py",
+          "minLines": 154
+        },
+        {
+          "path": "workflows/harness-retro/references/harness2/scripts/check_provenance.py",
+          "minLines": 39
+        }
+      ],
+      "excludedPatterns": [
+        {
+          "pattern": "third_party/**",
+          "reason": "Third-party vendored dependencies"
+        },
+        {
+          "pattern": "tests/**",
+          "reason": "Upstream Python test fixtures"
+        },
+        {
+          "pattern": "harness2/benchmarks/**",
+          "reason": "Academic SWE-bench benchmark adapters"
+        },
+        {
+          "pattern": "harness2/substrate/**",
+          "reason": "Google internal container substrates"
+        }
+      ],
+      "auditedAt": "2026-12-29"
+    }
+  ]
+}

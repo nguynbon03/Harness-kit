@@ -20,12 +20,10 @@ Never skim a video title or guess from snippets. Extract full content, distill a
    - Search existing 317+ curated YouTube/GitHub lessons first: `harness vault search "<topic>" [--domain fe|be|db|devops|security|growth|ai]` or `harness memory recall "<topic>"`.
    - Save new durable rules to Auto-Memory via `harness memory learn "<trigger>" "<rule>"` and new distilled YouTube lessons into `~/.harness-kit/lesson-vault/canon/<topic>/` (`https://github.com/nguynbon03/lesson-everyday`), then run `harness vault pull` / `status`.
 
-## Deep Memory Playbooks (`rohitg00/agentmemory`)
-- [`references/agentmemory/memory-discipline.md`](references/agentmemory/memory-discipline.md) — recall before work, save decision + reason, never dump raw transcripts.
-- [`references/agentmemory/lesson.md`](references/agentmemory/lesson.md) — confidence-weighted behavioral lessons (trigger + imperative action + consequence).
-- [`references/agentmemory/handoff.md`](references/agentmemory/handoff.md) — directory-boundary session handoff and unresolved-question-first resume.
-- [`references/agentmemory/recall.md`](references/agentmemory/recall.md) — scoped, token-budgeted recall with provenance verification.
-- [`references/matt-handoff.md`](references/matt-handoff.md) — crisp cross-session handoff contract (`mattpocock/skills`).
+## Deep Memory Playbooks (`agentmemory`, `ai-memory`, `claude-mem`, `mattpocock`)
+- **`rohitg00/agentmemory`**: [`references/agentmemory/memory-discipline.md`](references/agentmemory/memory-discipline.md) | [`references/agentmemory/lesson.md`](references/agentmemory/lesson.md) | [`references/agentmemory/handoff.md`](references/agentmemory/handoff.md) | [`references/agentmemory/recall.md`](references/agentmemory/recall.md) | `remember.md`, `forget.md`, `recap.md`, `session-history.md`, `commit-{context,history}.md`, `write-agentmemory-skill/`
+- **`akitaonrails/ai-memory` & `thedotmack/claude-mem`**: [`references/ai-memory/ai-memory-durable-pages.md`](references/ai-memory/ai-memory-durable-pages.md) | [`references/ai-memory/ai-memory-retrieval.md`](references/ai-memory/ai-memory-retrieval.md) | [`references/claude-mem/mem-search.md`](references/claude-mem/mem-search.md) | [`references/claude-mem/smart-explore.md`](references/claude-mem/smart-explore.md) | `timeline-report.md`, `weekly-digests.md`, `standup.md`
+- **Handoff & Teaching (`mattpocock/skills`)**: [`references/matt-handoff.md`](references/matt-handoff.md) | [`references/matt-teach/SKILL.md`](references/matt-teach/SKILL.md)
 
 ## Done means
 - Full transcript/source was extracted (not guessed), distilled into actionable engineering patterns with source URL, and saved to persistent memory.

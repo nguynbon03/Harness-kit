@@ -258,13 +258,20 @@ const ROUTE_RULES = [
 ];
 
 function extractVaultQuery(prompt) {
-  return String(prompt || '')
+  const cleaned = String(prompt || '')
     .slice(0, MAX_ROUTE_INPUT_CHARS)
-    .replace(/https?:\/\/\S+/g, ' ')
+    .normalize('NFC')
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/file:\/\/\S+/gi, ' ')
+    .replace(/(?:^|[\s(`"'[])(?:\/(?:Users|home|tmp|var|etc|opt|Volumes|private)\/\S+|~\/\S+|[A-Za-z]:\\\S+)/gi, ' ')
+    .replace(/(?:^|[\s(`"'[])\/?harness:[a-z0-9-]+/gi, ' ')
     .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 120);
+    .trim();
+  if (cleaned.length <= 800) return cleaned;
+  const cut = cleaned.slice(0, 800);
+  const lastSpace = cut.lastIndexOf(' ');
+  return lastSpace > 400 ? cut.slice(0, lastSpace) : cut;
 }
 
 function routePrompt(prompt, opts = {}) {
@@ -340,6 +347,7 @@ function enrichRoute(route, prompt, opts = {}) {
       const v = searchVault(query, {
         domain: route.domain || undefined,
         limit: opts.vaultLimit || 3,
+        strict: true,
       });
       if (v && v.connected && Array.isArray(v.lessons)) {
         vaultLessons = v.lessons.map((l) => ({

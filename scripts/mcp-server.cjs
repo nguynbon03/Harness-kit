@@ -2,7 +2,7 @@
 /**
  * Harness Kit Zero-Dependency Stdio MCP Server (`harness mcp`)
  *
- * Exposes 9 coarse-grained typed tools over newline-delimited JSON-RPC 2.0 stdio:
+ * Exposes 10 coarse-grained typed tools over newline-delimited JSON-RPC 2.0 stdio:
  *   1. harness_route          — deterministic prompt -> /harness:* + specialist + Vault matches
  *   2. harness_gate           — execute real deterministic domain gates (gitleaks, ast-grep, osv-scanner, etc.)
  *   3. harness_vault_search   — search 317+ curated YouTube/GitHub lessons & instincts in lesson-everyday
@@ -12,6 +12,7 @@
  *   7. harness_script_run     — safely run an allowlisted bundled script (execFileSync, realpath contained)
  *   8. harness_receipt_status — inspect signed HMAC verification receipts & dirty edit status
  *   9. harness_absorb_check   — deduplicate repos/posts/videos/links against CHERRY_PICK_MATRIX & infer 9-domain targets
+ *  10. harness_absorb_audit   — verify 100% verbatim completeness against ABSORB_MANIFEST.json (or diff cloned upstream repo)
  *
  * Security invariants:
  * - stdout is strictly pure JSON-RPC 2.0 frames (zero stray console.log).
@@ -26,6 +27,7 @@ const path = require('node:path');
 const pkg = require('../package.json');
 const { routePrompt } = require('./intent-router.cjs');
 const { precheckAbsorbInput } = require('./absorb-precheck.cjs');
+const { auditAbsorbManifest, auditUpstreamRepo } = require('./absorb-audit.cjs');
 const { runGate, listScripts, runAllowlistedScript } = require('./gate-runner.cjs');
 const { searchVault } = require('./lesson-vault.cjs');
 const { recallMemory, recordLesson, deriveProjectScope } = require('./memory-engine.cjs');
@@ -161,6 +163,18 @@ const TOOLS = [
         input: { type: 'string', description: 'Prompt text or newline/space-separated URLs to pre-check for Universal Absorb.' },
       },
       required: ['input'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'harness_absorb_audit',
+    description: 'Audit 100% verbatim absorption completeness against docs/ABSORB_MANIFEST.json & docs/CHERRY_PICK_MATRIX.md (zero missing, truncated, or stub files), or diff a shallow-cloned upstream repo directory.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        upstream_dir: { type: 'string', description: 'Optional path to a cloned upstream repo directory for live upstream diff checking.' },
+        repo: { type: 'string', description: 'Repository slug (owner/name) required when upstream_dir is provided.' },
+      },
       additionalProperties: false,
     },
   },
@@ -330,6 +344,28 @@ function handleToolCall(name, args = {}) {
         throw Object.assign(new Error('input must be a non-empty string'), { rpcCode: -32602 });
       }
       return precheckAbsorbInput(args.input);
+    }
+    case 'harness_absorb_audit': {
+      const allowedKeys = new Set(['upstream_dir', 'repo']);
+      for (const k of Object.keys(args)) {
+        if (!allowedKeys.has(k)) {
+          throw Object.assign(new Error(`Unknown argument "${k}" for harness_absorb_audit`), { rpcCode: -32602 });
+        }
+      }
+      if (args.repo !== undefined && args.upstream_dir === undefined) {
+        throw Object.assign(new Error('upstream_dir is required when repo is provided'), { rpcCode: -32602 });
+      }
+      if (args.upstream_dir !== undefined) {
+        if (typeof args.upstream_dir !== 'string' || !args.upstream_dir.trim()) {
+          throw Object.assign(new Error('upstream_dir must be a non-empty string'), { rpcCode: -32602 });
+        }
+        if (typeof args.repo !== 'string' || !args.repo.trim()) {
+          throw Object.assign(new Error('repo must be a non-empty string when upstream_dir is set'), { rpcCode: -32602 });
+        }
+        assertSafePathArg(args.upstream_dir, 'upstream_dir');
+        return auditUpstreamRepo(args.upstream_dir, args.repo, undefined, { redactPaths: true });
+      }
+      return auditAbsorbManifest();
     }
     default:
       throw Object.assign(new Error(`Unknown tool: ${name}`), { rpcCode: -32602 });

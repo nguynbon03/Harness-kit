@@ -138,7 +138,7 @@ Symptoms of deeper problems in code. They're not bugs, but indicators that the c
 
 ### Common Code Smells to Check
 
-See [references/code-smells.md](code-smells.md) for the complete catalog.
+See [references/code-smells.md](references/code-smells.md) for the complete catalog.
 
 #### Quick Reference
 
@@ -189,7 +189,7 @@ Present to user:
 
 For each smell, select an appropriate refactoring from the catalog.
 
-See [references/refactoring-catalog.md](refactoring-catalog.md) for the complete list.
+See [references/refactoring-catalog.md](references/refactoring-catalog.md) for the complete list.
 
 #### Smell-to-Refactoring Mapping
 
@@ -208,7 +208,7 @@ See [references/refactoring-catalog.md](refactoring-catalog.md) for the complete
 
 ### Plan Structure
 
-Use the template at [templates/refactoring-plan.md](SKILL.md).
+Use the template at [templates/refactoring-plan.md](templates/refactoring-plan.md).
 
 For each refactoring:
 1. **Target**: What code will change
@@ -412,9 +412,9 @@ function processOrder(order) {
 
 ## References
 
-- [Code Smells Catalog](code-smells.md) - Complete list of code smells
-- [Refactoring Catalog](refactoring-catalog.md) - Refactoring techniques
-- [Refactoring Plan Template](SKILL.md) - Planning template
+- [Code Smells Catalog](references/code-smells.md) - Complete list of code smells
+- [Refactoring Catalog](references/refactoring-catalog.md) - Refactoring techniques
+- [Refactoring Plan Template](templates/refactoring-plan.md) - Planning template
 
 ## Scripts
 

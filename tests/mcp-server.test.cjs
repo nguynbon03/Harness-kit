@@ -24,7 +24,7 @@ function sendRpcSession(frames, envExtra = {}) {
   return outLines.map((l) => JSON.parse(l));
 }
 
-test('harness mcp server handles initialize, tools/list (9 tools), real calls, HMAC sync & memory caps cleanly', () => {
+test('harness mcp server handles initialize, tools/list (10 tools), real calls, HMAC sync & memory caps cleanly', () => {
   const cleanDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-mcp-clean-'));
   const memState = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-mcp-state-'));
   try {
@@ -94,7 +94,7 @@ test('harness mcp server handles initialize, tools/list (9 tools), real calls, H
     assert.equal(responses.length, 10);
     assert.equal(responses[0].result.serverInfo.name, 'harness-kit');
     assert.equal(responses[0].result.protocolVersion, '2025-03-26');
-    assert.equal(responses[1].result.tools.length, 9);
+    assert.equal(responses[1].result.tools.length, 10);
 
     const routePayload = JSON.parse(responses[2].result.content[0].text);
     assert.equal(routePayload.matched, true);

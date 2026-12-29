@@ -13,8 +13,9 @@ Use whenever changing production behavior (features or bugfixes).
 3. **Refactor**: Remove duplication and sharpen names while keeping all tests green.
 4. **Verify**: Run the full relevant test suite and confirm fresh `exit 0`.
 
-## Deep Playbook References
-- [`references/superpowers-tdd.md`](references/superpowers-tdd.md), [`references/writing-good-tests.md`](references/writing-good-tests.md), [`references/matt-tdd.md`](references/matt-tdd.md)
+## Deep Playbook References & Verifiers
+- [`references/superpowers-tdd.md`](references/superpowers-tdd.md), [`references/writing-good-tests.md`](references/writing-good-tests.md), [`references/matt-tdd.md`](references/matt-tdd.md), [`references/matt-migrate-to-shoehorn.md`](references/matt-migrate-to-shoehorn.md)
+- **Runnable Checkers**: `scripts/mutation-probe.mjs`, `scripts/property-checker.mjs` (`references/mykit-tdd/formal-property-verification.md`).
 
 ## Done means
 - Failing test was observed red before the fix/feature, and the full relevant suite exits `0` after refactoring.

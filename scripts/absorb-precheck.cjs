@@ -652,7 +652,7 @@ function formatAbsorbHookContext(report) {
     '1) Read real upstream origin: `git clone --depth 1` for repos (FULL tree incl. `.claude/.agents/.omp/skills/scripts/hooks/references`), `agent-reach read`/web fetch for X/Reddit/YouTube/blogs.',
     '2) ORIGIN-VERBATIM RULE: Copy FULL verbatim author prompts/modes/references/scripts/assets/hooks so they run identically to origin — NEVER thin stubs (Layer-1 `SKILL.md <= 80L` router only).',
     '3) AUTO DOMAIN-MERGE: Merge net-new/delta gems into existing `/harness:{fe,be,db,devops,security,mmo,growth,data,ai}`, workflows, core skills, owning `agents/<role>.md`, Auto-Memory, or Lesson Vault.',
-    '4) MANDATORY REPORT TABLE: Emit `| Source URL | Type | Verdict (NEW/MERGE-DOMAIN/DELTA/MEMORY-ONLY/SKIP-DUP) | Target Domain & Agent | 7-Layer Verbatim Artifacts or Duplicate Reason |`, update `docs/CHERRY_PICK_MATRIX.md`, prove `npm test && node scripts/verify-refs.cjs && harness install && harness doctor` exit 0.',
+    '4) MANDATORY REPORT TABLE & GATE: Emit `| Source URL | Type | Verdict (NEW/MERGE-DOMAIN/DELTA/MEMORY-ONLY/SKIP-DUP) | Target Domain & Agent | 7-Layer Verbatim Artifacts or Duplicate Reason |`, update `docs/CHERRY_PICK_MATRIX.md` + `docs/ABSORB_MANIFEST.json`, pass `harness absorb-audit --upstream <clone> --repo <owner/repo> && harness absorb-audit && node scripts/verify-refs.cjs && npm test && harness install && harness doctor` exit 0.',
   ].join('\n');
 
   const fixedLen = header.length + footer.length + 4;

@@ -12,7 +12,7 @@ Use right after `/harness:research` + `/harness:grill` and before `/harness:plan
 ## Verbatim Playbooks
 - **Spec authoring & issue publishing**: [`references/matt-to-spec.md`](references/matt-to-spec.md) | **Spike / Prototype validation**: [`references/matt-prototype/SKILL.md`](references/matt-prototype/SKILL.md)
 - **Design exploration & visual companion**: [`references/superpowers-brainstorming/SKILL.md`](references/superpowers-brainstorming/SKILL.md)
-- **Architectural constraints & core dep upgrades (`JetBrains/thinkrail`)**: [`references/thinkrail/README.md`](references/thinkrail/README.md) | [`references/thinkrail/AGENTS.md`](references/thinkrail/AGENTS.md) | [`references/thinkrail/goal-and-requirements.md`](references/thinkrail/goal-and-requirements.md) | [`references/thinkrail/upgrading-core-dependencies/SKILL.md`](references/thinkrail/upgrading-core-dependencies/SKILL.md)
+- **Architectural constraints, living spec-graph & workflow skills (`JetBrains/thinkrail`, `openai/skills`)**: [`references/thinkrail/README.md`](references/thinkrail/README.md) | [`references/thinkrail/architecture.md`](references/thinkrail/architecture.md) | [`references/thinkrail/workflow-skills/SPEC.md`](references/thinkrail/workflow-skills/SPEC.md) | [`references/thinkrail/spec-graph/SKILL.md`](references/thinkrail/spec-graph/SKILL.md) | [`references/define-goal/SKILL.md`](references/define-goal/SKILL.md)
 
 ## Steps
 1. **Lock Goal, Non-Goals & 5-Angle Parity**: State exact user outcome, success metric, 5-angle MVP vs Deferred feature table (UX, Business, Ops/Admin, Tech, Security) informed by live benchmark sites, and explicit Out-of-Scope boundaries.

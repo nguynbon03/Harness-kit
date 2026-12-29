@@ -13,7 +13,8 @@ Use after finishing a tricky session to permanently improve the agent environmen
 ## Verbatim Playbooks
 - **Environment-over-code retro**: [`references/matt-retro.md`](references/matt-retro.md)
 - **Engineering velocity & team retro**: [`references/gstack-retro.md`](references/gstack-retro.md)
-- **Cost-ordered lever ladder, `INV`/`DOM` split & `KEEP_BASE` (`google-research/harness2`)**: [`references/harness2-refinement.md`](references/harness2-refinement.md) | Verbatim author prompts & experiments: [`references/harness2/prompts.py`](references/harness2/prompts.py) | [`references/harness2/EXPERIMENTS.md`](references/harness2/EXPERIMENTS.md)
+- **Session diagnosis & redaction audit (`obra/superpowers`)**: [`references/superpowers-diagnosing/SKILL.md`](references/superpowers-diagnosing/SKILL.md)
+- **Cost-ordered lever ladder, `INV`/`DOM` split & `KEEP_BASE` (`google-research/harness2`)**: [`references/harness2-refinement.md`](references/harness2-refinement.md) | Verbatim author `prompts.py`, `core/*.py` & `EXPERIMENTS.md`: [`references/harness2/prompts.py`](references/harness2/prompts.py) | [`references/harness2/EXPERIMENTS.md`](references/harness2/EXPERIMENTS.md)
 
 ## Steps
 1. **Extract real friction (`INV` vs `DOM`)**: Separate procedure/tool failures (`INV`) from subject-matter craft gaps (`DOM`), and workspace-only facts from reusable procedures.

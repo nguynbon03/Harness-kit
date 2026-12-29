@@ -6,6 +6,7 @@ const os = require('node:os');
 const { ROOT, resolveStateDir, getEnabledDomains, getModes } = require('./pack-manager.cjs');
 const { verifyKit } = require('./verify-kit.cjs');
 const { verifySkillLinks, verifyDeepReferences } = require('./verify-refs.cjs');
+const { auditAbsorbManifest } = require('./absorb-audit.cjs');
 const { checkAllClis, checkScanners } = require('./check-clis.cjs');
 const { resolveMemoryDir, recallMemory } = require('./memory-engine.cjs');
 const { loadVaultIndex } = require('./lesson-vault.cjs');
@@ -222,7 +223,7 @@ function runDoctor(opts = {}) {
   const bridgePath = path.join(root, 'hooks', 'bridge.cjs');
   const checks = [];
 
-  const kitCheck = verifyKit(root);
+  const kitCheck = verifyKit(root, { skipAbsorbAudit: true });
   checks.push({
     name: 'Kit Integrity (frontmatter, /harness:*, <=80L, <=200c, 0 stale prefix)',
     ok: kitCheck.ok,
@@ -239,6 +240,15 @@ function runDoctor(opts = {}) {
     detail: (linkCheck.ok && deepCheck.ok)
       ? `ALL ${deepCheck.checkedTotalMd} repo .md files (${linkCheck.checkedFiles} SKILL.md): 0 broken links, 0 hardcoded ~/.claude/skills paths`
       : [...linkCheck.broken, ...deepCheck.broken].slice(0, 5).join('; '),
+  });
+
+  const absorbCheck = auditAbsorbManifest(root);
+  checks.push({
+    name: 'Verbatim Absorption Completeness (ABSORB_MANIFEST.json)',
+    ok: absorbCheck.ok,
+    detail: absorbCheck.ok
+      ? `${absorbCheck.repoCount}/${absorbCheck.matrixKeepCount} KEEP repos tracked, ${absorbCheck.checkedFiles} required verbatim files verified (0 missing, 0 truncated, 0 stubs)`
+      : `${absorbCheck.errors.slice(0, 4).join('; ')}${absorbCheck.errors.length > 4 ? ` (+${absorbCheck.errors.length - 4} more)` : ''}`,
   });
 
   // Unified ~/.harness-kit/gstack runtime & Auto-Memory Engine
