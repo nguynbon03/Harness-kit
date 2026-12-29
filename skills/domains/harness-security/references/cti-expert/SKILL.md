@@ -444,18 +444,18 @@ Reference: `output/reports/`, `connectors/`
 ```bash
 # Primary: HYBRID generator — full narrative from MD + charts/diagrams from JSON
 # This produces a complete DOCX with ZERO content loss from the MD report
-python3 ~/.claude/skills/cti-expert/scripts/generate-cti-docx-hybrid.py \
+python3 scripts/generate-cti-docx-hybrid.py \
   "CTI-REPORT-[CASE-ID]-[YYYY-MM-DD].md" \
   "CTI-REPORT-[CASE-ID]-[YYYY-MM-DD].json" \
   "CTI-REPORT-[CASE-ID]-[YYYY-MM-DD].docx"
 
 # Fallback 1: JSON-only generator (charts + structured data, less narrative)
-python3 ~/.claude/skills/cti-expert/scripts/generate-cti-docx.py \
+python3 scripts/generate-cti-docx.py \
   "CTI-REPORT-[CASE-ID]-[YYYY-MM-DD].json" \
   "CTI-REPORT-[CASE-ID]-[YYYY-MM-DD].docx"
 
 # Fallback 2: MD-only mode (styled narrative, no charts — JSON optional)
-python3 ~/.claude/skills/cti-expert/scripts/generate-cti-docx-hybrid.py \
+python3 scripts/generate-cti-docx-hybrid.py \
   "CTI-REPORT-[CASE-ID]-[YYYY-MM-DD].md" \
   "CTI-REPORT-[CASE-ID]-[YYYY-MM-DD].docx"
 

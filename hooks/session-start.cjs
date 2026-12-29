@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { getEnabledDomains } = require('../scripts/pack-manager.cjs');
+const { buildSessionMemoryDigest } = require('../scripts/memory-engine.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -32,15 +33,37 @@ function loadBootstrapSkill() {
   return '';
 }
 
+function readPayloadCwd() {
+  if (process.stdin.isTTY) return process.cwd();
+  try {
+    const raw = fs.readFileSync(0, 'utf8').trim();
+    if (!raw) return process.cwd();
+    const parsed = JSON.parse(raw);
+    return (parsed && typeof parsed.cwd === 'string' && parsed.cwd) ? parsed.cwd : process.cwd();
+  } catch {
+    return process.cwd();
+  }
+}
+
+function loadAutoMemoryDigest(cwd) {
+  try {
+    return buildSessionMemoryDigest(cwd);
+  } catch {
+    return '';
+  }
+}
+
 function main() {
+  const cwd = readPayloadCwd();
   const domains = getEnabledDomains();
   const domainLabel = domains.length > 0 ? domains.map((d) => `/harness:${d}`).join(' ') : 'none';
   const tools = detectPowerTools();
   const toolsLabel = tools.length > 0 ? tools.join(', ') : 'none';
   const bootstrap = loadBootstrapSkill();
+  const memoryDigest = loadAutoMemoryDigest(cwd);
 
-  const header = `[HarnessKit v4.1] Auto-Pipeline & Autonomous Execution Active | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
-  const msg = bootstrap ? `${header}\n\n${bootstrap}` : header;
+  const header = `[HarnessKit v4.2] Auto-Pipeline, Autonomous Execution & Auto-Memory Active | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
+  const msg = [header, memoryDigest, bootstrap].filter(Boolean).join('\n\n');
 
   const target = process.env.HARNESS_BRIDGE_TARGET || '';
   if (target === 'claude' || target === 'codex') {

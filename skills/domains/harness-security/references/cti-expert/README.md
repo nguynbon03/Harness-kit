@@ -208,8 +208,8 @@ The `scripts/install.sh` installer handles everything: Python venv dependencies,
 <td>
 
 ```bash
-git clone https://github.com/7onez/cti-expert.git ~/.claude/skills/cti-expert
-bash ~/.claude/skills/cti-expert/scripts/install.sh
+git clone https://github.com/7onez/cti-expert.git skills/domains/harness-security/references/cti-expert
+bash skills/domains/harness-security/references/cti-expert/scripts/install.sh
 ```
 
 </td>
@@ -219,8 +219,8 @@ bash ~/.claude/skills/cti-expert/scripts/install.sh
 <td>
 
 ```bash
-git clone https://github.com/7onez/cti-expert.git ~/.claude/skills/cti-expert
-bash ~/.claude/skills/cti-expert/scripts/install.sh
+git clone https://github.com/7onez/cti-expert.git skills/domains/harness-security/references/cti-expert
+bash skills/domains/harness-security/references/cti-expert/scripts/install.sh
 ```
 
 </td>
@@ -292,7 +292,7 @@ claude   # opens Claude Code CLI
 4. **Run the installer** &mdash; Open Claude Code Desktop terminal and run:
 
    ```bash
-   bash ~/.claude/skills/cti-expert/scripts/install.sh
+   bash skills/domains/harness-security/references/cti-expert/scripts/install.sh
    ```
 
    Or on Windows PowerShell (Python only):
@@ -951,8 +951,8 @@ Script `scripts/install.sh` xử lý tất cả: Python venv, công cụ hệ th
 <td>
 
 ```bash
-git clone https://github.com/7onez/cti-expert.git ~/.claude/skills/cti-expert
-bash ~/.claude/skills/cti-expert/scripts/install.sh
+git clone https://github.com/7onez/cti-expert.git skills/domains/harness-security/references/cti-expert
+bash skills/domains/harness-security/references/cti-expert/scripts/install.sh
 ```
 
 </td>
@@ -962,8 +962,8 @@ bash ~/.claude/skills/cti-expert/scripts/install.sh
 <td>
 
 ```bash
-git clone https://github.com/7onez/cti-expert.git ~/.claude/skills/cti-expert
-bash ~/.claude/skills/cti-expert/scripts/install.sh
+git clone https://github.com/7onez/cti-expert.git skills/domains/harness-security/references/cti-expert
+bash skills/domains/harness-security/references/cti-expert/scripts/install.sh
 ```
 
 </td>
@@ -1029,7 +1029,7 @@ claude   # mở Claude Code CLI
 4. **Chạy installer** &mdash; Mở terminal trong Claude Code Desktop:
 
    ```bash
-   bash ~/.claude/skills/cti-expert/scripts/install.sh
+   bash skills/domains/harness-security/references/cti-expert/scripts/install.sh
    ```
 
    Hoặc trên Windows PowerShell (chỉ Python):
@@ -1166,8 +1166,8 @@ npm install -g @anthropic-ai/claude-code
 <td>
 
 ```bash
-git clone https://github.com/7onez/cti-expert.git ~/.claude/skills/cti-expert
-bash ~/.claude/skills/cti-expert/scripts/install.sh
+git clone https://github.com/7onez/cti-expert.git skills/domains/harness-security/references/cti-expert
+bash skills/domains/harness-security/references/cti-expert/scripts/install.sh
 ```
 
 </td>
@@ -1177,8 +1177,8 @@ bash ~/.claude/skills/cti-expert/scripts/install.sh
 <td>
 
 ```bash
-git clone https://github.com/7onez/cti-expert.git ~/.claude/skills/cti-expert
-bash ~/.claude/skills/cti-expert/scripts/install.sh
+git clone https://github.com/7onez/cti-expert.git skills/domains/harness-security/references/cti-expert
+bash skills/domains/harness-security/references/cti-expert/scripts/install.sh
 ```
 
 </td>
@@ -1244,7 +1244,7 @@ claude   # 打开 Claude Code CLI
 4. **运行安装脚本** &mdash; 在 Claude Code Desktop 终端中运行：
 
    ```bash
-   bash ~/.claude/skills/cti-expert/scripts/install.sh
+   bash skills/domains/harness-security/references/cti-expert/scripts/install.sh
    ```
 
    或在 Windows PowerShell（仅 Python）：

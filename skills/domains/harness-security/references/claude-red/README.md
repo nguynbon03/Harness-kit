@@ -35,7 +35,7 @@ Drop a skill into your Claude environment and it behaves like a domain specialis
 ### Claude Skills System (Recommended)
 
 ```bash
-git clone https://github.com/SnailSploit/claude-red ~/.claude/skills/claude-red
+git clone https://github.com/SnailSploit/claude-red skills/domains/harness-security/references/claude-red
 ```
 
 Claude auto-loads matching skills based on conversational triggers (e.g., mentioning SQL injection loads `offensive-sqli`).

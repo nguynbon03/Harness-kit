@@ -1,4 +1,4 @@
-# Harness Kit (`v4.1.0`)
+# Harness Kit (`v4.2.0`)
 
 Full-stack, zero-happy-path, autonomous multi-harness AI engineering system with unified **`/harness:*`** commands across **Antigravity**, **Claude Code**, **Codex CLI**, and **Orca**.
 
@@ -28,10 +28,11 @@ Full-stack, zero-happy-path, autonomous multi-harness AI engineering system with
 
 ## CLI Commands
 ```bash
-npm test                        # Integrity, security, installer, domain toggle & intent routing tests
-node scripts/verify-refs.cjs    # Verify 0 broken links across all 34 SKILL.md entrypoints
-node scripts/live-e2e-probe.cjs # Live multi-harness SessionStart, PreToolUse, HMAC & reference probe
-harness install                 # Sync across Antigravity, Claude Code, Codex CLI, and Orca
-harness doctor                  # 11/11 full health, binary, parity & 15-CLI check
-harness domain list             # List all 9 /harness:<domain> commands
+npm test                                    # Integrity, security, installer, deep-refs, auto-memory & intent routing tests
+node scripts/verify-refs.cjs                # Deep recursive audit: 34 SKILL.md + all nested references & vendor/gstack (0 broken)
+node scripts/live-e2e-probe.cjs             # Live multi-harness SessionStart, PreToolUse, HMAC & reference probe
+harness install                             # Sync across Antigravity, Claude Code, Codex CLI, Orca + Auto-Memory & vendor/gstack
+harness doctor                              # 12/12 full health, deep-refs, auto-memory, binary, parity & 15-CLI check
+harness domain list                         # List all 9 /harness:<domain> commands
+harness memory status|digest|learn|recall   # Always-on cross-harness Auto-Memory & Daily Learning CLI
 ```

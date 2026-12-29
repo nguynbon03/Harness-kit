@@ -1,6 +1,6 @@
 # Vietnamese & English Anti-AI-Slop Humanizer Craft (Distilled from `SuperGrads/claude-skill` v3.3.0, MIT)
 
-> **Core Axiom**: Change how it is said, not what is said. Every retained sentence must give the reader new information they did not already have. Full 78-voice catalog & 14 modes live in `$HOME/.gemini/config/skills/humanizer-tieng-viet/SKILL.md` (`/humanizer-tieng-viet`).
+> **Core Axiom**: Change how it is said, not what is said. Every retained sentence must give the reader new information they did not already have. Full 78-voice catalog & 14 modes live in `skills/domains/harness-growth/references/humanizer-tieng-viet/SKILL.md` (`/humanizer-tieng-viet`).
 
 ## 1. Strong AI Tells — Fix Immediately on First Sight (`Group H` = `+10`, `Group A / E1` = `+6`)
 

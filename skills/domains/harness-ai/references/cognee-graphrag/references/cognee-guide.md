@@ -58,7 +58,7 @@ asyncio.run(main())
 ```
 
 ## 3. Absorbed 23 Native Sub-Skills (`skills/<name>/SKILL.md`)
-All 23 official skills from `topoteretes/cognee/.agents/skills/` are stored locally in `$HOME/.gemini/config/skills/cognee/skills/`:
+All 23 official skills from `topoteretes/cognee/.agents/skills/` are stored locally in `skills/domains/harness-ai/references/cognee-graphrag/`:
 1. `cognee-cli` — CLI reference (`remember`, `recall`, `improve`, `forget`, `serve`, `demo`, `config`).
 2. `cognee-community` — Community adapters (Neo4j, Qdrant, FalkorDB, Milvus, Chroma, PGVector).
 3. `cognee-custom-graph-models` — Custom Pydantic `DataPoint` & `index_fields` ontology modeling.

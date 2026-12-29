@@ -1,23 +1,40 @@
 #!/usr/bin/env node
 'use strict';
 
+const { parseArgs } = require('node:util');
 const { installAll } = require('../scripts/installer.cjs');
 const { runDoctor } = require('../scripts/doctor.cjs');
 const { verifyKit } = require('../scripts/verify-kit.cjs');
 const { loadDomainsManifest, getEnabledDomains, setDomainEnabled } = require('../scripts/pack-manager.cjs');
+const {
+  deriveProjectScope,
+  ensureSeeded,
+  recordLesson,
+  recordExperience,
+  saveHandoff,
+  recallMemory,
+  buildSessionMemoryDigest,
+  resolveMemoryDir,
+} = require('../scripts/memory-engine.cjs');
 
-const [cmd, sub, arg] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const [cmd, sub, arg] = argv;
 
 function printHelp() {
-  console.log(`Harness Kit CLI v4.1.0
+  console.log(`Harness Kit CLI v4.2.0
 
 Usage:
-  harness install                    Install & sync /harness:* commands, agents & hooks to all harnesses
-  harness doctor                     Audit health, /harness:* parity & 15 CLIs across all harnesses
-  harness verify                     Validate all workflows, domains, core skills, agents & CORE.md
-  harness domain list                Show all 9 first-class industry domains (alias: pack list)
-  harness domain enable <name>       Enable a domain (fe, be, db, devops, security, mmo, growth, data, ai)
-  harness domain disable <name>      Disable a domain and re-sync
+  harness install                                  Sync /harness:* commands, vendor/gstack, auto-memory, agents & hooks
+  harness doctor                                   Audit health, deep refs, auto-memory, parity & 15 CLIs
+  harness verify                                   Validate all workflows, domains, core skills, agents & CORE.md
+  harness domain list                              Show all 9 first-class industry domains (alias: pack list)
+  harness domain enable|disable <name>             Toggle a domain (fe, be, db, devops, security, mmo, growth, data, ai)
+  harness memory status                            Show persistent Auto-Memory & Daily Learning status
+  harness memory digest                            Print exact digest auto-injected on SessionStart
+  harness memory learn "<trigger>" "<rule>"        Save/reinforce a behavioral lesson [--scope global|project] [--confidence 4] [--source "..."]
+  harness memory exp "<title>" "<detail>"          Record daily experience / Failure DNA [--kind decision|failure-dna|video|research|retro]
+  harness memory recall [query]                    Search learned lessons, experiences & current handoff
+  harness memory handoff "<summary>" [--next "..."] Save cross-harness handoff state for current repo
 `);
 }
 
@@ -29,11 +46,12 @@ try {
 
   if (cmd === 'install') {
     const res = installAll();
-    console.log(`Installed Harness Kit v4.1 across Antigravity, Claude Code, Codex, and Orca:`);
+    console.log(`Installed Harness Kit v4.2 across Antigravity, Claude Code, Codex, and Orca:`);
     console.log(`  • Workflows (/harness:*):  ${res.workflows}`);
     console.log(`  • Domains   (/harness:*):  ${res.domains} (${res.enabledDomains.join(', ')})`);
     console.log(`  • Core skills:             ${res.coreSkills}`);
     console.log(`  • Specialist agents:       ${res.agents}`);
+    console.log(`  • Auto-Memory & Gstack:    enabled (~/.harness-kit/{memory,gstack})`);
     process.exit(0);
   }
 
@@ -55,6 +73,114 @@ try {
       for (const e of res.errors) console.error(`[FAIL] ${e}`);
       process.exit(1);
     }
+  }
+
+  if (cmd === 'memory') {
+    ensureSeeded();
+    const subArgs = argv.slice(2);
+    if (!sub || sub === 'status') {
+      const res = recallMemory('', { cwd: process.cwd() });
+      console.log(`Auto-Memory Directory: ${resolveMemoryDir()}`);
+      console.log(`  • Lessons learned:      ${res.lessons.length}`);
+      console.log(`  • Daily experiences:    ${res.experiences.length}`);
+      console.log(`  • Active repo handoff:  ${res.handoff ? `${res.handoff.scope} (${res.handoff.branch || 'no-git'}, updated ${res.handoff.updatedAt})` : 'none yet'}`);
+      process.exit(0);
+    }
+    if (sub === 'digest') {
+      console.log(buildSessionMemoryDigest(process.cwd()));
+      process.exit(0);
+    }
+    if (sub === 'learn') {
+      const { values, positionals } = parseArgs({
+        args: subArgs,
+        allowPositionals: true,
+        strict: true,
+        options: {
+          scope: { type: 'string' },
+          consequence: { type: 'string' },
+          confidence: { type: 'string' },
+          source: { type: 'string' },
+        },
+      });
+      const [trigger, rule] = positionals;
+      if (!trigger || !rule) {
+        console.error('Usage: harness memory learn "<trigger>" "<rule>" [--scope global|project] [--consequence "..."] [--confidence 4] [--source "..."]');
+        process.exit(1);
+      }
+      const rawScope = values.scope || 'global';
+      const scope = rawScope === 'project' ? deriveProjectScope(process.cwd()) : rawScope;
+      const saved = recordLesson({
+        trigger,
+        rule,
+        consequence: values.consequence || '',
+        scope,
+        confidence: Number(values.confidence) || 4,
+        source: values.source || 'cli',
+      });
+      console.log(`[LEARNED] ${saved.id} [c=${saved.confidence}|hits=${saved.hits}|${saved.scope}] ${saved.trigger} -> ${saved.rule}`);
+      process.exit(0);
+    }
+    if (sub === 'exp') {
+      const { values, positionals } = parseArgs({
+        args: subArgs,
+        allowPositionals: true,
+        strict: true,
+        options: {
+          kind: { type: 'string' },
+          scope: { type: 'string' },
+          source: { type: 'string' },
+        },
+      });
+      const [title, detail] = positionals;
+      if (!title || !detail) {
+        console.error('Usage: harness memory exp "<title>" "<detail>" [--kind decision|failure-dna|video|research|retro] [--scope global|project]');
+        process.exit(1);
+      }
+      const rawScope = values.scope || 'project';
+      const scope = rawScope === 'project' ? deriveProjectScope(process.cwd()) : rawScope;
+      const saved = recordExperience({
+        title,
+        detail,
+        kind: values.kind || 'decision',
+        scope,
+        source: values.source || 'cli',
+      });
+      console.log(`[EXPERIENCE] ${saved.id} [${saved.kind}|${saved.scope}] ${saved.title}`);
+      process.exit(0);
+    }
+    if (sub === 'recall') {
+      const query = subArgs.join(' ');
+      const res = recallMemory(query, { cwd: process.cwd() });
+      console.log(`=== Lessons (${res.lessons.length}) ===`);
+      for (const l of res.lessons.slice(0, 15)) {
+        console.log(`  [c=${l.confidence}|${l.scope}] ${l.trigger} -> ${l.rule}`);
+      }
+      console.log(`=== Experiences (${res.experiences.length}) ===`);
+      for (const e of res.experiences.slice(0, 10)) {
+        console.log(`  [${String(e.ts).slice(0, 10)}|${e.kind}|${e.scope}] ${e.title}: ${e.detail}`);
+      }
+      if (res.handoff) {
+        console.log(`=== Current Repo Handoff (${res.handoff.scope}) ===`);
+        console.log(`  branch=${res.handoff.branch} | dirty=${res.handoff.dirtyCount} | summary=${res.handoff.summary || '(auto)'} | next=${res.handoff.nextSteps || '(none)'}`);
+      }
+      process.exit(0);
+    }
+    if (sub === 'handoff') {
+      const { values, positionals } = parseArgs({
+        args: subArgs,
+        allowPositionals: true,
+        strict: true,
+        options: {
+          next: { type: 'string' },
+        },
+      });
+      const summary = positionals.join(' ');
+      const saved = saveHandoff({ cwd: process.cwd(), summary, nextSteps: values.next || '', event: 'manual' });
+      console.log(`[HANDOFF SAVED] ${saved.scope} (branch=${saved.branch}, dirty=${saved.dirtyCount})`);
+      process.exit(0);
+    }
+    console.error('Usage: harness memory <status|digest|learn|exp|recall|handoff>');
+    process.exit(1);
   }
 
   if (cmd === 'domain' || cmd === 'pack') {

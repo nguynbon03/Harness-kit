@@ -5,6 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
 const { ROOT, resolveStateDir, getEnabledDomains, loadDomainsManifest } = require('./pack-manager.cjs');
+const { ensureSeeded } = require('./memory-engine.cjs');
 const { parseFrontmatter } = require('./verify-kit.cjs');
 
 const PRESERVED_USER_SKILLS = new Set(['agent-reach', 'humanizer-tieng-viet', 'orca-cli', '.venv']);
@@ -476,10 +477,19 @@ function installAll(opts = {}) {
   const bridgePath = path.join(root, 'hooks', 'bridge.cjs');
   const coreRule = path.join(root, 'rules', 'CORE.md');
 
-  // 1. CLI symlink ~/.local/bin/harness
+  // 1. CLI symlink ~/.local/bin/harness + unified vendor/gstack + Auto-Memory bootstrap
   const binDir = path.join(home, '.local', 'bin');
   ensureDir(binDir);
   safeSymlink(path.join(root, 'bin', 'harness'), path.join(binDir, 'harness'), stateOpts, root);
+
+  const vendorGstack = path.join(root, 'vendor', 'gstack');
+  if (fs.existsSync(vendorGstack)) {
+    const stateDir = resolveStateDir(stateOpts);
+    if (!fs.existsSync(stateDir)) fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+    try { fs.chmodSync(stateDir, 0o700); } catch {}
+    safeSymlink(vendorGstack, path.join(stateDir, 'gstack'), stateOpts, root);
+  }
+  ensureSeeded(stateOpts);
 
   // 2. Antigravity (~/.gemini/config/plugins/HarnessKit, /harness:* commands, agents)
   const agyConfigDir = path.join(home, '.gemini', 'config');

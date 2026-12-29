@@ -16,25 +16,25 @@ or [Issues](https://github.com/alibaba/open-code-review/issues).
   add `--analysis` to get a report alongside the line-level findings. It
   explains what behavior changes, which workflows are affected, and what
   evidence supports those conclusions. On the development branch, `ocr review --analysis`
-  also covers uncommitted workspace changes. The [native skill](skills/open-code-review/SKILL.md)
+  also covers uncommitted workspace changes. The [native skill](https://github.com/alibaba/open-code-review/blob/main/skills/open-code-review/SKILL.md)
   requests analysis by default for fresh workspace, commit, and range reviews;
-  the [CLI](pages/src/content/docs/en/cli-reference.md) still requires the flag.
+  the [CLI](https://github.com/alibaba/open-code-review/tree/main/pages) still requires the flag.
 - **Native and delegated review.** Native review uses OCR's configured model
-  provider. In [delegation mode](pages/src/content/docs/en/integrations/delegate.md),
+  provider. In [delegation mode](https://github.com/alibaba/open-code-review/tree/main/pages),
   OCR selects files and resolves rules; the host coding agent performs the
   review using its own model. No separate OCR provider credentials are needed.
-- **Editor, agent and CI integrations.** The [VS Code extension](extensions/vscode/README.md)
-  and [IntelliJ IDEA plugin](extensions/idea/README.md) show findings inline.
-  The IDEA plugin can be built and installed from disk. [Agent plugins and skills](plugins/open-code-review/README.md)
-  and [CI examples](pages/src/content/docs/en/integrations/ci.md) cover workflows outside the editor.
-- **External tools via MCP.** `ocr review` acts as an [MCP client](pages/src/content/docs/en/mcp.md):
+- **Editor, agent and CI integrations.** The [VS Code extension](https://github.com/alibaba/open-code-review/tree/main/extensions)
+  and [IntelliJ IDEA plugin](https://github.com/alibaba/open-code-review/tree/main/extensions) show findings inline.
+  The IDEA plugin can be built and installed from disk. [Agent plugins and skills](https://github.com/alibaba/open-code-review/tree/main/plugins)
+  and [CI examples](https://github.com/alibaba/open-code-review/tree/main/pages) cover workflows outside the editor.
+- **External tools via MCP.** `ocr review` acts as an [MCP client](https://github.com/alibaba/open-code-review/tree/main/pages):
   it calls tools on configured servers. It does not expose OCR as an MCP server.
 - **Review sessions.** Resume an interrupted review or scan, compare findings
-  between review sessions, or replay a run in the [session viewer](pages/src/content/docs/en/viewer.md).
+  between review sessions, or replay a run in the [session viewer](https://github.com/alibaba/open-code-review/tree/main/pages).
 
 ## Experimental: ACP Adapter
 
-The [ACP v1 stdio adapter](acp/README.md) lets an ACP client run `/review` or
+The [ACP v1 stdio adapter](https://github.com/alibaba/open-code-review/tree/main/acp) lets an ACP client run `/review` or
 `/scan`, follow progress, and cancel a run. It is available as a local source
 build only, not as part of the CLI release.
 
@@ -60,7 +60,7 @@ If the intended rule is unclear, the reviewer should ask rather than invent one.
 - **OCR as an MCP server.** Should MCP clients be able to start a review
   directly, or do the CLI, skills and ACP adapter cover that need? Share use
   cases in [discussion #2047](https://github.com/alibaba/open-code-review/discussions/2047).
-- **Configurable redaction rules.** The [privacy FAQ](pages/src/content/docs/en/faq.md#can-i-redact-secrets-before-theyre-sent-to-the-llm)
+- **Configurable redaction rules.** The [privacy FAQ](https://github.com/alibaba/open-code-review/tree/main/pages)
   tracks the idea of masking sensitive content before it reaches the model.
   Current file exclusions skip entire files rather than masking text within them.
 

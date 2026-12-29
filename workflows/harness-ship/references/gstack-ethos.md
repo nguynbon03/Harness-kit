@@ -177,7 +177,7 @@ agent's "tests pass" is checked by the parent, a mock is never presented as a
 live check, a command that was not run is not cited, and "done, unverified" is
 a different report from "done". The catalog of the shortcuts this guards
 against, and gstack's countermeasure for each, lives in
-[review/gate-integrity.md](review/gate-integrity.md).
+[review/gate-integrity.md](../../../vendor/gstack/review/gate-integrity.md).
 
 ---
 
@@ -339,7 +339,7 @@ Safety and security guards (careful, freeze, guard, unfreeze) stay on
 their stated reason: they stop the rare bad run that an average score can't see.
 
 Measure the biggest parts first, the ones that load the most on the most runs.
-[docs/inventory.md](docs/inventory.md) ranks every part by load and shows its
+[docs/inventory.md](https://github.com/garrytan/gstack/blob/main/docs/inventory.md) ranks every part by load and shows its
 evidence; `docs/inventory/evidence.json` is the ledger, and
 `bin/gstack-inventory --check` validates it.
 

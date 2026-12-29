@@ -31,7 +31,7 @@ Turn any folder of code, docs, papers, or images into a queryable knowledge grap
 
 CK already bundles this skill at `.claude/skills/ck-graphify/`. Do not run
 `graphify install` for CK setup: upstream uses that command to install its
-standalone Claude skill at `~/.claude/skills/graphify/SKILL.md`.
+standalone Claude skill at `skills/domains/harness-ai/references/ck-graphify/SKILL.md`.
 
 ```bash
 # Core install

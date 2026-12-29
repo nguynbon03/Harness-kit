@@ -52,9 +52,10 @@ test('SessionStart hook emits Antigravity protojson by default and Claude/Codex 
   const agyJson = JSON.parse(agyRes.stdout);
   assert.ok(Array.isArray(agyJson.injectSteps));
   const agyMsg = agyJson.injectSteps[0].systemMessage.systemMessage;
-  assert.match(agyMsg, /HarnessKit v4\.1/);
+  assert.match(agyMsg, /HarnessKit v4\.2/);
   assert.match(agyMsg, /\/harness:init/);
   assert.match(agyMsg, /\/harness:fe/);
+  assert.match(agyMsg, /Auto-Memory & Daily Learning/);
   assert.match(agyMsg, /never pause waiting for human/i);
 
   const codexRes = spawnSync(process.execPath, [hookBin], {
@@ -64,5 +65,6 @@ test('SessionStart hook emits Antigravity protojson by default and Claude/Codex 
   assert.equal(codexRes.status, 0);
   const codexJson = JSON.parse(codexRes.stdout);
   assert.equal(codexJson.hookSpecificOutput.hookEventName, 'SessionStart');
-  assert.match(codexJson.hookSpecificOutput.additionalContext, /HarnessKit v4\.1/);
+  assert.match(codexJson.hookSpecificOutput.additionalContext, /HarnessKit v4\.2/);
+  assert.match(codexJson.hookSpecificOutput.additionalContext, /Auto-Memory & Daily Learning/);
 });

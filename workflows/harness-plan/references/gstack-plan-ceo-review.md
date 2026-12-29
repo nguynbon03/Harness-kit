@@ -10,13 +10,13 @@ allowed-tools:
   - Bash
   - AskUserQuestion
   - WebSearch
-  - Bash(~/.claude/skills/gstack/bin/gstack-skill-load:*)
+  - Bash(~/.harness-kit/gstack/bin/gstack-skill-load:*)
 hooks:
   PostToolUse:
     - matcher: "Bash"
       hooks:
         - type: command
-          command: "bash -c 'S=\"$HOME/.claude/skills/gstack/plan-ceo-review/bin/mode-handoff-hook\"\nif [ -f \"$S\" ]; then exec bash \"$S\"; fi\nexit 0'"
+          command: "bash -c 'S=\"~/.harness-kit/gstack/bin/gstack-ceo-mode-handoff\"\nif [ -f \"$S\" ]; then exec bash \"$S\"; fi\nexit 0'"
 triggers:
   - think bigger
   - expand scope
@@ -52,18 +52,18 @@ gbrain:
 
 ## Shared preamble (load first)
 
-This skill follows gstack shared preamble `06283b2a5fac` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.claude/skills/gstack/plan-ceo-review/sections/preamble.md` in full before the command below.
+This skill follows gstack shared preamble `06283b2a5fac` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.harness-kit/gstack/plan-ceo-review/sections/preamble.md` in full before the command below.
 
-!`~/.claude/skills/gstack/bin/gstack-skill-load preamble ~/.claude/skills/gstack/plan-ceo-review/sections/preamble.md`
+!`~/.harness-kit/gstack/bin/gstack-skill-load preamble ~/.harness-kit/gstack/plan-ceo-review/sections/preamble.md`
 
 ## Preamble (run first)
 
-!`~/.claude/skills/gstack/bin/gstack-skill-load start --skill "plan-ceo-review" --model "claude"`
+!`~/.harness-kit/gstack/bin/gstack-skill-load start --skill "plan-ceo-review" --model "claude"`
 
 If the line above is not the start output, run this once; otherwise it already ran:
 
 ```bash
-~/.claude/skills/gstack/bin/gstack-skill-start --skill "plan-ceo-review" --model "claude"
+~/.harness-kit/gstack/bin/gstack-skill-start --skill "plan-ceo-review" --model "claude"
 ```
 
 Read the echoed `KEY: value` STATUS lines — they drive every preamble rule
@@ -168,7 +168,7 @@ Persist the CEO plan, run Spec Review Loop on both inputs, and share for approva
 ### 0I. Temporal Interrogation (EXPANSION, SELECTIVE EXPANSION, and HOLD modes)
 Walk hours 1 → 6+ to surface hidden decisions before coding.
 
-> **STOP.** Before running Step-0 detailed protocols, 11-section deep review, required outputs, and exit gate, Read `~/.claude/skills/gstack/plan-ceo-review/sections/review-sections.md` and execute it
+> **STOP.** Before running Step-0 detailed protocols, 11-section deep review, required outputs, and exit gate, Read `~/.harness-kit/gstack/plan-ceo-review/sections/review-sections.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
 
 ## Section self-check (before you finish)

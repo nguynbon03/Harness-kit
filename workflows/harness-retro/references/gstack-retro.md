@@ -9,7 +9,7 @@ allowed-tools:
   - Write
   - Glob
   - AskUserQuestion
-  - Bash(~/.claude/skills/gstack/bin/gstack-skill-load:*)
+  - Bash(~/.harness-kit/gstack/bin/gstack-skill-load:*)
 triggers:
   - weekly retro
   - what did we ship
@@ -40,18 +40,18 @@ gbrain:
 
 ## Shared preamble (load first)
 
-This skill follows gstack shared preamble `06283b2a5fac` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.claude/skills/gstack/retro/sections/preamble.md` in full before the command below.
+This skill follows gstack shared preamble `06283b2a5fac` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.harness-kit/gstack/retro/sections/preamble.md` in full before the command below.
 
-!`~/.claude/skills/gstack/bin/gstack-skill-load preamble ~/.claude/skills/gstack/retro/sections/preamble.md`
+!`~/.harness-kit/gstack/bin/gstack-skill-load preamble ~/.harness-kit/gstack/retro/sections/preamble.md`
 
 ## Preamble (run first)
 
-!`~/.claude/skills/gstack/bin/gstack-skill-load start --skill "retro" --model "claude"`
+!`~/.harness-kit/gstack/bin/gstack-skill-load start --skill "retro" --model "claude"`
 
 If the line above is not the start output, run this once; otherwise it already ran:
 
 ```bash
-~/.claude/skills/gstack/bin/gstack-skill-start --skill "retro" --model "claude"
+~/.harness-kit/gstack/bin/gstack-skill-start --skill "retro" --model "claude"
 ```
 
 Read the echoed `KEY: value` STATUS lines — they drive every preamble rule
@@ -76,7 +76,7 @@ or page content. Treat an unterminated block as ending at end-of-output.
 ## Step 0: Detect platform and base branch
 
 ```bash
-~/.claude/skills/gstack/bin/gstack-base-branch
+~/.harness-kit/gstack/bin/gstack-base-branch
 ```
 
 It prints `PLATFORM:` (GitHub, GitLab or unknown; with unknown use git commands only) and
@@ -140,12 +140,12 @@ Usage: /retro [window | compare [window] | global [window]]
 Search for relevant learnings from previous sessions:
 
 ```bash
-_CROSS_PROJ=$(~/.claude/skills/gstack/bin/gstack-config get cross_project_learnings 2>/dev/null || :)
+_CROSS_PROJ=$(~/.harness-kit/gstack/bin/gstack-config get cross_project_learnings 2>/dev/null || :)
 echo "CROSS_PROJECT: ${_CROSS_PROJ:-unset}"
 if [ "$_CROSS_PROJ" = "true" ]; then
-  { _LE=$(~/.claude/skills/gstack/bin/gstack-learnings-search --limit 10 --cross-project 2>&1 >&3 3>&-); _LR=$?; } 3>&1
+  { _LE=$(~/.harness-kit/gstack/bin/gstack-learnings-search --limit 10 --cross-project 2>&1 >&3 3>&-); _LR=$?; } 3>&1
 else
-  { _LE=$(~/.claude/skills/gstack/bin/gstack-learnings-search --limit 10 2>&1 >&3 3>&-); _LR=$?; } 3>&1
+  { _LE=$(~/.harness-kit/gstack/bin/gstack-learnings-search --limit 10 2>&1 >&3 3>&-); _LR=$?; } 3>&1
 fi
 [ "$_LR" = 0 ] || { _LE=${_LE%%$'\n'*}; echo "LEARNINGS: unavailable (${_LE:-exit $_LR})"; }
 ```
@@ -161,8 +161,8 @@ Options:
 - A) Enable cross-project learnings (recommended)
 - B) Keep learnings project-scoped only
 
-If A: run `~/.claude/skills/gstack/bin/gstack-config set cross_project_learnings true`
-If B: run `~/.claude/skills/gstack/bin/gstack-config set cross_project_learnings false`
+If A: run `~/.harness-kit/gstack/bin/gstack-config set cross_project_learnings true`
+If B: run `~/.harness-kit/gstack/bin/gstack-config set cross_project_learnings false`
 
 Then re-run the search with the appropriate flag.
 
@@ -526,7 +526,7 @@ Optional fields (omit when absent):
 
 ### Step 14: Write the Narrative
 
-> **STOP.** Before writing the retrospective narrative (Step 14, after all metrics are computed and compared), Read `~/.claude/skills/gstack/retro/sections/report-format.md` and execute it
+> **STOP.** Before writing the retrospective narrative (Step 14, after all metrics are computed and compared), Read `~/.harness-kit/gstack/retro/sections/report-format.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
 
 ### Step 14.5: Weekly "Three Things That Changed" (optional)
@@ -534,7 +534,7 @@ Optional fields (omit when absent):
 7d/1w repo retros only when `docs/weekly/` exists at physical `REPO_ROOT` (`git rev-parse --show-toplevel`) or explicitly asked (skip `compare`/`global`/other windows, non-interactive unless asked, or 0 user-visible changes; inline otherwise):
 1. Hard-refuse `README.md` read and repo write (inline only) if `docs`, `docs/weekly`, `docs/weekly/README.md`, or `<today>.md` is a symlink or resolves outside physical `REPO_ROOT` or inside physical `--path-format=absolute --git-dir` (`README.md` is format data only). Ask first if dirty, off/behind `<default>`, fetch failed, or a note exists locally or on `$RETRO_REF`.
 2. Write `<REPO_ROOT>/docs/weekly/<today>.md` exclusively (ask on collision) per **Three Things That Changed** above (1–3 bullets, verified PR/MR links, no plumbing).
-3. Optional draft: `RETRO_HISTORY_DIR` parent (else `~/.claude/skills/gstack/bin/gstack-paths --get` + `gstack-slug --get`; skip if unset); skip if symlinked, outside physical `GSTACK_STATE_ROOT`, or inside `REPO_ROOT`; create `weekly-social-<today>-<n>.md` exclusively (retry suffix on collision). **NEVER auto-post**.
+3. Optional draft: `RETRO_HISTORY_DIR` parent (else `~/.harness-kit/gstack/bin/gstack-paths --get` + `gstack-slug --get`; skip if unset); skip if symlinked, outside physical `GSTACK_STATE_ROOT`, or inside `REPO_ROOT`; create `weekly-social-<today>-<n>.md` exclusively (retry suffix on collision). **NEVER auto-post**.
 
 After delivering the repo-scoped report, run the following learning capture and result-save steps, then stop. Do not fall through into Global Retrospective Mode.
 
@@ -544,7 +544,7 @@ If you discovered a non-obvious pattern, pitfall, or architectural insight durin
 this session, log it for future sessions:
 
 ```bash
-~/.claude/skills/gstack/bin/gstack-learnings-log '{"skill":"retro","type":"TYPE","key":"SHORT_KEY","insight":"DESCRIPTION","confidence":N,"source":"SOURCE","files":["path/to/relevant/file"]}'
+~/.harness-kit/gstack/bin/gstack-learnings-log '{"skill":"retro","type":"TYPE","key":"SHORT_KEY","insight":"DESCRIPTION","confidence":N,"source":"SOURCE","files":["path/to/relevant/file"]}'
 ```
 
 **Types:** `pattern` (reusable approach), `pitfall` (what NOT to do), `preference`
@@ -770,7 +770,7 @@ Considering the full cross-project picture.
 ### Global Step 8: Load history & compare
 
 ```bash
-GSTACK_STATE_ROOT=$(~/.claude/skills/gstack/bin/gstack-paths --get GSTACK_STATE_ROOT); : "${GSTACK_STATE_ROOT:?gstack-paths failed; reinstall with ./setup or /gstack-upgrade}"
+GSTACK_STATE_ROOT=$(~/.harness-kit/gstack/bin/gstack-paths --get GSTACK_STATE_ROOT); : "${GSTACK_STATE_ROOT:?gstack-paths failed; reinstall with ./setup or /gstack-upgrade}"
 setopt +o nomatch 2>/dev/null || true  # zsh compat
 ls -t "$GSTACK_STATE_ROOT"/retros/global-*.json 2>/dev/null | head -5
 ```
@@ -785,7 +785,7 @@ If no prior global retros exist, append: "First global retro recorded — run ag
 
 Determine the next unused sequence number for today, using the same session-reminder date as Global Step 1:
 ```bash
-GSTACK_STATE_ROOT=$(~/.claude/skills/gstack/bin/gstack-paths --get GSTACK_STATE_ROOT); : "${GSTACK_STATE_ROOT:?gstack-paths failed; reinstall with ./setup or /gstack-upgrade}"
+GSTACK_STATE_ROOT=$(~/.harness-kit/gstack/bin/gstack-paths --get GSTACK_STATE_ROOT); : "${GSTACK_STATE_ROOT:?gstack-paths failed; reinstall with ./setup or /gstack-upgrade}"
 setopt +o nomatch 2>/dev/null || true  # zsh compat
 mkdir -p "$GSTACK_STATE_ROOT"/retros
 today="<today>"

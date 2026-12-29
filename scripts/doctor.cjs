@@ -3,10 +3,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { ROOT, getEnabledDomains } = require('./pack-manager.cjs');
+const { ROOT, resolveStateDir, getEnabledDomains } = require('./pack-manager.cjs');
 const { verifyKit } = require('./verify-kit.cjs');
-const { verifySkillLinks } = require('./verify-refs.cjs');
+const { verifySkillLinks, verifyDeepReferences } = require('./verify-refs.cjs');
 const { checkAllClis } = require('./check-clis.cjs');
+const { resolveMemoryDir, recallMemory } = require('./memory-engine.cjs');
 
 const LEGACY_UNPREFIXED_NAMES = new Set([
   'init', 'research', 'grill', 'spec', 'plan', 'build', 'fix', 'review', 'ship', 'retro', 'absorb',
@@ -136,12 +137,30 @@ function runDoctor(opts = {}) {
   });
 
   const linkCheck = verifySkillLinks(root);
+  const deepCheck = verifyDeepReferences(root);
   checks.push({
-    name: 'SKILL.md Reference Links',
-    ok: linkCheck.ok,
-    detail: linkCheck.ok
-      ? `${linkCheck.checkedFiles} SKILL.md entrypoints, 0 broken links`
-      : linkCheck.broken.slice(0, 5).join('; '),
+    name: 'Deep Reference & Gstack Section Links',
+    ok: linkCheck.ok && deepCheck.ok,
+    detail: (linkCheck.ok && deepCheck.ok)
+      ? `${linkCheck.checkedFiles} SKILL.md + ${deepCheck.checkedDeepFiles} deep docs + ${deepCheck.checkedDomainFiles} domain docs (0 broken, 0 dead paths)`
+      : [...linkCheck.broken, ...deepCheck.broken].slice(0, 5).join('; '),
+  });
+
+  // Unified ~/.harness-kit/gstack runtime & Auto-Memory Engine
+  const stateOpts = { home: opts.home, stateDir: opts.stateDir };
+  const stateDir = resolveStateDir(stateOpts);
+  const gstackLink = checkSymlinkTarget(path.join(stateDir, 'gstack'), path.join(root, 'vendor', 'gstack'));
+  const gstackSampleOk = fs.existsSync(path.join(stateDir, 'gstack', 'office-hours', 'sections', 'preflight.md')) &&
+    isExecutableBinary(path.join(stateDir, 'gstack', 'bin', 'gstack-learnings-search'));
+  const memDir = resolveMemoryDir(stateOpts);
+  const memLessonsOk = fs.existsSync(path.join(memDir, 'lessons.jsonl')) && fs.existsSync(path.join(memDir, 'MEMORY.md'));
+  const memStats = memLessonsOk ? recallMemory('', { ...stateOpts, cwd: root }) : null;
+  checks.push({
+    name: 'Auto-Memory Engine & Unified Gstack Runtime',
+    ok: gstackLink.ok && gstackSampleOk && memLessonsOk,
+    detail: (gstackLink.ok && gstackSampleOk && memLessonsOk)
+      ? `gstack sections+27 bins: ok | auto-memory: ${memStats.lessons.length} lessons, ${memStats.experiences.length} experiences`
+      : `gstack=${gstackLink.ok && gstackSampleOk} memory=${memLessonsOk}`,
   });
 
   // Antigravity

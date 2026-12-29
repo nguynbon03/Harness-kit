@@ -23,10 +23,17 @@ if (!scriptName) {
 }
 
 const scriptPath = path.join(__dirname, scriptName);
+const EVENT_NAME_MAP = {
+  'session-start': 'SessionStart',
+  'pre-tool': 'PreToolUse',
+  'post-tool': 'PostToolUse',
+  'pre-compact': 'PreCompact',
+  'stop': 'Stop',
+};
 const env = {
   ...process.env,
   HARNESS_BRIDGE_TARGET: target,
-  HARNESS_HOOK_EVENT: mode === 'pre-compact' ? 'PreCompact' : mode,
+  HARNESS_HOOK_EVENT: EVENT_NAME_MAP[mode] || mode,
 };
 
 const result = spawnSync(process.execPath, [scriptPath], {

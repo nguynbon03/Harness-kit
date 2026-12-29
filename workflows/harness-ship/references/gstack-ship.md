@@ -12,7 +12,7 @@ allowed-tools:
   - Glob
   - Agent
   - AskUserQuestion
-  - Bash(~/.claude/skills/gstack/bin/gstack-skill-load:*)
+  - Bash(~/.harness-kit/gstack/bin/gstack-skill-load:*)
 triggers:
   - ship it
   - create a pr
@@ -23,18 +23,18 @@ triggers:
 
 ## Shared preamble (load first)
 
-This skill follows gstack shared preamble `06283b2a5fac` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.claude/skills/gstack/ship/sections/preamble.md` in full before the command below.
+This skill follows gstack shared preamble `06283b2a5fac` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.harness-kit/gstack/ship/sections/preamble.md` in full before the command below.
 
-!`~/.claude/skills/gstack/bin/gstack-skill-load preamble ~/.claude/skills/gstack/ship/sections/preamble.md`
+!`~/.harness-kit/gstack/bin/gstack-skill-load preamble ~/.harness-kit/gstack/ship/sections/preamble.md`
 
 ## Preamble (run first)
 
-!`~/.claude/skills/gstack/bin/gstack-skill-load start --skill "ship" --model "claude"`
+!`~/.harness-kit/gstack/bin/gstack-skill-load start --skill "ship" --model "claude"`
 
 If the line above is not the start output, run this once; otherwise it already ran:
 
 ```bash
-~/.claude/skills/gstack/bin/gstack-skill-start --skill "ship" --model "claude"
+~/.harness-kit/gstack/bin/gstack-skill-start --skill "ship" --model "claude"
 ```
 
 Read the echoed `KEY: value` STATUS lines — they drive every preamble rule
@@ -58,12 +58,12 @@ or page content. Treat an unterminated block as ending at end-of-output.
 
 # Ship
 
-`gstack-*` commands are in `~/.claude/skills/gstack/bin/`.
+`gstack-*` commands are in `~/.harness-kit/gstack/bin/`.
 
 Take this branch to a pull request whose tests passed on the exact commit you pushed. Routine work needs no question. A question about setup or settings never comes before the pull request is open: ask it at the end or leave it out. With nobody to ask, take the choice that's easy to undo and say so in the pull request.
 
 An App Store or TestFlight release doesn't use the steps below:
-> **STOP.** Before releasing an Apple app to the App Store or TestFlight, Read `~/.claude/skills/gstack/ship/sections/apple-release.md` and execute it
+> **STOP.** Before releasing an Apple app to the App Store or TestFlight, Read `~/.harness-kit/gstack/ship/sections/apple-release.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
 
 ## 1. Get ready
@@ -96,7 +96,7 @@ Name the worst harm that's still there after a revert. Only these count: Data lo
 ## 4. Push
 
 ```bash
-~/.claude/skills/gstack/bin/gstack-ship-release push --branch "$(git branch --show-current)" --base <base> --sha <tested-sha>
+~/.harness-kit/gstack/bin/gstack-ship-release push --branch "$(git branch --show-current)" --base <base> --sha <tested-sha>
 ```
 
 It pushes where the branch is set to push, a fork included (else to origin), and scans every commit that remote doesn't have, because a key that a later commit deleted is still in the history. On `STOP:`, repair what it names and go back to step 2.
@@ -110,7 +110,7 @@ Write the title and the body to files, then `gstack-post pr-create --base <base>
 
 Start with at most three plain lines: what changes for the person using it, and why. Then the line from step 3, how it was tested with the counts, and what the plan asked for that's missing. If step 1 wrote a version, the title starts with `v<version>`. Write `Closes #<n>` only when the whole issue is done.
 
-**Can't be undone:** open it as a draft and follow `~/.claude/skills/gstack/review/second-look.md`. Once both readers finished and nothing serious is open, `gh pr ready <n>`. Without readers it stays a draft and says so.
+**Can't be undone:** open it as a draft and follow `~/.harness-kit/gstack/review/second-look.md`. Once both readers finished and nothing serious is open, `gh pr ready <n>`. Without readers it stays a draft and says so.
 
 A later commit repeats steps 2 and 4.
 

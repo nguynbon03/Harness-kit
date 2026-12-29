@@ -12,7 +12,7 @@ allowed-tools:
   - Edit
   - AskUserQuestion
   - WebSearch
-  - Bash(~/.claude/skills/gstack/bin/gstack-skill-load:*)
+  - Bash(~/.harness-kit/gstack/bin/gstack-skill-load:*)
 triggers:
   - is this worth building
   - help me think through
@@ -49,18 +49,18 @@ gbrain:
 
 ## Shared preamble (load first)
 
-This skill follows gstack shared preamble `06283b2a5fac` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.claude/skills/gstack/office-hours/sections/preamble.md` in full before the command below.
+This skill follows gstack shared preamble `06283b2a5fac` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.harness-kit/gstack/office-hours/sections/preamble.md` in full before the command below.
 
-!`~/.claude/skills/gstack/bin/gstack-skill-load preamble ~/.claude/skills/gstack/office-hours/sections/preamble.md`
+!`~/.harness-kit/gstack/bin/gstack-skill-load preamble ~/.harness-kit/gstack/office-hours/sections/preamble.md`
 
 ## Preamble (run first)
 
-!`~/.claude/skills/gstack/bin/gstack-skill-load start --skill "office-hours" --model "claude"`
+!`~/.harness-kit/gstack/bin/gstack-skill-load start --skill "office-hours" --model "claude"`
 
 If the line above is not the start output, run this once; otherwise it already ran:
 
 ```bash
-~/.claude/skills/gstack/bin/gstack-skill-start --skill "office-hours" --model "claude"
+~/.harness-kit/gstack/bin/gstack-skill-start --skill "office-hours" --model "claude"
 ```
 
 Read the echoed `KEY: value` STATUS lines — they drive every preamble rule
@@ -119,47 +119,47 @@ sections. Read a section in full before doing its step; do not work from memory.
 | Phases 4.5–6 (Design Doc & Closing) | `sections/design-and-handoff.md` |
 
 ## Phase 1 Preflight
-> **STOP.** Before Phase 1 preflight, Read `~/.claude/skills/gstack/office-hours/sections/preflight.md` and execute it
+> **STOP.** Before Phase 1 preflight, Read `~/.harness-kit/gstack/office-hours/sections/preflight.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
 
 ## Phase 2A: Startup Mode
-> **STOP.** Before Phase 2A (Startup mode), Read `~/.claude/skills/gstack/office-hours/sections/phase-2a-startup-diagnostic.md` and execute it
+> **STOP.** Before Phase 2A (Startup mode), Read `~/.harness-kit/gstack/office-hours/sections/phase-2a-startup-diagnostic.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
-> **STOP.** Before Phase 2C (Pivot & memo), Read `~/.claude/skills/gstack/office-hours/sections/phase-2c-pivot-discovery.md` and execute it
+> **STOP.** Before Phase 2C (Pivot & memo), Read `~/.harness-kit/gstack/office-hours/sections/phase-2c-pivot-discovery.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
 
 ## Phase 2B: Builder Mode
 Applies to every builder reply. If the user shifts toward customers/revenue/company mid-session, upgrade to Phase 2A.
-> **STOP.** Before Phase 2B (Builder mode), Read `~/.claude/skills/gstack/office-hours/sections/phase-2b-builder-brainstorm.md` and execute it
+> **STOP.** Before Phase 2B (Builder mode), Read `~/.harness-kit/gstack/office-hours/sections/phase-2b-builder-brainstorm.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
 
 ## Phases 2.5–3: Related Designs, Landscape & Premise Challenge
 - **2.5 Related designs:** After the first Phase 2 answer, `grep -li "<kw1>\|<kw2>\|<kw3>" "$GSTACK_STATE_ROOT"/projects/$SLUG/*-design-*.md 2>/dev/null`; if found, summarize overlap and ask via AskUserQuestion whether to build on it or start fresh.
 - **2.75 Privacy gate (search only):** Before landscape search, ask via AskUserQuestion: **A)** Search generalized category terms **B)** Skip (stay private). Search consent never authorizes third-party web actions; if skipped, skip landscape search.
-> **STOP.** Before Phase 2.75 search (after privacy gate), Read `~/.claude/skills/gstack/office-hours/sections/landscape.md` and execute it
+> **STOP.** Before Phase 2.75 search (after privacy gate), Read `~/.harness-kit/gstack/office-hours/sections/landscape.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
 - **Third-party web actions (independent gate):** Separate from search (runs no searches); before any vendor/dashboard action get explicit consent naming vendor, account action, and browser (never ask credentials):
-> **STOP.** Before third-party web actions, Read `~/.claude/skills/gstack/office-hours/sections/third-party-actions.md` and execute it
+> **STOP.** Before third-party web actions, Read `~/.harness-kit/gstack/office-hours/sections/third-party-actions.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
-> **STOP.** Before Phase 3 Premise Challenge, Read `~/.claude/skills/gstack/office-hours/sections/premises.md` and execute it
+> **STOP.** Before Phase 3 Premise Challenge, Read `~/.harness-kit/gstack/office-hours/sections/premises.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
 
 ## Phase 3.5: Second Opinion (optional)
 Offer cross-model second opinion via AskUserQuestion; if accepted:
-> **STOP.** Before running the Phase 3.5 second opinion, Read `~/.claude/skills/gstack/office-hours/sections/second-opinion.md` and execute it
+> **STOP.** Before running the Phase 3.5 second opinion, Read `~/.harness-kit/gstack/office-hours/sections/second-opinion.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
 
 ## Phase 4: Alternatives Generation
-> **STOP.** Before Phase 4 Alternatives & approval, Read `~/.claude/skills/gstack/office-hours/sections/alternatives.md` and execute it
+> **STOP.** Before Phase 4 Alternatives & approval, Read `~/.harness-kit/gstack/office-hours/sections/alternatives.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
 **Approval gate:** Always present 2–3 approaches via AskUserQuestion and **STOP** for explicit user approval before Phases 4.25–6 (even if `alternatives` formatting section is omitted).
 
 ## Phase 4.25: Visual design (UI only; skip if none)
-> **STOP.** Before Phase 4.25 visual design (UI only), Read `~/.claude/skills/gstack/office-hours/sections/visual-design.md` and execute it
+> **STOP.** Before Phase 4.25 visual design (UI only), Read `~/.harness-kit/gstack/office-hours/sections/visual-design.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
 
 ## Phases 4.5–6: Signals, Design Doc & Handoff
-> **STOP.** Before Phases 4.5–6 (Design Doc & Closing), Read `~/.claude/skills/gstack/office-hours/sections/design-and-handoff.md` and execute it
+> **STOP.** Before Phases 4.5–6 (Design Doc & Closing), Read `~/.harness-kit/gstack/office-hours/sections/design-and-handoff.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
 
 ## Section self-check

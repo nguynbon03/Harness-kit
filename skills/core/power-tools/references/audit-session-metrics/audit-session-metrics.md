@@ -39,8 +39,8 @@ Read `$ARGUMENTS[0]` and match by **literal equality**:
 
 | `$ARGUMENTS[0]` | Route                    | Then read (session scope) | Then read (project/instance scope) |
 |-----------------|--------------------------|---------------------------|------------------------------------|
-| `quick`         | Quick audit              | [`references/quick-audit.md`](references/quick-audit.md) | see Scope routing below |
-| `detailed`      | Detailed audit           | [`references/detailed-audit.md`](references/detailed-audit.md) | see Scope routing below |
+| `quick`         | Quick audit              | [`references/quick-audit.md`](quick-audit.md) | see Scope routing below |
+| `detailed`      | Detailed audit           | [`references/detailed-audit.md`](https://github.com/centminmod/my-claude-code-setup/tree/main/.claude/skills/audit-session-metrics/references) | see Scope routing below |
 | *(empty / other)* | Print usage and stop   | this file's "Usage" block below | — |
 
 `$ARGUMENTS[1]` must be the path to a JSON export written by session-metrics.
@@ -77,11 +77,11 @@ If `$ARGUMENTS[1]` is missing, empty, or the file does not exist, print:
 
    | `digest.scope` | `$ARGUMENTS[0]` | Reference file |
    |----------------|-----------------|----------------|
-   | `session`      | `quick`         | [`references/quick-audit.md`](references/quick-audit.md) |
-   | `session`      | `detailed`      | [`references/detailed-audit.md`](references/detailed-audit.md) |
-   | `project`      | `quick`         | [`references/project-quick-audit.md`](references/project-quick-audit.md) |
-   | `project`      | `detailed`      | [`references/project-detailed-audit.md`](references/project-detailed-audit.md) |
-   | `instance`     | `quick` or `detailed` | [`references/instance-quick-audit.md`](references/instance-quick-audit.md) |
+   | `session`      | `quick`         | [`references/quick-audit.md`](quick-audit.md) |
+   | `session`      | `detailed`      | [`references/detailed-audit.md`](https://github.com/centminmod/my-claude-code-setup/tree/main/.claude/skills/audit-session-metrics/references) |
+   | `project`      | `quick`         | [`references/project-quick-audit.md`](https://github.com/centminmod/my-claude-code-setup/tree/main/.claude/skills/audit-session-metrics/references) |
+   | `project`      | `detailed`      | [`references/project-detailed-audit.md`](https://github.com/centminmod/my-claude-code-setup/tree/main/.claude/skills/audit-session-metrics/references) |
+   | `instance`     | `quick` or `detailed` | [`references/instance-quick-audit.md`](https://github.com/centminmod/my-claude-code-setup/tree/main/.claude/skills/audit-session-metrics/references) |
 
    Follow the playbook step-by-step. Do not improvise additional phases.
 
@@ -142,22 +142,22 @@ pre-computed by `audit-extract.py`, not guessed by the model).
 ## Reference files
 
 ### Session scope
-- [`references/quick-audit.md`](references/quick-audit.md) — Distilled
+- [`references/quick-audit.md`](quick-audit.md) — Distilled
   ratios + cache health + top expensive turns. Read when scope=session,
   mode=quick.
-- [`references/detailed-audit.md`](references/detailed-audit.md) — Quick
+- [`references/detailed-audit.md`](https://github.com/centminmod/my-claude-code-setup/tree/main/.claude/skills/audit-session-metrics/references) — Quick
   audit findings plus config + re-read scans. Read when scope=session,
   mode=detailed.
 
 ### Project scope
-- [`references/project-quick-audit.md`](references/project-quick-audit.md) —
+- [`references/project-quick-audit.md`](https://github.com/centminmod/my-claude-code-setup/tree/main/.claude/skills/audit-session-metrics/references) —
   Per-session cost outliers, cache health, breaks, weekly trend. Read when
   scope=project, mode=quick.
-- [`references/project-detailed-audit.md`](references/project-detailed-audit.md) —
+- [`references/project-detailed-audit.md`](https://github.com/centminmod/my-claude-code-setup/tree/main/.claude/skills/audit-session-metrics/references) —
   Project quick findings plus per-session turn-level drilldown on the most
   expensive sessions. Read when scope=project, mode=detailed.
 
 ### Instance scope
-- [`references/instance-quick-audit.md`](references/instance-quick-audit.md) —
+- [`references/instance-quick-audit.md`](https://github.com/centminmod/my-claude-code-setup/tree/main/.claude/skills/audit-session-metrics/references) —
   Per-project cost breakdown, cache health, weekly cost trend. Used for both
   quick and detailed modes (no per-turn data available at instance scope).

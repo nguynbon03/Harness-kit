@@ -6,7 +6,7 @@ No server needed — fully offline after initial setup.
 ## Setup
 
 ```bash
-cd ~/.claude/skills/excalidraw/references
+cd skills/domains/harness-data/references/excalidraw/references
 uv sync
 uv run playwright install chromium
 ```
@@ -55,7 +55,7 @@ See `design-methodology.md` -> "Large Diagram Strategy".
 ### Step 4: Render to PNG
 
 ```bash
-cd ~/.claude/skills/excalidraw/references && uv run python render_excalidraw.py <path-to-file.excalidraw>
+cd skills/domains/harness-data/references/excalidraw/references && uv run python render_excalidraw.py <path-to-file.excalidraw>
 ```
 
 Options:

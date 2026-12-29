@@ -67,7 +67,7 @@ Then a separate judge tries to break it. 100x fixes what the judge finds and bri
   </picture>
 </p>
 
-**It comes out when it’s ready.** If it gets stuck, it stops and tells you what’s missing instead of calling it finished. Nothing goes live unless you say so. [What “finished” means](skills/100x/references/product.md)
+**It comes out when it’s ready.** If it gets stuck, it stops and tells you what’s missing instead of calling it finished. Nothing goes live unless you say so. [What “finished” means](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/skills/100x/references/product.md)
 
 <!-- benchmark: your three apps go here, same prompt with and without 100x. The section to paste is in docs/readme/benchmark.md -->
 
@@ -93,7 +93,7 @@ This one is real. We planted a bug in a small test shop and gave a fresh agent t
   <img src="docs/img/readme/norules.svg" width="400" align="top" alt="You get no receipt if the bug was never shown, something still fails, or the code changed since">
 </p>
 
-100x runs the commands itself and writes down what happened. It also tells you what nobody checked. [Read the whole receipt](docs/examples/fix-receipt.md)
+100x runs the commands itself and writes down what happened. It also tells you what nobody checked. [Read the whole receipt](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/examples/fix-receipt.md)
 
 ## Your agent, but it finishes
 
@@ -104,7 +104,7 @@ This one is real. We planted a bug in a small test shop and gave a fresh agent t
 | Checks its own work | A separate judge tries to break it |
 | Stops when it thinks it’s done | `/100x-cook` stops when the judge says it’s ready |
 
-You keep your agent, your model and your plan. 100x runs inside Claude Code, Cursor, Codex, OpenCode, Pi and [many more](docs/harnesses.md).
+You keep your agent, your model and your plan. 100x runs inside Claude Code, Cursor, Codex, OpenCode, Pi and [many more](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/harnesses.md).
 
 ### Built with 100x
 
@@ -120,17 +120,17 @@ I used 100x to help build [**dollarflow.com**](https://dollarflow.com/), where y
 
 | Product | Built with 100x |
 |---|---|
-| [Gold Trader Desk](https://goldtraderdesk.com/)<br>Gold trading app | Entirely<br>[Screenshot](docs/built-with.md#gold-trader-desk) |
-| Phantom<br>Forensic handwriting analysis | In part<br>[Screenshot](docs/built-with.md#phantom) |
-| OptionsFlow<br>Real-time options chain | In part<br>[Screenshot](docs/built-with.md#optionsflow) |
-| Skynet<br>Project management | In part<br>[Screenshot](docs/built-with.md#skynet) |
-| Boneworks<br>Text-to-3D characters | In part<br>[Screenshot](docs/built-with.md#boneworks) |
+| [Gold Trader Desk](https://goldtraderdesk.com/)<br>Gold trading app | Entirely<br>[Screenshot](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/built-with.md#gold-trader-desk) |
+| Phantom<br>Forensic handwriting analysis | In part<br>[Screenshot](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/built-with.md#phantom) |
+| OptionsFlow<br>Real-time options chain | In part<br>[Screenshot](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/built-with.md#optionsflow) |
+| Skynet<br>Project management | In part<br>[Screenshot](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/built-with.md#skynet) |
+| Boneworks<br>Text-to-3D characters | In part<br>[Screenshot](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/built-with.md#boneworks) |
 
 </details>
 
 ## Quick start
 
-[Install the pinned release](docs/install.md#install-a-pinned-release) for macOS, Linux or Windows. The commands check the download before installing it. Or paste this into your agent and let it do the work.
+[Install the pinned release](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/install.md#install-a-pinned-release) for macOS, Linux or Windows. The commands check the download before installing it. Or paste this into your agent and let it do the work.
 
 ```text
 Install 100x and link it for the app you run in. Follow "Install a pinned release" in
@@ -156,7 +156,7 @@ Or let it cook.
 /100x-cook a booking app for my barbershop
 ```
 
-Codex uses `$100x-setup` and `$100x`. Pi uses `/skill:100x-setup` and `/skill:100x`. OpenCode uses `@100x-setup` and `@100x`. [Find your agent](docs/harnesses.md).
+Codex uses `$100x-setup` and `$100x`. Pi uses `/skill:100x-setup` and `/skill:100x`. OpenCode uses `@100x-setup` and `@100x`. [Find your agent](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/harnesses.md).
 
 **A full app takes hours.** For a first look in about 15 minutes, use `/100x-mockup`. It skips independent review. [What it costs](#what-it-costs) · [What it touches](#what-it-touches)
 
@@ -178,7 +178,7 @@ You come back to a page you can look at, not a wall of chat. Open `.100x/REPORT.
   <img src="docs/readme/pictures/morning-gallery.jpg" width="840" alt="Sample report gallery showing three project previews, verdicts and how to try each one">
 </p>
 
-While you’re away, the agent [records its decisions](docs/pipeline.md). It keeps the checks in `verify/ledger.tsv`. Each check has to fail on a planted bug before it counts. Change the code it covers and that entry goes stale.
+While you’re away, the agent [records its decisions](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/pipeline.md). It keeps the checks in `verify/ledger.tsv`. Each check has to fail on a planted bug before it counts. Change the code it covers and that entry goes stale.
 
 <details>
 <summary>What formal verification covers<br>&nbsp;</summary>
@@ -187,7 +187,7 @@ While you’re away, the agent [records its decisions](docs/pipeline.md). It kee
 
 Suppose your app splits a restaurant bill. One rule you can check is that all the shares add up to the bill plus the tip, down to the cent. Another is that nobody gets a negative share.
 
-100x models [six properties](docs/verification.md#the-six-properties) of a small part of your program. It runs your real functions against that model, then checks [what passes between parts](docs/verification.md#blocks-and-the-system). A pass covers the model and the inputs the checker actually visited.
+100x models [six properties](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/verification.md#the-six-properties) of a small part of your program. It runs your real functions against that model, then checks [what passes between parts](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/verification.md#blocks-and-the-system). A pass covers the model and the inputs the checker actually visited.
 
 </details>
 
@@ -197,13 +197,13 @@ Take the stock chart from the quick start. This is a worked example for a fictio
 
 ### 1. Nobody wrote down what "works" actually means
 
-If a company splits its stock in two, each share can cost half as much without the investor losing a cent. Plot raw prices and the chart shows a crash. Before building, 100x writes a [testable brief](docs/examples/stock-comparison-prompt.md) that calls out the split.
+If a company splits its stock in two, each share can cost half as much without the investor losing a cent. Plot raw prices and the chart shows a crash. Before building, 100x writes a [testable brief](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/examples/stock-comparison-prompt.md) that calls out the split.
 
 ### 2. The agent checks its own work
 
 A reviewer tries a newly listed stock. The index line starts months before the stock line, so the comparison misleads. The builder aligns both lines to the first day they have in common and adds a test.
 
-In a [review of an earlier README](docs/examples/readme-review.md), the reviewer tried broken language links and found that the link test let them through. It also checked the labels at phone size.
+In a [review of an earlier README](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/examples/readme-review.md), the reviewer tried broken language links and found that the link test let them through. It also checked the labels at phone size.
 
 ### 3. The summary comes from memory
 
@@ -243,13 +243,13 @@ Next likely asks: Count dividends in the comparison; Show the gap for several st
 
 A normal app run is lighter: one polish pass and one or two looks from a second model. A feature gets one look. A fix skips the review.
 
-On a smaller plan, `100x config preset lite --global` keeps the long runs light too. [Plans and setup](docs/plans-and-setup.md).
+On a smaller plan, `100x config preset lite --global` keeps the long runs light too. [Plans and setup](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/plans-and-setup.md).
 
 ## What it touches
 
 100x runs your project’s commands with your permissions. Read `verify/ledger.tsv` before running checks in someone else’s repository. Work lives in `.100x/` and `verify/`. The installer also creates files and links under your home directory.
 
-Your agent and reviewer send work to their model providers. 100x has no analytics or server of its own. A configured project can deploy previews automatically when you’re signed in. Production requires your explicit request. [Files, permissions and downloads](SECURITY.md#what-the-tool-does-on-your-machine).
+Your agent and reviewer send work to their model providers. 100x has no analytics or server of its own. A configured project can deploy previews automatically when you’re signed in. Production requires your explicit request. [Files, permissions and downloads](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/SECURITY.md#what-the-tool-does-on-your-machine).
 
 ## Install
 
@@ -257,9 +257,9 @@ You need an agent that loads `SKILL.md` skills, such as Claude Code, Cursor, Cod
 
 **1. Install the tool and the skills**
 
-Find your app in [docs/harnesses.md](docs/harnesses.md). If it reads `~/.agents/skills`, `100x install` is enough. If it has a folder of its own, `100x install --also <id>` links that folder too.
+Find your app in [docs/harnesses.md](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/harnesses.md). If it reads `~/.agents/skills`, `100x install` is enough. If it has a folder of its own, `100x install --also <id>` links that folder too.
 
-The tool comes from a release pinned to one version and one SHA-256. The commands that download it, check the checksum and only then install it are in [Install a pinned release](docs/install.md#install-a-pinned-release), for macOS, Linux and Windows. Run them. The last one, `100x install`, links the skills into `~/.agents/skills`, which 23 apps read. OpenCode already reads that folder, so `100x install --also opencode` only adds its own folder as well.
+The tool comes from a release pinned to one version and one SHA-256. The commands that download it, check the checksum and only then install it are in [Install a pinned release](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/install.md#install-a-pinned-release), for macOS, Linux and Windows. Run them. The last one, `100x install`, links the skills into `~/.agents/skills`, which 23 apps read. OpenCode already reads that folder, so `100x install --also opencode` only adds its own folder as well.
 
 This page holds no install commands of its own. It is part of the release file, so it cannot carry that file's checksum, and a copy of the commands here would run without the check.
 
@@ -278,7 +278,7 @@ The `skills` tool copies the skills only, so the `100x` tool still comes from th
 /100x-setup
 ```
 
-It asks which plan you're on (Claude Pro, Max or Ultra, or OpenAI Go, Plus or Pro) and picks which model builds and which one judges. On a small plan, say so and it turns on the lite preset. More: [docs/plans-and-setup.md](docs/plans-and-setup.md).
+It asks which plan you're on (Claude Pro, Max or Ultra, or OpenAI Go, Plus or Pro) and picks which model builds and which one judges. On a small plan, say so and it turns on the lite preset. More: [docs/plans-and-setup.md](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/plans-and-setup.md).
 
 **3. Give it a job**
 
@@ -286,7 +286,7 @@ It asks which plan you're on (Claude Pro, Max or Ultra, or OpenAI Go, Plus or Pr
 /100x Let me compare any stock with the S&P 500 in my stock market research app
 ```
 
-Claude Code, Cursor, Grok, Gemini CLI and GitHub Copilot start a skill with `/`. Codex uses `$`, as in `$100x-setup` and `$100x`, Pi uses `/skill:`, as in `/skill:100x-setup` and `/skill:100x`, and OpenCode mentions it with `@`, as in `@100x`. Every app's call form, and the page that states it, is in [docs/harnesses.md](docs/harnesses.md). Use `/100x-cook` for a whole product, `/100x-overnight` when you're leaving for the night, or `/100x-mockup` for a first look. On Pi, `/skill:100x-overnight` and `/skill:100x-mockup`.
+Claude Code, Cursor, Grok, Gemini CLI and GitHub Copilot start a skill with `/`. Codex uses `$`, as in `$100x-setup` and `$100x`, Pi uses `/skill:`, as in `/skill:100x-setup` and `/skill:100x`, and OpenCode mentions it with `@`, as in `@100x`. Every app's call form, and the page that states it, is in [docs/harnesses.md](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/harnesses.md). Use `/100x-cook` for a whole product, `/100x-overnight` when you're leaving for the night, or `/100x-mockup` for a first look. On Pi, `/skill:100x-overnight` and `/skill:100x-mockup`.
 
 <details>
 <summary>Install from a clone and check the result<br>&nbsp;</summary>
@@ -298,7 +298,7 @@ Claude Code, Cursor, Grok, Gemini CLI and GitHub Copilot start a skill with `/`.
 
 100x is two parts: skills your agent reads, and the `100x` command line tool. The tool does what a model can't do reliably on its own. It keeps the clock, takes screenshots, runs the judge, checks the proof and writes the report. Screenshots use Playwright. If it's missing, `100x browsers` installs it.
 
-The installer only makes shortcuts (symbolic links), a few small files and their folders. It never overwrites a real file. `100x doctor` checks the result, and `./scripts/install.sh --uninstall` removes it. Every file it touches: [docs/cli.md](docs/cli.md).
+The installer only makes shortcuts (symbolic links), a few small files and their folders. It never overwrites a real file. `100x doctor` checks the result, and `./scripts/install.sh --uninstall` removes it. Every file it touches: [docs/cli.md](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/cli.md).
 
 </details>
 
@@ -311,7 +311,7 @@ The installer only makes shortcuts (symbolic links), a few small files and their
 - **The others have their own folder.** `100x install --also <id>` links one, and `100x install --also all` links every app whose folder is on this machine.
 - **A cloud or sandboxed agent** gets a copy inside the repository with `100x install --project`, in `<dir>/.agents/skills`. An app opened on a checkout that reads its own folder there takes `--project --project-apps <id>`.
 
-Every row, its folder, its call form and where that came from: [docs/harnesses.md](docs/harnesses.md). A test compares that page with the table, so an app cannot be added to the code without the page moving.
+Every row, its folder, its call form and where that came from: [docs/harnesses.md](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/harnesses.md). A test compares that page with the table, so an app cannot be added to the code without the page moving.
 <!-- harnesses:end -->
 
 ## Modes
@@ -360,7 +360,7 @@ Give it a clock and it keeps working in rounds until the time is up. Each round 
 
 We tried 95 edits to that example, one at a time. The original checker caught **77 of 95**. We knew which edits it missed when we rewrote the checks. The new checker caught **95 of 95** on the same set. That tells us we closed those gaps. It says nothing about bugs we haven’t tried.
 
-[Read the experiment](docs/verification.md#what-a-pass-can-hide) · [See the regression test](test/property-checker-strength.test.mjs)
+[Read the experiment](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/verification.md#what-a-pass-can-hide) · [See the regression test](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/test/property-checker-strength.test.mjs)
 
 <details>
 <summary>Reproduce the failure in a clone<br>&nbsp;</summary>
@@ -383,7 +383,7 @@ Make a copy of that file. In the copy, remove `!Number.isInteger(amount) ||` fro
 
 **Can I use a single model?** Yes. With `/100x-solo` the builder challenges its own work in writing. The report says that nobody else reviewed it. A regular run without an available reviewer is marked `UNREVIEWED`.
 
-**Does a pass prove the app is correct?** No. An exhaustive check visits every reachable state of its model. A bounded search stopped at a limit. A sampled check covers only the cases it tried. [How to read the results](docs/verification.md).
+**Does a pass prove the app is correct?** No. An exhaustive check visits every reachable state of its model. A bounded search stopped at a limit. A sampled check covers only the cases it tried. [How to read the results](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/verification.md).
 
 **Will it change my agent settings?** Setup saves the 100x settings and leaves your agent’s model, effort level and sign-in alone. For local setup in a project without `.100x/`, `100x init` creates the project files, initializes Git if needed and adds `.100x/` to `.git/info/exclude`.
 
@@ -391,22 +391,22 @@ Make a copy of that file. In the copy, remove `!Number.isInteger(amount) ||` fro
 
 | Page | What is in it |
 |---|---|
-| [Install, in full](docs/install.md) | every install option, and every file the installer touches |
-| [Harnesses](docs/harnesses.md) | every app that loads a `SKILL.md`, its skills folder, and how it calls a skill |
-| [Using 100x](docs/using.md) | a night away, the report page, the helper skill |
-| [Formal verification](docs/verification.md) | the six properties, the ledger, what verified means, and how blocks add up to a system |
-| [Pipeline and final message](docs/pipeline.md) | every step in full, and what `100x finish` checks |
-| [Setup and plans](docs/plans-and-setup.md) | recommended Claude Code setup, the lite preset, setups for each plan |
-| [Settings](docs/settings.md) | every config key |
-| [CLI and file layout](docs/cli.md) | every `100x` command, and where files live |
-| [Worked examples](docs/examples/stock-comparison-prompt.md) | [a real receipt from a fix](docs/examples/fix-receipt.md), the whole prompt for the stock chart, the [budget app](docs/examples/budget-app-prompt.md) prompt, and [what a reviewer found in this README](docs/examples/readme-review.md) |
-| [Contributing, in depth](docs/contributing.md) | how the repo is laid out, what each CI check proves, and how to test your change |
-| [Design notes](docs/design.md) | why 100x works this way |
-| [Security](SECURITY.md) | how to report a problem, what the tool touches on your machine, how to check a release |
+| [Install, in full](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/install.md) | every install option, and every file the installer touches |
+| [Harnesses](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/harnesses.md) | every app that loads a `SKILL.md`, its skills folder, and how it calls a skill |
+| [Using 100x](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/using.md) | a night away, the report page, the helper skill |
+| [Formal verification](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/verification.md) | the six properties, the ledger, what verified means, and how blocks add up to a system |
+| [Pipeline and final message](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/pipeline.md) | every step in full, and what `100x finish` checks |
+| [Setup and plans](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/plans-and-setup.md) | recommended Claude Code setup, the lite preset, setups for each plan |
+| [Settings](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/settings.md) | every config key |
+| [CLI and file layout](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/cli.md) | every `100x` command, and where files live |
+| [Worked examples](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/examples/stock-comparison-prompt.md) | [a real receipt from a fix](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/examples/fix-receipt.md), the whole prompt for the stock chart, the [budget app](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/examples/budget-app-prompt.md) prompt, and [what a reviewer found in this README](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/examples/readme-review.md) |
+| [Contributing, in depth](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/contributing.md) | how the repo is laid out, what each CI check proves, and how to test your change |
+| [Design notes](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/design.md) | why 100x works this way |
+| [Security](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/SECURITY.md) | how to report a problem, what the tool touches on your machine, how to check a release |
 
 ## Contributing
 
-[Report a bug or contribute a fix](CONTRIBUTING.md). Please read the [security policy](SECURITY.md) before reporting a vulnerability.
+[Report a bug or contribute a fix](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/CONTRIBUTING.md). Please read the [security policy](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/SECURITY.md) before reporting a vulnerability.
 
 ## Sponsors wanted
 
@@ -431,7 +431,7 @@ If 100x has saved you time, this is a direct way to keep it going. Thank you.
 
 ## Credits
 
-I’m a former Cursor engineer. [What changed from pstack](NOTICE.md) · [Upstream](docs/upstream.md) · [MIT license](LICENSE)
+I’m a former Cursor engineer. [What changed from pstack](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/NOTICE.md) · [Upstream](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/docs/upstream.md) · [MIT license](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/main/LICENSE)
 
 <p align="center">
   <img src="docs/img/readme/star.svg" width="400" alt="Star this repo to find it again">

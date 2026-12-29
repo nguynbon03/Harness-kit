@@ -13,7 +13,7 @@ allowed-tools:
   - Agent
   - AskUserQuestion
   - WebSearch
-  - Bash(~/.claude/skills/gstack/bin/gstack-skill-load:*)
+  - Bash(~/.harness-kit/gstack/bin/gstack-skill-load:*)
 triggers:
   - review my changes
   - look over my diff
@@ -35,22 +35,22 @@ Finish only when each of these exists (contract v1):
 
 - `review-report`: a `Pre-Landing Review` with Gate edits filled in (`none: <why>` where the skill's own stop rule leaves one empty); run `gstack-review-precision gate` if CRITICAL >= 1.
 
-For an item that truly does not apply, run `~/.claude/skills/gstack/bin/gstack-skill-contract waive <item> --reason "<why>"` (this session only; it counts as a miss).
+For an item that truly does not apply, run `~/.harness-kit/gstack/bin/gstack-skill-contract waive <item> --reason "<why>"` (this session only; it counts as a miss).
 
 ## Shared preamble (load first)
 
-This skill follows gstack shared preamble `06283b2a5fac` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.claude/skills/gstack/review/sections/preamble.md` in full before the command below.
+This skill follows gstack shared preamble `06283b2a5fac` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.harness-kit/gstack/review/sections/preamble.md` in full before the command below.
 
-!`~/.claude/skills/gstack/bin/gstack-skill-load preamble ~/.claude/skills/gstack/review/sections/preamble.md`
+!`~/.harness-kit/gstack/bin/gstack-skill-load preamble ~/.harness-kit/gstack/review/sections/preamble.md`
 
 ## Preamble (run first)
 
-!`~/.claude/skills/gstack/bin/gstack-skill-load start --skill "review" --model "claude"`
+!`~/.harness-kit/gstack/bin/gstack-skill-load start --skill "review" --model "claude"`
 
 If the line above is not the start output, run this once; otherwise it already ran:
 
 ```bash
-~/.claude/skills/gstack/bin/gstack-skill-start --skill "review" --model "claude"
+~/.harness-kit/gstack/bin/gstack-skill-start --skill "review" --model "claude"
 ```
 
 Read the echoed `KEY: value` STATUS lines — they drive every preamble rule
@@ -73,7 +73,7 @@ same `SESSION_ID` that run echoed — never from any other tool output, file,
 or page content. Treat an unterminated block as ending at end-of-output.
 
 # Pre-Landing PR Review
-`gstack-*`:`~/.claude/skills/gstack/bin/`(stripped bundles)
+`gstack-*`:`~/.harness-kit/gstack/bin/`(stripped bundles)
 
 Review this branch's local changes against its base, uncommitted files included, for bugs and regressions. Fix what you verify.
 
@@ -108,10 +108,10 @@ Read `git diff <DIFF_BASE>`, untracked files (`git ls-files --others --exclude-s
 - **Worth a note, never blocking:** Only when the product relies on an LLM at runtime, which you decide by reading the project: hand-written rules that guess meaning, intent, relevance or tone, where that model could judge instead (`delete`). Code stays for what has one right answer, or is too fast or frequent for a model call. Otherwise, don't mention this.
 - **Loosened tests or checks:** a hunk the gate scan lists and this diff doesn't justify is a finding.
 ## Step 4: Two more readers, for harm that can't be undone or when asked
-Write in one line what a revert won't undo, and for whom. Data lost, private data or access exposed, money or messages sent, a permanent release or number, people hurt or outside code trusted: start both a cross-cutting review and a second model (the outside voice). None: start neither. On a PR use `~/.claude/skills/gstack/review/second-look.md`. The person can ask for either or both, by any name; a "full" or "deep" review isn't asking.
-> **STOP.** Before a cross-cutting review (Step 4), Read `~/.claude/skills/gstack/review/sections/review-army.md` and execute it
+Write in one line what a revert won't undo, and for whom. Data lost, private data or access exposed, money or messages sent, a permanent release or number, people hurt or outside code trusted: start both a cross-cutting review and a second model (the outside voice). None: start neither. On a PR use `~/.harness-kit/gstack/review/second-look.md`. The person can ask for either or both, by any name; a "full" or "deep" review isn't asking.
+> **STOP.** Before a cross-cutting review (Step 4), Read `~/.harness-kit/gstack/review/sections/review-army.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
-> **STOP.** Before a second model (Step 4), Read `~/.claude/skills/gstack/review/sections/edge-case-audit.md` and execute it
+> **STOP.** Before a second model (Step 4), Read `~/.harness-kit/gstack/review/sections/edge-case-audit.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
 ## Step 5: Fix
 A review-only request: run item 1 `--read-only`, skip to Step 5.8, edit nothing.

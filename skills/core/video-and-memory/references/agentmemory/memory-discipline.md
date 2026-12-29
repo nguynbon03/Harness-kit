@@ -61,4 +61,4 @@ RIGHT: Search first, verify the decision, then preserve it once in the authorize
 
 ## Troubleshooting
 
-See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) if `memory_smart_search` or `memory_save` is not available.
+See [TROUBLESHOOTING.md](https://github.com/rohitg00/agentmemory/blob/main/TROUBLESHOOTING.md) if `memory_smart_search` or `memory_save` is not available.

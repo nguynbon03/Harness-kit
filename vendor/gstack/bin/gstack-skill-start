@@ -1,0 +1,2 @@
+#!/usr/bin/env node
+process.exit(require("./gstack-bridge.cjs").run("gstack-skill-start", process.argv.slice(2)) || 0);

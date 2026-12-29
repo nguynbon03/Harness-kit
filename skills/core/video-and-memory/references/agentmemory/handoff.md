@@ -80,4 +80,4 @@ a directory-boundary check that cannot cross sibling repos.
 
 ## Troubleshooting
 
-See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) if `memory_sessions` or `memory_recall` is not available.
+See [TROUBLESHOOTING.md](https://github.com/rohitg00/agentmemory/blob/main/TROUBLESHOOTING.md) if `memory_sessions` or `memory_recall` is not available.

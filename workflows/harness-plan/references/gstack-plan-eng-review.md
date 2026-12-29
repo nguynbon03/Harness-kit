@@ -11,7 +11,7 @@ allowed-tools:
   - AskUserQuestion
   - Bash
   - WebSearch
-  - Bash(~/.claude/skills/gstack/bin/gstack-skill-load:*)
+  - Bash(~/.harness-kit/gstack/bin/gstack-skill-load:*)
 triggers:
   - plan a feature
   - review architecture
@@ -47,20 +47,20 @@ Recommendation: A when a branch diff exists, otherwise B. Reply with A, B, or C.
 
 After target selection: decision brief, transport, continuous D-numbering; setup approves no remedies.
 **Format precedence:** Copy required command, output and question formats exactly, em dashes included. Apply Voice to newly composed prose.
-**Startup sequence** (after target selection): 1) Preamble + Context Recovery → 2) Read `~/.claude/skills/gstack/plan-eng-review/sections/review-sections.md` Preflight (Brain Context, web-research readiness) → 3) Design Doc Check → 4) Prerequisite Skill Offer (in section) → 5) **Engineering review → Step 0** (full section Read → **Review preparation** → **Scope Challenge**). Keep the reviewed target fixed.
+**Startup sequence** (after target selection): 1) Preamble + Context Recovery → 2) Read `~/.harness-kit/gstack/plan-eng-review/sections/review-sections.md` Preflight (Brain Context, web-research readiness) → 3) Design Doc Check → 4) Prerequisite Skill Offer (in section) → 5) **Engineering review → Step 0** (full section Read → **Review preparation** → **Scope Challenge**). Keep the reviewed target fixed.
 
 ## Shared preamble (load first)
 
-This skill follows gstack shared preamble `06283b2a5fac` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.claude/skills/gstack/plan-eng-review/sections/preamble.md` in full before the command below.
+This skill follows gstack shared preamble `06283b2a5fac` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.harness-kit/gstack/plan-eng-review/sections/preamble.md` in full before the command below.
 
-!`~/.claude/skills/gstack/bin/gstack-skill-load preamble ~/.claude/skills/gstack/plan-eng-review/sections/preamble.md`
+!`~/.harness-kit/gstack/bin/gstack-skill-load preamble ~/.harness-kit/gstack/plan-eng-review/sections/preamble.md`
 
 ## Preamble (after scope gate)
 
 **Before the command below:** resolve the Scope gate above. If the gate asks a question, wait for its answer.
 
 ```bash
-~/.claude/skills/gstack/bin/gstack-skill-start --skill "plan-eng-review" --model "claude"
+~/.harness-kit/gstack/bin/gstack-skill-start --skill "plan-eng-review" --model "claude"
 ```
 
 Read the echoed `KEY: value` STATUS lines — they drive every preamble rule
@@ -108,11 +108,11 @@ sections. Read a section in full before doing its step; do not work from memory.
 
 ### Design Doc Check
 ```bash
-if SLUG=$(~/.claude/skills/gstack/bin/gstack-slug --get SLUG); then
-  BRANCH=$(~/.claude/skills/gstack/bin/gstack-slug --get BRANCH)
-  DESIGN=$(~/.claude/skills/gstack/bin/gstack-design-doc-find "$SLUG" "$BRANCH")
+if SLUG=$(~/.harness-kit/gstack/bin/gstack-slug --get SLUG); then
+  BRANCH=$(~/.harness-kit/gstack/bin/gstack-slug --get BRANCH)
+  DESIGN=$(~/.harness-kit/gstack/bin/gstack-design-doc-find "$SLUG" "$BRANCH")
 [ -n "$DESIGN" ] && echo "Design doc found: $DESIGN" || echo "No design doc found"
-  CEO_PLAN=$(~/.claude/skills/gstack/bin/gstack-ceo-plan-find "$SLUG" "$BRANCH")
+  CEO_PLAN=$(~/.harness-kit/gstack/bin/gstack-ceo-plan-find "$SLUG" "$BRANCH")
   [ -n "$CEO_PLAN" ] && echo "CEO plan found: $CEO_PLAN" || echo "No CEO plan found"
 else
   DESIGN=""; echo "No design doc found"
@@ -129,7 +129,7 @@ Act on `DESIGN_PLAN_COPY`/`STALE_DESIGN_DOC` only if target matches & writes per
 Scope Challenge is mandatory before Section 1. **Concrete harm only:** never invent restrictions without concrete named harm (public commits/posts, external send, secrets, authz/injection, destructive actions, spend, account risk); narrowing options state coverage cost and never default `(recommended)` without named harm.
 **Complexity gate:** While a complexity question is pending, do not start Section 1, call ExitPlanMode, or write plan findings.
 
-> **STOP.** Before starting the Scope Challenge, Read `~/.claude/skills/gstack/plan-eng-review/sections/review-sections.md` and execute it
+> **STOP.** Before starting the Scope Challenge, Read `~/.harness-kit/gstack/plan-eng-review/sections/review-sections.md` and execute it
 > in full. Do not work from memory — that section is the source of truth for this step.
 
 ## Recovery routing
@@ -139,4 +139,4 @@ Scope Challenge is mandatory before Section 1. **Concrete harm only:** never inv
 - **Blocked outcome:** `BLOCKED`; no ExitPlanMode.
 
 ## Section self-check (before you finish)
-Verify Read `~/.claude/skills/gstack/plan-eng-review/sections/review-sections.md` ran through EXIT PLAN MODE GATE & telemetry (or valid **Report-back outcome** / **Blocked outcome**); else Read it & use Recovery routing above.
+Verify Read `~/.harness-kit/gstack/plan-eng-review/sections/review-sections.md` ran through EXIT PLAN MODE GATE & telemetry (or valid **Report-back outcome** / **Blocked outcome**); else Read it & use Recovery routing above.
