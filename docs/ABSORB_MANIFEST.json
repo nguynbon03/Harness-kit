@@ -499,6 +499,9 @@
       "repo": "~/MyKit",
       "sourceUrl": "~/MyKit",
       "canonicalKey": "~/mykit",
+      "archiveStatus": "detached-harvested",
+      "archiveNote": "Legacy local ~/MyKit repo retired and uninstalled across all 4 harnesses; all 20 localTargets and 16 requiredFiles are 100% standalone verbatim copies inside harness-kit.",
+      "retiredAt": "2026-12-29",
       "localTargets": [
         "templates/project-starter",
         "templates/global/native-dev-daily-phrase-bank.md",

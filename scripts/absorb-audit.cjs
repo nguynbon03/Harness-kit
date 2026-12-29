@@ -500,6 +500,17 @@ function auditAbsorbManifest(rootDir = ROOT) {
     }
     byKey.set(key, entry);
 
+    if (entry.archiveStatus !== undefined) {
+      const VALID_ARCHIVE_STATUSES = new Set(['active', 'detached-harvested']);
+      if (typeof entry.archiveStatus !== 'string' || !VALID_ARCHIVE_STATUSES.has(entry.archiveStatus)) {
+        errors.push(`[${label}] invalid archiveStatus "${entry.archiveStatus}" (allowed: active, detached-harvested)`);
+      } else if (entry.archiveStatus === 'detached-harvested') {
+        if (typeof entry.archiveNote !== 'string' || entry.archiveNote.trim().length < 12) {
+          errors.push(`[${label}] archiveStatus="detached-harvested" requires archiveNote (>= 12 chars)`);
+        }
+      }
+    }
+
     const resolvedTargets = [];
     if (!Array.isArray(entry.localTargets) || entry.localTargets.length === 0) {
       errors.push(`[${label}] localTargets must be a non-empty array`);
@@ -898,6 +909,26 @@ function auditUpstreamRepo(upstreamDir, repoSlug, rootDir = ROOT, opts = {}) {
       return { ok: false, mode: 'upstream', errors: ['Upstream path is not a directory'] };
     }
   } catch {
+    const manifestLookup = loadManifest(rootDir);
+    if (manifestLookup.ok) {
+      const slugNorm = repoSlug.trim().toLowerCase().replace(/^https?:\/\/(?:www\.)?/, '').replace(/\/+$/, '').replace(/\.git$/, '');
+      const archived = manifestLookup.data.repos.find((r) => {
+        const k = String(r.canonicalKey || '').toLowerCase();
+        const n = String(r.repo || '').toLowerCase();
+        return r.archiveStatus === 'detached-harvested' && (k === slugNorm || n === slugNorm);
+      });
+      if (archived) {
+        return {
+          ok: false,
+          mode: 'upstream',
+          repo: repoSlug,
+          archivedSource: true,
+          errors: [
+            `ARCHIVED_LOCAL_SOURCE: "${archived.repo}" is marked detached-harvested (${archived.archiveNote || 'retired local source'}) and upstream path does not exist on disk. Offline \`harness absorb-audit\` verifies its standalone verbatim files inside harness-kit.`,
+          ],
+        };
+      }
+    }
     return { ok: false, mode: 'upstream', errors: [opts.redactPaths ? 'Upstream directory not found' : `Upstream directory not found: ${absUpstream}`] };
   }
 

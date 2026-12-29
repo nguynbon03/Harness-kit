@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { auditAbsorbManifest } = require('./absorb-audit.cjs');
+const { checkReadmeDrift } = require('./inventory.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const MAX_SKILL_LINES = 80;
@@ -184,6 +185,14 @@ function verifyKit(rootDir = ROOT, opts = {}) {
       if (!absAudit.ok) errors.push(...absAudit.errors);
     } else if (path.resolve(rootDir) === ROOT) {
       errors.push('Missing docs/ABSORB_MANIFEST.json (required by Verbatim Absorption Completeness Gate)');
+    }
+  }
+
+  // Zero-drift live inventory check against README.md & CHERRY_PICK_MATRIX.md on real kit repo
+  if (!opts.skipDriftCheck && path.resolve(rootDir) === ROOT && fs.existsSync(path.join(rootDir, 'README.md'))) {
+    const driftRes = checkReadmeDrift(rootDir);
+    if (!driftRes.ok) {
+      for (const d of driftRes.drifts) errors.push(`METRIC_DRIFT: ${d}`);
     }
   }
 

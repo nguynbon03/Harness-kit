@@ -1,6 +1,6 @@
 # Harness Kit (`v5.0.0` — Deterministic Executable Runtime)
 
-Full-stack, zero-happy-path, autonomous multi-harness AI engineering system combining **executable runtime enforcement** (zero-dep 10-tool `harness` MCP stdio server, **5 Core MCPs** `harness`/`graphify`/`serena`/`gitnexus`/`context-mode`, Always-On Accelerators `rtk` auto-rewrite/`ponytail`/`caveman`/`cognee-mac`, `harness gate` + `gitleaks`/`ast-grep`/`osv-scanner`, `PreInvocation`/`UserPromptSubmit` Universal Absorb Hook + `harness absorb-audit`, `PostToolUse` edit sensors + Doom-Loop Breaker, `Stop` HMAC Verification Gate) with **20 `/harness:*` commands**, **5-Angle Product Consulting**, and **14 Role-Matched Specialists** across **Antigravity**, **Claude Code**, **Codex CLI**, and **Orca**.
+Full-stack, zero-happy-path, autonomous multi-harness AI engineering system combining **executable runtime enforcement** (zero-dep 11-tool `harness` MCP stdio server, **5 Core MCPs** `harness`/`graphify`/`serena`/`gitnexus`/`context-mode`, Always-On Accelerators `rtk` auto-rewrite/`ponytail`/`caveman`/`cognee-mac`, `harness gate` + `gitleaks`/`ast-grep`/`osv-scanner`, `PreInvocation`/`UserPromptSubmit` Universal Absorb + Orca TUI + Evidence directives, `PreToolUse` Security & Orca TUI Guard, `harness absorb-audit` & `harness inventory --check-drift`, `PostToolUse` edit/drift sensors + Doom-Loop Breaker, `Stop` HMAC Verification Gate) with **20 `/harness:*` commands**, **5-Angle Product Consulting**, and **14 Role-Matched Specialists** across **Antigravity**, **Claude Code**, **Codex CLI**, and **Orca**.
 
 ## 20 First-Class `/harness:*` Commands
 
@@ -10,7 +10,7 @@ Full-stack, zero-happy-path, autonomous multi-harness AI engineering system comb
 ### 9 First-Class Industry Domains (`skills/domains/harness-*` — 2,334 verbatim operational files)
 | Command | Files | Absorbed Verbatim Playbooks & Scripts |
 |---|---:|---|
-| `/harness:fe` | 1,081 | `unslop` (+ `snapshot`/`story`/`gate-check`), `taste-skill` v4+ (refs/subskills/library/scripts/tools), 56 brand `design-md`, 52 `hallmark-themes` (`sloplint.mjs`), `impeccable`, `ui-ux-pro-max`, `frontend-design`, `frontend-development`, `ui-styling`, `design`, `stitch`, `mintlify`, `playwright-interactive`, `react-best-practices`, `tanstack`, `mobile-development`, `threejs`, `shader`, `web-testing`, `agent-browser` |
+| `/harness:fe` | 1,081 | `unslop` (+ `snapshot`/`story`/`gate-check`), `taste-skill` v4+ (refs/subskills/library/scripts/tools), 84 brand `design-md`, 50 `hallmark-themes` (`sloplint.mjs`), `impeccable`, `ui-ux-pro-max`, `frontend-design`, `frontend-development`, `ui-styling`, `design`, `stitch`, `mintlify`, `playwright-interactive`, `react-best-practices`, `tanstack`, `mobile-development`, `threejs`, `shader`, `web-testing`, `agent-browser` |
 | `/harness:be` | 101 | `backend-development`, `web-frameworks`, `clean-arch` (`clean-arch-gate.cjs`, `deep-module-hints.cjs`, `tidy-first`), `better-auth`, `payment-integration`, `payment-vietqr-stripe` (+ `payment-check.mjs`), `shopify` |
 | `/harness:db` | 31 | `databases`, `db-sql-tuning` (+ `db-gate.mjs`, ESR indexing, EXPLAIN, locks, expand-contract migrations) |
 | `/harness:devops` | 54 | `devops`, `deploy`, `cloudflare-docker-deploy` (+ `devops-gate.mjs`), `gh-fix-ci` (`inspect_pr_checks.py`), 7-tier `scripts/resolve_env.py` |
@@ -38,10 +38,11 @@ harness gate <domain|all> [dir]             # Run deterministic domain gates + g
 harness route "<prompt>"                    # Deterministic VI/EN intent router + Lesson-Everyday Vault lookup
 harness absorb-check "<urls or prompt>"     # Pre-check repos/posts/videos against CHERRY_PICK_MATRIX & infer 9-domain targets
 harness absorb-audit [--upstream <d> --repo]# Enforce 100% verbatim completeness against ABSORB_MANIFEST.json (or live upstream)
-harness mcp                                 # Start zero-dep Harness Kit MCP stdio server (10 typed tools)
+harness inventory [--json|--md|--check-drift]# Live disk inventory (workflows, domains, skills, agents, KEEP repos) & zero-drift metric gate
+harness mcp                                 # Start zero-dep Harness Kit MCP stdio server (11 typed tools)
 harness script list|run <id> [-- args...]   # List or safely execute allowlisted bundled operational scripts
 harness progress summary|check [dir]        # Check WBS/plan/spec progress sync against changed code files
-harness doctor                              # 18/18 full health, zero-404 link audit, ABSORB_MANIFEST, 5 Core MCPs, Always-On Modes, Scanners, Vault & 19-CLI check
+harness doctor                              # 19/19 full health, zero-404 link audit, ABSORB_MANIFEST, zero-drift inventory, 5 Core MCPs, Always-On Modes, Scanners, Vault & 19-CLI check
 harness domain list                         # List all 9 /harness:<domain> commands
 harness memory status|digest|learn|recall   # Always-on cross-harness Auto-Memory & Cognee-Mac GraphRAG (--graph)
 harness vault status|search|topics|pull     # Live connector to 317+ YouTube/GitHub lessons in lesson-everyday

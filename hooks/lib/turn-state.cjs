@@ -335,6 +335,26 @@ function runFastEditSensors(filePath) {
     } catch {}
   }
 
+  // 3. Fast Inventory Drift Sensor for Harness Kit metric-bearing docs (skips git ls-files & root walk)
+  try {
+    const realResolved = fs.realpathSync(resolved);
+    const relFromKit = path.relative(KIT_CANONICAL_ROOT, realResolved).replace(/\\/g, '/');
+    const METRIC_DOCS = new Set([
+      'README.md',
+      'docs/CHERRY_PICK_MATRIX.md',
+      'docs/ABSORB_MANIFEST.json',
+      'skills/domains/domains.json',
+    ]);
+    if (METRIC_DOCS.has(relFromKit)) {
+      const { checkReadmeDrift } = require('../../scripts/inventory.cjs');
+      const drift = checkReadmeDrift(KIT_CANONICAL_ROOT, null, { fast: true });
+      if (!drift.ok && drift.drifts.length > 0) {
+        const sample = drift.drifts.slice(0, 2).join('; ');
+        warnings.push(`[Inventory Drift Sensor] ${drift.drifts.length} stale metric(s): ${sample}. Run \`harness inventory --check-drift\` to fix.`);
+      }
+    }
+  } catch {}
+
   return { ok: warnings.length === 0, warnings };
 }
 

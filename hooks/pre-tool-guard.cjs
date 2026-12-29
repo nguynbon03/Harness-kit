@@ -2,6 +2,7 @@
 'use strict';
 
 const { evaluateToolCall } = require('./lib/security.cjs');
+const { evaluateOrcaTuiToolCall } = require('./lib/orca-tui-guard.cjs');
 const { tryRtkRewrite } = require('./lib/rtk-rewrite.cjs');
 const { readStdinSync } = require('./lib/stdin.cjs');
 
@@ -56,6 +57,10 @@ function main() {
   const verdict = evaluateToolCall(payload);
   if (!verdict.allow) {
     return deny(verdict.reason, antigravityMode);
+  }
+  const orcaVerdict = evaluateOrcaTuiToolCall(payload);
+  if (!orcaVerdict.allow) {
+    return deny(orcaVerdict.reason, antigravityMode);
   }
 
   // Always-On RTK Auto-Rewrite (ONLY after Security Guard allows, strictly for pure local read-only commands, AGY/Claude only)

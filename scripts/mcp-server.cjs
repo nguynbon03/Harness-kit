@@ -2,7 +2,7 @@
 /**
  * Harness Kit Zero-Dependency Stdio MCP Server (`harness mcp`)
  *
- * Exposes 10 coarse-grained typed tools over newline-delimited JSON-RPC 2.0 stdio:
+ * Exposes 11 coarse-grained typed tools over newline-delimited JSON-RPC 2.0 stdio:
  *   1. harness_route          — deterministic prompt -> /harness:* + specialist + Vault matches
  *   2. harness_gate           — execute real deterministic domain gates (gitleaks, ast-grep, osv-scanner, etc.)
  *   3. harness_vault_search   — search 317+ curated YouTube/GitHub lessons & instincts in lesson-everyday
@@ -13,6 +13,7 @@
  *   8. harness_receipt_status — inspect signed HMAC verification receipts & dirty edit status
  *   9. harness_absorb_check   — deduplicate repos/posts/videos/links against CHERRY_PICK_MATRIX & infer 9-domain targets
  *  10. harness_absorb_audit   — verify 100% verbatim completeness against ABSORB_MANIFEST.json (or diff cloned upstream repo)
+ *  11. harness_inventory      — compute 100% live disk inventory (workflows/domains/skills/agents/MCP/CLIs/KEEP repos) & zero-drift check
  *
  * Security invariants:
  * - stdout is strictly pure JSON-RPC 2.0 frames (zero stray console.log).
@@ -28,6 +29,7 @@ const pkg = require('../package.json');
 const { routePrompt } = require('./intent-router.cjs');
 const { precheckAbsorbInput } = require('./absorb-precheck.cjs');
 const { auditAbsorbManifest, auditUpstreamRepo } = require('./absorb-audit.cjs');
+const { collectInventory, checkReadmeDrift } = require('./inventory.cjs');
 const { runGate, listScripts, runAllowlistedScript } = require('./gate-runner.cjs');
 const { searchVault } = require('./lesson-vault.cjs');
 const { recallMemory, recordLesson, deriveProjectScope } = require('./memory-engine.cjs');
@@ -174,6 +176,18 @@ const TOOLS = [
       properties: {
         upstream_dir: { type: 'string', description: 'Optional path to a cloned upstream repo directory for live upstream diff checking.' },
         repo: { type: 'string', description: 'Repository slug (owner/name) required when upstream_dir is provided.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'harness_inventory',
+    description: 'Compute 100% live disk inventory of Harness Kit (workflows, domains, core skills, agents, MCP tools, CLIs, KEEP repos) and optionally verify zero hardcoded/drifted metrics in README.md and docs.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        check_drift: { type: 'boolean', description: 'When true, run fail-closed drift verification against README.md & CHERRY_PICK_MATRIX.md.' },
+        format: { type: 'string', enum: ['summary', 'full'], description: 'Return compact totals summary (default) or full per-command breakdown.' },
       },
       additionalProperties: false,
     },
@@ -366,6 +380,40 @@ function handleToolCall(name, args = {}) {
         return auditUpstreamRepo(args.upstream_dir, args.repo, undefined, { redactPaths: true });
       }
       return auditAbsorbManifest();
+    }
+    case 'harness_inventory': {
+      const allowedKeys = new Set(['check_drift', 'format']);
+      for (const k of Object.keys(args)) {
+        if (!allowedKeys.has(k)) {
+          throw Object.assign(new Error(`Unknown argument "${k}" for harness_inventory`), { rpcCode: -32602 });
+        }
+      }
+      if (args.check_drift !== undefined && typeof args.check_drift !== 'boolean') {
+        throw Object.assign(new Error('check_drift must be a boolean'), { rpcCode: -32602 });
+      }
+      if (args.format !== undefined && args.format !== 'summary' && args.format !== 'full') {
+        throw Object.assign(new Error('format must be "summary" or "full"'), { rpcCode: -32602 });
+      }
+      const inv = collectInventory();
+      const format = args.format || 'summary';
+      const payload = format === 'full'
+        ? inv
+        : {
+            version: inv.version,
+            generatedAt: inv.generatedAt,
+            totals: inv.totals,
+            subAssets: inv.subAssets,
+            detachedRepos: inv.absorb.detachedRepos,
+          };
+      if (args.check_drift) {
+        const drift = checkReadmeDrift(undefined, inv);
+        return {
+          ok: drift.ok,
+          drifts: drift.drifts,
+          ...payload,
+        };
+      }
+      return { ok: true, ...payload };
     }
     default:
       throw Object.assign(new Error(`Unknown tool: ${name}`), { rpcCode: -32602 });

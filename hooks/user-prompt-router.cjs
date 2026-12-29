@@ -6,7 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { readStdinSync } = require('./lib/stdin.cjs');
 const { resolveStateDir } = require('../scripts/pack-manager.cjs');
-const { routePrompt, formatCompactRouteHint } = require('../scripts/intent-router.cjs');
+const { routePrompt, formatCompactRouteHint, detectPromptDirectives } = require('../scripts/intent-router.cjs');
 const { precheckAbsorbInput, formatAbsorbHookContext } = require('../scripts/absorb-precheck.cjs');
 
 const TARGET = process.env.HARNESS_BRIDGE_TARGET || '';
@@ -84,6 +84,8 @@ function extractStringPrompt(payload, fields) {
 }
 
 function buildContextForPrompt(prompt, cwd) {
+  const directives = detectPromptDirectives(prompt);
+
   // 1. Respect explicit NON-absorb `/harness:<workflow>` commands (never hijack /harness:fix, /harness:review, etc.)
   const explicitMatch = prompt.match(/(?:^|[\s(`"'[])\/harness:([a-z0-9-]+)\b/i);
   const explicitCmd = explicitMatch ? `/harness:${explicitMatch[1].toLowerCase()}` : '';
@@ -95,18 +97,25 @@ function buildContextForPrompt(prompt, cwd) {
     explicitCmd && explicitCmd !== '/harness:absorb' && !DOMAIN_CMDS.has(explicitCmd)
   );
 
+  let baseContext = '';
+
   // 2. Universal Absorb Auto-Precheck FIRST unless user explicitly invoked a non-absorb workflow
   if (!isExplicitNonAbsorbWorkflow) {
     const absorbReport = precheckAbsorbInput(prompt);
     if (absorbReport.hasCandidateUrls && absorbReport.absorbIntent) {
-      return formatAbsorbHookContext(absorbReport);
+      baseContext = formatAbsorbHookContext(absorbReport);
     }
   }
 
   // 3. General VI/EN intent router + Vault lesson hint
-  const routed = routePrompt(prompt, { cwd, vaultLimit: 2 });
-  if (!routed.matched) return '';
-  return formatCompactRouteHint(routed);
+  if (!baseContext) {
+    const routed = routePrompt(prompt, { cwd, vaultLimit: 2 });
+    if (routed.matched) {
+      baseContext = formatCompactRouteHint(routed);
+    }
+  }
+
+  return [baseContext, ...directives.lines].filter(Boolean).join('\n');
 }
 
 function main() {

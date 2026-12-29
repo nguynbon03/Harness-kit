@@ -7,6 +7,7 @@ const { ROOT, resolveStateDir, getEnabledDomains, getModes } = require('./pack-m
 const { verifyKit } = require('./verify-kit.cjs');
 const { verifySkillLinks, verifyDeepReferences } = require('./verify-refs.cjs');
 const { auditAbsorbManifest } = require('./absorb-audit.cjs');
+const { collectInventory, checkReadmeDrift } = require('./inventory.cjs');
 const { checkAllClis, checkScanners } = require('./check-clis.cjs');
 const { resolveMemoryDir, recallMemory } = require('./memory-engine.cjs');
 const { loadVaultIndex } = require('./lesson-vault.cjs');
@@ -301,17 +302,21 @@ function runDoctor(opts = {}) {
 
   const agySkills = countValidEntries(path.join(home, '.gemini', 'config', 'skills'));
   const enabledDomains = getEnabledDomains({ home: opts.home, root, stateDir: opts.stateDir });
+  const liveInv = collectInventory(root);
+  const expectedWorkflows = liveInv.totals.workflows || 11;
+  const expectedCoreSkills = liveInv.totals.coreSkills || 14;
+  const expectedAgents = liveInv.totals.agents || 14;
   checks.push({
     name: 'Antigravity `/harness:*` Menu Hygiene',
-    ok: agySkills.total >= (11 + enabledDomains.length) && agySkills.broken === 0 && agySkills.legacyStale.length === 0,
+    ok: agySkills.total >= (expectedWorkflows + enabledDomains.length) && agySkills.broken === 0 && agySkills.legacyStale.length === 0,
     detail: `${agySkills.total} entries (${agySkills.broken} broken, ${agySkills.legacyStale.length} stale, ${enabledDomains.length} active domains: ${enabledDomains.join(', ')})`,
   });
 
-  // Shared ~/.agents/skills (14 core skills, zero colon violation)
+  // Shared ~/.agents/skills (Layer-1 Core Budget)
   const shared = countValidEntries(path.join(home, '.agents', 'skills'));
   checks.push({
     name: 'Shared ~/.agents/skills (Layer-1 Core Budget)',
-    ok: shared.total >= 14 && shared.broken === 0 && shared.legacyStale.length === 0,
+    ok: shared.total >= expectedCoreSkills && shared.broken === 0 && shared.legacyStale.length === 0,
     detail: `${shared.total} entries (${shared.broken} broken, ${shared.legacyStale.length} stale)`,
   });
 
@@ -330,7 +335,7 @@ function runDoctor(opts = {}) {
       const managed = files.filter((f) =>
         fs.readFileSync(path.join(claudeAgentsPath, f), 'utf8').includes('managed_by: harness-kit')
       ).length;
-      claudeAgentsOk = managed >= 14 && claudeBakTrash === 0;
+      claudeAgentsOk = managed >= expectedAgents && claudeBakTrash === 0;
       claudeAgentsDetail = `${managed}/${files.length} managed native agents${claudeBakTrash ? ` (${claudeBakTrash} legacy .bak trash!)` : ''}`;
     }
   } catch {}
@@ -340,7 +345,7 @@ function runDoctor(opts = {}) {
     : 0;
   checks.push({
     name: 'Claude Code Rules, `/harness:*` Commands & Native Agents',
-    ok: claudeRule.ok && claudeAgentsOk && claudeCmdCount >= (11 + enabledDomains.length),
+    ok: claudeRule.ok && claudeAgentsOk && claudeCmdCount >= (expectedWorkflows + enabledDomains.length),
     detail: `CLAUDE.md: ${claudeRule.ok ? 'ok' : claudeRule.detail} | /harness:*: ${claudeCmdCount} cmds | agents: ${claudeAgentsDetail}`,
   });
 
@@ -381,7 +386,7 @@ function runDoctor(opts = {}) {
   const codexHooksEnabled = !fs.existsSync(codexTomlPath) || hasCodexFeaturesHooksEnabled(fs.readFileSync(codexTomlPath, 'utf8'));
   checks.push({
     name: 'Codex CLI Parity (`$harness-*` skills & `.toml` agents)',
-    ok: codexRule.ok && codexManaged >= 14 && codexBakTrash === 0 && codexSkillsHealth.broken === 0 && codexHarnessSkills >= (11 + enabledDomains.length) && codexHooks.ok && codexHooksEnabled,
+    ok: codexRule.ok && codexManaged >= expectedAgents && codexBakTrash === 0 && codexSkillsHealth.broken === 0 && codexHarnessSkills >= (expectedWorkflows + enabledDomains.length) && codexHooks.ok && codexHooksEnabled,
     detail: `AGENTS.md: ${codexRule.ok ? 'ok' : 'bad'} | skills: ${codexHarnessSkills} harness-* (${codexSkillsHealth.broken} broken) | agents: ${codexManaged} .toml${codexBakTrash ? ` (${codexBakTrash} .bak trash!)` : ''} | hooks: ${codexHooks.detail} | config.toml: ${codexHooksEnabled ? 'on' : 'OFF'}`,
   });
 
@@ -459,6 +464,16 @@ function runDoctor(opts = {}) {
         : `missing: ${scanCheck.missing.join(', ')} (brew install ${scanCheck.missing.join(' ')})`,
     });
   }
+
+  const expectedDoctorChecks = !opts.home ? checks.length + 1 : undefined;
+  const invCheck = checkReadmeDrift(root, liveInv, { expectedDoctorChecks });
+  checks.push({
+    name: 'Live Inventory & Zero-Drift Metrics (README.md vs Disk)',
+    ok: invCheck.ok,
+    detail: invCheck.ok
+      ? `${invCheck.summary.workflows} workflows, ${invCheck.summary.domains} domains (${invCheck.summary.domainFiles} files), ${invCheck.summary.coreSkills} core skills, ${invCheck.summary.agents} agents, ${invCheck.summary.mcpTools} MCP tools, ${invCheck.summary.keepRepos} KEEP repos: 0 drift`
+      : invCheck.drifts.slice(0, 4).join('; '),
+  });
 
   const allOk = checks.every((c) => c.ok);
   return { ok: allOk, checks };

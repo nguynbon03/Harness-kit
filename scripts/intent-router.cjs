@@ -405,8 +405,39 @@ function formatCompactRouteHint(route) {
   return lines.join('\n').slice(0, 480);
 }
 
+const ORCA_TUI_TRIGGER_RE =
+  /(?:\borca(?:\b|[-_](?:cli|tui|ide|dev|ctl|ai)\b|\.app\b)|(?:^|[\s(`"'[])(?:\$orca-cli|\/orchestration)\b|(?:chạy|mở|dùng|bật)\s+orca\b)/i;
+
+const EVIDENCE_LAW_EN_RE =
+  /\b(?:inventory|audit(?:ing)?|scorecard|line[- ]?counts?|file[- ]?counts?|word[- ]?counts?|how\s+many\s+[a-z0-9_-]+|counts?\s+of|total\s+(?:skills?|agents?|workflows?|domains?|hooks?|tests?|files?|lines?|scripts?|refs?|mcps?)|metrics?|benchmarks?\s+score|ratings?|(?:rate|score)\s+(?:this|the|our|my|harness(?:[- ]?kit)?|repo(?:sitory)?|project|codebase)|out\s+of\s+10|\d+\s*\/\s*10)\b/i;
+
+const EVIDENCE_LAW_VI_RE =
+  /(?:bao\s+nhiêu\s+(?:skill|workflow|domain|agent|hook|test|file|dòng|script|tool|mcp|lỗi|điểm|repo)|có\s+bao\s+nhiêu|đếm\s+(?:số|xem|lại|tổng|file|dòng|skill|agent|hook|test)|số\s+lượng\s+(?:skill|workflow|domain|agent|hook|test|file|dòng|script|mcp|repo)|số\s+liệu|thống\s+kê\s+(?:số|lượng|repo|kit|toàn\s+bộ|file|skill|agent|test)|kiểm\s+kê|chấm\s+điểm|đánh\s+giá\s+(?:điểm|\d+\/10|thang\s+điểm|repo|harness|kit|mức\s+độ)|mấy\s+trên\s+10|thang\s+điểm\s*10)/i;
+
+const ORCA_TUI_DIRECTIVE =
+  '[OrcaTUI-Law] MANDATORY: Run in Orca TUI (`orca agent launch --surface terminal` / `orca worktree create --agent <id> --surface terminal` / `orca orchestration`). NEVER pass `--surface chat` and NEVER silently fall back to non-Orca subagents; if Orca fails, report exact CLI error and stop.';
+
+const EVIDENCE_LAW_DIRECTIVE =
+  '[Evidence-Law] MANDATORY: Run `harness inventory` (or live `harness verify`/`harness doctor`/`npm test`) in THIS turn before stating any counts, metrics, audit totals, or ratings. NEVER quote hardcoded, memorized, or fabricated numbers.';
+
+function detectPromptDirectives(prompt) {
+  const sample = String(prompt || '').slice(0, MAX_ROUTE_INPUT_CHARS).normalize('NFC').trim();
+  if (!sample || sample.length < 4) {
+    return { orcaTui: false, evidence: false, lines: [] };
+  }
+  const orcaTui = ORCA_TUI_TRIGGER_RE.test(sample);
+  const evidence = EVIDENCE_LAW_EN_RE.test(sample) || EVIDENCE_LAW_VI_RE.test(sample);
+  const lines = [];
+  if (orcaTui) lines.push(ORCA_TUI_DIRECTIVE);
+  if (evidence) lines.push(EVIDENCE_LAW_DIRECTIVE);
+  return { orcaTui, evidence, lines };
+}
+
 module.exports = {
   ROUTE_RULES,
   routePrompt,
   formatCompactRouteHint,
+  detectPromptDirectives,
+  ORCA_TUI_DIRECTIVE,
+  EVIDENCE_LAW_DIRECTIVE,
 };
