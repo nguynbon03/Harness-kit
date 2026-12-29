@@ -12,16 +12,19 @@ Use when implementing a feature or executing slices from `docs/plans/.../plan.md
 ## Verbatim Playbooks
 - **Deep-Ref Fan-Out & 14-Specialist Script Matrix**: [`../../skills/core/using-harness/references/deep-fanout-dispatch.md`](../../skills/core/using-harness/references/deep-fanout-dispatch.md)
 - **Subagent-driven execution + implementer/reviewer prompts**: [`references/superpowers-sdd/SKILL.md`](references/superpowers-sdd/SKILL.md)
+- **Parallel agent wave dispatch (`obra/superpowers`)**: [`references/superpowers-dispatching-parallel-agents.md`](references/superpowers-dispatching-parallel-agents.md)
 - **Single-slice TDD implementation**: [`references/matt-implement.md`](references/matt-implement.md)
 - **Multi-ticket task-graph execution**: [`references/matt-implement-spec.md`](references/matt-implement-spec.md)
 - **Anti-bloat YAGNI discipline**: `skills/core/ponytail/SKILL.md`
 - **Safe phased refactoring & code-smell catalog (`luongnv89/claude-howto`)**: [`references/refactor/SKILL.md`](references/refactor/SKILL.md), [`references/refactor/code-smells.md`](references/refactor/code-smells.md), [`references/refactor/refactoring-catalog.md`](references/refactor/refactoring-catalog.md)
 
 ## Steps
-1. **Dispatch Exact Specialist with Scoped Context**: Hand each slice to its matching specialist (1 of 14 agents) carrying ONLY its distilled **Case Brief**, disjoint owned files, and exact nested reference paths — never dump 200+ raw references into one context.
-2. **Execute Bundled Scripts, Gates & Sample Assets**: Run applicable domain verifiers/helpers (`payment-check.mjs`, `db-gate.mjs`, `devops-gate.mjs`, `security-gate.mjs`, `ui-ux-pro-max/scripts/search.py`, `unslop/scripts/snapshot.mjs`, etc.) and capture real stdout/`exit 0` rather than summarizing docs.
-3. **Red -> Green (Ponytail) -> Refactor**: Write failing tests covering Happy Path + 4 edge flows, implement the smallest complete clean code without speculative bloat, refactor cleanly, run the slice's `Verify:` command (`exit 0`), and tick `- [x]` in `plan.md`.
-4. **Independent Handoff**: Pass finished diffs to read-only `/harness:review` (`Hunter != Verifier`).
+1. **Execute by Dependency Wave (Parallel When Disjoint, Sequential When Coupled)**:
+   - **Wave 0 (Sequential)**: Lock shared contracts, types, DB schema, or core configs first (1 owner) so parallel workers never collide.
+   - **Wave 1..N (Parallel Disjoint Fan-Out — 2–4 specialists/wave)**: When `>= 2` slices have strictly disjoint owned files & zero shared state, dispatch them **in the same turn** using isolated workspaces (AGY `invoke_subagent` `Workspace: "share"`/`"branch"`, Claude `Agent(..., isolation: "worktree")`, Orca `worker-start --worktree new-child` via parallel shell batch). Never parallelize `<= 2`-file fixes or edits touching the same file (avoids 7–15x token tax & merge conflicts).
+2. **Execute Bundled Scripts, Gates & Sample Assets**: Each specialist carries ONLY its distilled **Case Brief** + disjoint owned files, runs applicable domain verifiers (`payment-check.mjs`, `db-gate.mjs`, `devops-gate.mjs`, `security-gate.mjs`, `ui-ux-pro-max/scripts/search.py`, `unslop/scripts/snapshot.mjs`, etc.), and returns real `exit 0` stdout.
+3. **Red -> Green (Ponytail) -> Merge & Full Verify**: Write failing tests covering Happy Path + 4 edge flows, implement minimal clean code, merge isolated wave branches cleanly in Coordinator, run the full test suite (`exit 0`), and tick `- [x]` in `plan.md`.
+4. **Parallel Independent Audit (`Hunter != Verifier`)**: Fan out read-only `/harness:review` (`code-reviewer` + `security-auditor` + `ui-qa` when UI) simultaneously with `Workspace: "inherit"`.
 
 ## Done means
 - Every completed slice was executed by its right specialist with real bundled-script output and fresh `exit 0` verification observed in this session.

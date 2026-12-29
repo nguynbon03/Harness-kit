@@ -1,15 +1,15 @@
-# Antigravity Tool Mapping
+# Antigravity & Orca Tool Mapping
 
-Skills speak in harness-agnostic actions. On Antigravity, map them as follows:
+Skills speak in harness-agnostic actions. On Antigravity (`agy`) and Orca, map them as follows:
 
-| Skill Action | Antigravity Native Tool |
+| Skill Action | Antigravity / Orca Native Tool |
 |---|---|
-| Read a file | `read_file` |
-| Edit a file | `edit_file` |
-| Create/overwrite a file | `write_file` |
-| Run shell command | `run_command` |
-| Search the web | `search_web` |
-| Dispatch a subagent | `invoke_subagent` (`TypeName`: `research` for read-only, `self` or specialist name for execution) |
+| Read / Write / Edit file | `read_file`, `write_file`, `edit_file` |
+| Run shell command / web search | `run_command`, `search_web` |
+| Dispatch read-only scouts / auditors (parallel) | `invoke_subagent` (`TypeName`: `researcher`, `code-reviewer`, `security-auditor`, `ui-qa`, `Workspace: "inherit"`) in ONE turn |
+| Dispatch parallel code writers (2–4/wave) | `invoke_subagent` (matching specialist `TypeName`, **`Workspace: "share"`** or **`"branch"`** — never concurrent writers on `"inherit"`) |
+| Algorithmic fan-out pipeline | `run_workflow` (Python `agent`, `parallel`, `pipeline`, `phase`) |
+| Multi-worktree / multi-model Orca wave | `orca orchestration worker-start --environment local --worktree new-child --spec-file <f>` (up to 4/wave in one shell command `& ... wait`, reactive wakeup) |
 | Track multi-step progress | `update_steps` + `update_focus` (never `manage_task`, which manages background processes) |
 | Ask clarifying choices | `ask_question` |
-| Inspect live web UI | `invoke_subagent` with `TypeName: "browser"` (or `playwright` / `chrome-devtools` MCP) |
+| Inspect live web UI | `invoke_subagent` (`TypeName: "browser"`, `Model: "flash"`) or `playwright` / `chrome-devtools` MCP |

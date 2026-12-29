@@ -25,7 +25,7 @@ Each specialist receives ONLY its focused **Case Brief** (never a raw 200-file d
 | Specialist Agent | Mode | Primary Domains / Workflows | Verified Bundled Scripts & Gates to Execute |
 |---|---|---|---|
 | **`planner`** | RW | `/harness:{init,grill,spec,plan,retro}`, `domain-modeling`, `architecture-diagrams` | `workflows/harness-plan/scripts/set-active-plan.cjs`, `workflows/harness-init/scripts/validate-harness.mjs` |
-| **`researcher`** | RO | `/harness:{research,absorb}`, `power-tools`, `video-and-memory`, `agent-reach`, `autoresearch`, `graphify`, `repomix` | `harness vault search`, `agent-reach`, `skills/core/power-tools/references/audit-session-metrics/scripts/audit-extract.py`, `skills/domains/harness-mmo/references/agent-reach/scripts/agent-reach-verify.cjs` |
+| **`researcher`** | RO | `/harness:{research,absorb}`, `power-tools`, `video-and-memory`, `agent-reach`, `autoresearch`, `graphify`, `gitnexus`, `repomix` | `harness absorb-check`, `harness vault search`, `agent-reach`, `gitnexus analyze`, `skills/core/power-tools/references/audit-session-metrics/scripts/audit-extract.py`, `skills/domains/harness-mmo/references/agent-reach/scripts/agent-reach-verify.cjs` |
 | **`docs-manager`** | RW | `/harness:init`, `writing-for-agents`, `mermaidjs-v11`, `excalidraw`, `llms` | `skills/domains/harness-data/references/excalidraw/references/render_excalidraw.py`, `skills/domains/harness-ai/references/llms/scripts/generate-llms-txt.py`, `workflows/harness-init/scripts/validate-harness.mjs` |
 | **`ui-qa`** | RO* | `/harness:fe` (`unslop`, `taste-skill`, `ui-ux-pro-max`, `threejs`, `shader`, `mobile`), `web-cloner-4stage` | `skills/domains/harness-fe/references/ui-ux-pro-max/scripts/search.py`, `unslop/scripts/{snapshot,story}.mjs`, `threejs/scripts/search.py`, `skills/domains/harness-mmo/references/web-cloner-4stage/scripts/clone-check.mjs` |
 | **`backend-architect`** | RW | `/harness:be`, `/harness:build`, `/harness:ai` (MCP/ADK/GraphRAG), `/harness:mmo` (Scrapling/CLI-Anything) | `skills/domains/harness-be/references/payment-vietqr-stripe/scripts/payment-check.mjs`, `payment-integration/scripts/{checkout-helper,sepay-webhook-verify,polar-webhook-verify}.js`, `better-auth/scripts/better_auth_init.py`, `shopify/scripts/shopify_init.py`, `skills/domains/harness-ai/references/codemode-mcp/scripts/{codemode-mcp-gate,vault-exec}.mjs`, `cognee-graphrag/scripts/cognee-check.mjs` |
@@ -38,3 +38,18 @@ Each specialist receives ONLY its focused **Case Brief** (never a raw 200-file d
 | **`tester`** | RW | `tdd`, `verification-gate`, `web-testing`, `browser-stealth` QA | `skills/domains/harness-fe/references/web-testing/scripts/{init-playwright,analyze-test-results}.js`, `skills/domains/harness-mmo/references/browser-stealth/scripts/qa-mmo-gate.mjs` |
 | **`code-reviewer`** | RO | `/harness:review`, `open-code-review`, `gh-address-comments`, `refactor` | `workflows/harness-review/references/gh-address-comments/scripts/fetch_comments.py`, `vendor/gstack/bin/gstack-review-read` |
 | **`git-manager`** | RW | `/harness:ship`, `git-worktree`, `gstack/ship` | `vendor/gstack/bin/{gstack-base-branch,gstack-slug,gstack-ship-release}` |
+
+## Step 4 — Parallel Wave Execution & Workspace Isolation (AGY · Orca · Claude · Codex)
+
+Parallelism multiplies wall-clock speed ONLY when work is genuinely independent; indiscriminate fan-out incurs a **7–15x token multiplier** (Anthropic multi-agent benchmark) and creates silent overwrites ("Shared File Trap"). Follow the **Wave Contract**:
+
+| Wave | Mode | Max Agents | What Belongs Here | Isolation Mechanism |
+|---|---|---:|---|---|
+| **Wave 0 (Foundation)** | Sequential | 1 | Shared types, DB schema/migrations, `package.json`/lockfile, shared config/routes | Single owner in main checkout |
+| **Wave 1..N (Disjoint Slices)** | **Parallel** | **2–4** | Independent vertical slices with strictly **disjoint owned files** & locked Wave-0 contracts | **AGY**: `invoke_subagent(..., Workspace: "share" \| "branch")` · **Orca**: `orca orchestration worker-start --worktree new-child` (1 shell batch `& p1=$! ... wait`) · **Claude**: `Agent(..., isolation: "worktree")` · **Codex**: `spawn_agent {fork_turns:"none"}` + `create_worktree` |
+| **Wave Merge & Verify** | Sequential | 1 (Lead) | Merge wave branches/worktrees, update barrel/route indexes, run full test suite (`exit 0`) | Coordinator in primary checkout |
+| **Wave Audit (`Builder != Breaker`)** | **Parallel** | **2–3** | Independent read-only `code-reviewer` + `security-auditor` (+ `ui-qa` when UI) | `Workspace: "inherit"` (zero disk writes, zero merge cost) |
+
+- **When to Stay Single-Agent**: `<= 2` files, edits touching the same file, exploratory debugging where Step 2 depends on Step 1, or small same-shape mechanical edits (batch into 1 subagent per `superpowers-sdd/references/batching.md`).
+- **Active Plan Isolation**: `workflows/harness-plan/scripts/set-active-plan.cjs` scopes active plans per canonical repo/worktree (`byScope[scope]`, query via `--get [cwd]`), preventing concurrent Orca/AGY worktrees from clobbering each other.
+- **Zero-Poll Wakeup**: Never poll subagents or Orca workers in a shell loop; dispatch the wave in ONE turn and wait reactively for completion mail/notifications.

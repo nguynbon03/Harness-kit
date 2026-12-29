@@ -10,6 +10,8 @@ const { VERIFY_SEG_RE } = require('../hooks/lib/receipts.cjs');
 
 const MAX_DIGEST_CHARS = 3600;
 const LOCK_STALE_MS = 5000;
+const LOCK_LIVE_STALE_MS = 15000;
+const LOCK_ACQUIRE_BUDGET_MS = 2200;
 const PENDING_FAILURE_TTL_MS = 7 * 24 * 3600 * 1000;
 const FAILURE_DNA_COOLDOWN_MS = 10 * 60 * 1000;
 const EMPTY_HANDOFF_TTL_MS = 24 * 3600 * 1000;
@@ -48,38 +50,93 @@ function isPidAlive(pid) {
   }
 }
 
-function withMemoryLock(memDir, fn) {
+function inspectLockStaleness(lockDir, ownerFile) {
+  let st;
+  try {
+    st = fs.lstatSync(lockDir);
+  } catch (e) {
+    if (e.code === 'ENOENT') return { exists: false, stale: false };
+    throw e;
+  }
+  if (st.isSymbolicLink()) {
+    throw new Error(`Refusing symlink lock at ${lockDir}`);
+  }
+  const ageMs = Date.now() - st.mtimeMs;
+  let info = null;
+  if (fs.existsSync(ownerFile)) {
+    assertNotSymlink(ownerFile);
+    try {
+      info = JSON.parse(fs.readFileSync(ownerFile, 'utf8'));
+    } catch {}
+  }
+  if (info && Number.isInteger(info.pid)) {
+    if (!isPidAlive(info.pid)) return { exists: true, stale: true };
+    return { exists: true, stale: ageMs > LOCK_LIVE_STALE_MS };
+  }
+  return { exists: true, stale: ageMs > LOCK_STALE_MS };
+}
+
+function tryReapStaleLock(lockDir, ownerFile) {
+  const reaperDir = `${lockDir}.reaper`;
+  try {
+    fs.mkdirSync(reaperDir, { mode: 0o700 });
+  } catch (e) {
+    if (e.code !== 'EEXIST') return false;
+    try {
+      const rst = fs.lstatSync(reaperDir);
+      if (rst.isSymbolicLink()) throw new Error(`Refusing symlink reaper lock at ${reaperDir}`);
+      if (Date.now() - rst.mtimeMs > LOCK_STALE_MS) {
+        fs.rmSync(reaperDir, { recursive: true, force: true });
+      }
+    } catch (err) {
+      if (/symlink/i.test(String(err && err.message || ''))) throw err;
+    }
+    return false;
+  }
+  try {
+    const status = inspectLockStaleness(lockDir, ownerFile);
+    if (status.exists && status.stale) {
+      fs.rmSync(lockDir, { recursive: true, force: true });
+      return true;
+    }
+    return false;
+  } finally {
+    try { fs.rmSync(reaperDir, { recursive: true, force: true }); } catch {}
+  }
+}
+
+function withMemoryLock(memDir, fn, opts = {}) {
   ensureDir(memDir);
   const lockDir = path.join(memDir, '.memory.lock');
   const ownerFile = path.join(lockDir, 'owner.json');
   const token = `${process.pid}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
+  const budgetMs = Math.max(200, Math.min(4000, Number(opts.budgetMs) || LOCK_ACQUIRE_BUDGET_MS));
+  const deadline = Date.now() + budgetMs;
   let acquired = false;
+  let attempt = 0;
 
-  for (let attempt = 0; attempt < 80; attempt++) {
+  while (attempt === 0 || Date.now() < deadline) {
+    attempt++;
     try {
       fs.mkdirSync(lockDir, { mode: 0o700 });
       try {
-        fs.writeFileSync(ownerFile, JSON.stringify({ pid: process.pid, ts: Date.now(), token }), { mode: 0o600 });
-      } catch {}
+        fs.writeFileSync(ownerFile, JSON.stringify({ pid: process.pid, ts: Date.now(), token }), { flag: 'wx', mode: 0o600 });
+      } catch (writeErr) {
+        try { fs.rmSync(lockDir, { recursive: true, force: true }); } catch {}
+        throw writeErr;
+      }
       acquired = true;
       break;
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;
-      try {
-        const st = fs.lstatSync(lockDir);
-        let stale = Date.now() - st.mtimeMs > LOCK_STALE_MS;
-        if (!stale && fs.existsSync(ownerFile)) {
-          try {
-            const info = JSON.parse(fs.readFileSync(ownerFile, 'utf8'));
-            if (info && info.pid && !isPidAlive(info.pid)) stale = true;
-          } catch {}
-        }
-        if (stale) {
-          fs.rmSync(lockDir, { recursive: true, force: true });
-          continue;
-        }
-      } catch {}
-      sleepMs(10 + Math.floor(Math.random() * 15));
+      const status = inspectLockStaleness(lockDir, ownerFile);
+      if (status.exists && status.stale && tryReapStaleLock(lockDir, ownerFile)) {
+        continue;
+      }
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) break;
+      const backoff = Math.min(35, 8 + Math.floor(attempt / 4) * 3);
+      sleepMs(Math.min(remaining, backoff + Math.floor(Math.random() * 12)));
     }
   }
 
@@ -91,6 +148,8 @@ function withMemoryLock(memDir, fn) {
     return fn();
   } finally {
     try {
+      assertNotSymlink(lockDir);
+      assertNotSymlink(ownerFile);
       const info = fs.existsSync(ownerFile) ? JSON.parse(fs.readFileSync(ownerFile, 'utf8')) : null;
       if (info && info.token === token) {
         fs.rmSync(lockDir, { recursive: true, force: true });

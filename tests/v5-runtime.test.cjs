@@ -373,3 +373,154 @@ test('v5.0 regression: PostToolUseFailure eventName, stop_hook_active handoff re
     fs.rmSync(repoDir, { recursive: true, force: true });
   }
 });
+
+test('v5.0 parallel multi-agent resilience: 8 concurrent hook writers, dead-PID stale lock reaping, and concurrent git worktree set-active-plan isolation', async () => {
+  const { spawn } = require('node:child_process');
+  const { verifyReceipt } = require('../hooks/lib/receipts.cjs');
+  const tmpState = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-par-state-'));
+  const wtBase = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-par-git-'));
+  const wtMain = path.join(wtBase, 'main');
+  const wtChild = path.join(wtBase, 'child');
+  const setActivePlanScript = path.join(ROOT, 'workflows', 'harness-plan', 'scripts', 'set-active-plan.cjs');
+  try {
+    // 1. Real git repo + linked git worktree writing set-active-plan.cjs CONCURRENTLY + legacy migration + security checks
+    fs.mkdirSync(wtMain, { recursive: true });
+    spawnSync('git', ['init', '-q'], { cwd: wtMain });
+    spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: wtMain });
+    spawnSync('git', ['config', 'user.name', 'Test'], { cwd: wtMain });
+    fs.writeFileSync(path.join(wtMain, 'README.md'), 'init\n');
+    spawnSync('git', ['add', 'README.md'], { cwd: wtMain });
+    spawnSync('git', ['commit', '-q', '-m', 'init'], { cwd: wtMain });
+    const wtAdd = spawnSync('git', ['worktree', 'add', '-q', '-b', 'slice-b', wtChild], { cwd: wtMain, encoding: 'utf8' });
+    assert.equal(wtAdd.status, 0, wtAdd.stderr);
+
+    // Seed pre-v5.0 legacy single-entry state + hostile __proto__ key to test migration & prototype sanitization
+    const legacyDir = path.join(wtBase, 'legacy-repo');
+    fs.mkdirSync(legacyDir, { recursive: true });
+    const legacyPlan = path.join(legacyDir, 'docs', 'plans', 'legacy.md');
+    const planStateDir = path.join(tmpState, 'state');
+    fs.mkdirSync(planStateDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(planStateDir, 'active-plan.json'),
+      JSON.stringify({
+        activePlan: legacyPlan,
+        cwd: legacyDir,
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        byScope: JSON.parse('{"__proto__":{"activePlan":"/tmp/evil.md","cwd":"/tmp"}}'),
+      })
+    );
+
+    const runNodeAsync = (script, args, cwd) => new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [script, ...args], {
+        cwd,
+        env: { ...process.env, HARNESS_STATE_DIR: tmpState },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', (d) => { stdout += d.toString(); });
+      child.stderr.on('data', (d) => { stderr += d.toString(); });
+      child.on('error', reject);
+      child.on('close', (code) => resolve({ code, stdout, stderr }));
+    });
+
+    const planMain = path.join(wtMain, 'docs', 'plans', 'plan-main.md');
+    const planChild = path.join(wtChild, 'docs', 'plans', 'plan-child.md');
+    const [rMain, rChild] = await Promise.all([
+      runNodeAsync(setActivePlanScript, [planMain], wtMain),
+      runNodeAsync(setActivePlanScript, [planChild], wtChild),
+    ]);
+    assert.equal(rMain.code, 0, rMain.stderr);
+    assert.equal(rChild.code, 0, rChild.stderr);
+
+    const gotMain = spawnSync(process.execPath, [setActivePlanScript, '--get', wtMain], { encoding: 'utf8', env: { ...process.env, HARNESS_STATE_DIR: tmpState } });
+    const gotChild = spawnSync(process.execPath, [setActivePlanScript, '--get', wtChild], { encoding: 'utf8', env: { ...process.env, HARNESS_STATE_DIR: tmpState } });
+    const gotLegacy = spawnSync(process.execPath, [setActivePlanScript, '--get', legacyDir], { encoding: 'utf8', env: { ...process.env, HARNESS_STATE_DIR: tmpState } });
+    assert.equal(gotMain.stdout.trim(), planMain);
+    assert.equal(gotChild.stdout.trim(), planChild);
+    assert.equal(gotLegacy.stdout.trim(), legacyPlan, 'Legacy pre-v5.0 plan MUST be preserved on migration');
+
+    const persistedRaw = fs.readFileSync(path.join(planStateDir, 'active-plan.json'), 'utf8');
+    assert.equal(persistedRaw.includes('"__proto__"'), false, '__proto__ key MUST be stripped');
+
+    // Unknown flag & symlink active-plan.json MUST be rejected
+    const badFlag = spawnSync(process.execPath, [setActivePlanScript, '--unknown-flag'], { encoding: 'utf8', env: { ...process.env, HARNESS_STATE_DIR: tmpState } });
+    assert.notEqual(badFlag.status, 0);
+    const symState = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-par-sym-'));
+    try {
+      fs.mkdirSync(path.join(symState, 'state'), { recursive: true });
+      const secretTarget = path.join(symState, 'secret.json');
+      fs.writeFileSync(secretTarget, '{"activePlan":"/tmp/stolen.md","secret":"TOP_SECRET"}');
+      fs.symlinkSync(secretTarget, path.join(symState, 'state', 'active-plan.json'));
+      const symGet = spawnSync(process.execPath, [setActivePlanScript, '--get', wtMain], { encoding: 'utf8', env: { ...process.env, HARNESS_STATE_DIR: symState } });
+      assert.notEqual(symGet.status, 0, 'Symlink active-plan.json MUST fail closed on --get');
+      const symSet = spawnSync(process.execPath, [setActivePlanScript, planMain], { cwd: wtMain, encoding: 'utf8', env: { ...process.env, HARNESS_STATE_DIR: symState } });
+      assert.notEqual(symSet.status, 0, 'Symlink active-plan.json MUST fail closed on write');
+    } finally {
+      fs.rmSync(symState, { recursive: true, force: true });
+    }
+
+    // 2. Dead-PID stale lock contention: 4 concurrent writers must reap atomically without breaking mutual exclusion
+    const staleLockDir = path.join(tmpState, '.memory.lock');
+    fs.mkdirSync(staleLockDir, { recursive: true });
+    fs.writeFileSync(path.join(staleLockDir, 'owner.json'), JSON.stringify({ pid: 999999, ts: Date.now() - 1000, token: 'dead-token' }));
+    const counterPath = path.join(tmpState, 'counter.txt');
+    fs.writeFileSync(counterPath, '0');
+    const incCode = `
+      const fs = require('node:fs');
+      const { withMemoryLock } = require(${JSON.stringify(path.join(ROOT, 'scripts', 'memory-engine.cjs'))});
+      withMemoryLock(${JSON.stringify(tmpState)}, () => {
+        const n = Number(fs.readFileSync(${JSON.stringify(counterPath)}, 'utf8').trim()) || 0;
+        const buf = new Int32Array(new SharedArrayBuffer(4));
+        Atomics.wait(buf, 0, 0, 15);
+        fs.writeFileSync(${JSON.stringify(counterPath)}, String(n + 1));
+      });
+    `;
+    const incRes = await Promise.all(Array.from({ length: 4 }, () => new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, ['-e', incCode], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let stderr = '';
+      child.stderr.on('data', (d) => { stderr += d.toString(); });
+      child.on('error', reject);
+      child.on('close', (code) => resolve({ code, stderr }));
+    })));
+    for (const r of incRes) assert.equal(r.code, 0, `Stale-lock contender failed: ${r.stderr}`);
+    assert.equal(fs.readFileSync(counterPath, 'utf8').trim(), '4', 'Mutual exclusion broken during stale-lock reaping');
+
+    // 3. 8 concurrent PostToolUse hook processes -> verify receipts.jsonl, pending-receipts.json seen keys, AND all 8 turn-state files
+    const runChild = (idx) => new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [BRIDGE, 'claude', 'post-tool'], {
+        env: { ...process.env, HARNESS_STATE_DIR: tmpState },
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+      let stderr = '';
+      child.stderr.on('data', (d) => { stderr += d.toString(); });
+      child.on('error', reject);
+      child.on('close', (code) => resolve({ code, stderr }));
+      child.stdin.end(JSON.stringify({
+        cwd: idx % 2 === 0 ? wtMain : wtChild,
+        session_id: `parallel-worker-${idx}`,
+        tool_use_id: `tu-par-${idx}`,
+        tool_name: 'Bash',
+        tool_input: { command: 'npm test' },
+        tool_response: { exitCode: 0, stdout: `worker ${idx} ok` },
+      }));
+    });
+
+    const results = await Promise.all(Array.from({ length: 8 }, (_, i) => runChild(i)));
+    for (const r of results) {
+      assert.equal(r.code, 0, `Parallel hook worker failed: ${r.stderr}`);
+    }
+    const receiptLines = fs.readFileSync(path.join(tmpState, 'receipts.jsonl'), 'utf8').trim().split(/\r?\n/).filter(Boolean);
+    assert.equal(receiptLines.length, 8, `Expected 8 concurrent receipts, got ${receiptLines.length}`);
+    for (const line of receiptLines) {
+      assert.equal(verifyReceipt(JSON.parse(line), { stateDir: tmpState }), true, 'Invalid HMAC on concurrent receipt');
+    }
+    const pendingState = JSON.parse(fs.readFileSync(path.join(tmpState, 'pending-receipts.json'), 'utf8'));
+    assert.equal(pendingState.seen.length, 8, `Expected 8 unique seen keys under 8-way lock contention, got ${pendingState.seen.length}`);
+    const turnFiles = fs.readdirSync(tmpState).filter((f) => f.startsWith('turn-state-') && f.endsWith('.json'));
+    assert.equal(turnFiles.length, 8, `Expected 8 isolated turn-state files, got ${turnFiles.length}`);
+  } finally {
+    fs.rmSync(tmpState, { recursive: true, force: true });
+    fs.rmSync(wtBase, { recursive: true, force: true });
+  }
+});
