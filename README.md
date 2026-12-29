@@ -1,6 +1,6 @@
 # Harness Kit (`v5.0.0` — Deterministic Executable Runtime)
 
-Full-stack, zero-happy-path, autonomous multi-harness AI engineering system combining **executable runtime enforcement** (zero-dep `harness` MCP stdio server, `harness gate` + `gitleaks`/`ast-grep`/`osv-scanner`, `PostToolUse` edit sensors + Doom-Loop Breaker, `Stop` HMAC Verification Gate, `UserPromptSubmit` VI/EN router + Vault lookup) with **20 `/harness:*` commands**, **5-Angle Product Consulting**, and **14 Role-Matched Specialists** across **Antigravity**, **Claude Code**, **Codex CLI**, and **Orca**.
+Full-stack, zero-happy-path, autonomous multi-harness AI engineering system combining **executable runtime enforcement** (zero-dep 10-tool `harness` MCP stdio server, **5 Core MCPs** `harness`/`graphify`/`serena`/`gitnexus`/`context-mode`, Always-On Accelerators `rtk` auto-rewrite/`ponytail`/`caveman`/`cognee-mac`, `harness gate` + `gitleaks`/`ast-grep`/`osv-scanner`, `PreInvocation`/`UserPromptSubmit` Universal Absorb Hook + `harness absorb-audit`, `PostToolUse` edit sensors + Doom-Loop Breaker, `Stop` HMAC Verification Gate) with **20 `/harness:*` commands**, **5-Angle Product Consulting**, and **14 Role-Matched Specialists** across **Antigravity**, **Claude Code**, **Codex CLI**, and **Orca**.
 
 ## 20 First-Class `/harness:*` Commands
 
@@ -31,8 +31,9 @@ Full-stack, zero-happy-path, autonomous multi-harness AI engineering system comb
 npm test                                    # Integrity, security, installer, deep-refs, auto-memory & intent routing tests
 node scripts/verify-refs.cjs                # Deep recursive audit: 34 SKILL.md + all nested references & vendor/gstack (0 broken)
 node scripts/live-e2e-probe.cjs             # Live multi-harness SessionStart, PreToolUse, HMAC & reference probe
-harness install                             # Sync across Antigravity, Claude Code, Codex CLI, Orca + Core MCPs + Auto-Memory & Vault
-harness update                              # One-command auto-sync: pull Lesson Vault, auto-enable harness/graphify/serena/context-mode MCPs & verify
+harness install                             # Sync across Antigravity, Claude Code, Codex CLI, Orca + 5 Core MCPs + Auto-Memory & Vault
+harness update [--tools]                    # One-command auto-sync: pull Lesson Vault, auto-enable 5 Core MCPs (harness/graphify/serena/gitnexus/context-mode) & verify
+harness mode status|rtk|ponytail|caveman|cognee # Toggle Always-On Accelerators (rtkAuto, ponytail, caveman, cognee-mac)
 harness gate <domain|all> [dir]             # Run deterministic domain gates + gitleaks / ast-grep / osv-scanner
 harness route "<prompt>"                    # Deterministic VI/EN intent router + Lesson-Everyday Vault lookup
 harness absorb-check "<urls or prompt>"     # Pre-check repos/posts/videos against CHERRY_PICK_MATRIX & infer 9-domain targets
@@ -40,8 +41,8 @@ harness absorb-audit [--upstream <d> --repo]# Enforce 100% verbatim completeness
 harness mcp                                 # Start zero-dep Harness Kit MCP stdio server (10 typed tools)
 harness script list|run <id> [-- args...]   # List or safely execute allowlisted bundled operational scripts
 harness progress summary|check [dir]        # Check WBS/plan/spec progress sync against changed code files
-harness doctor                              # 18/18 full health, zero-404 link audit, ABSORB_MANIFEST, Core MCPs, Scanners, Vault & 19-CLI check
+harness doctor                              # 18/18 full health, zero-404 link audit, ABSORB_MANIFEST, 5 Core MCPs, Always-On Modes, Scanners, Vault & 19-CLI check
 harness domain list                         # List all 9 /harness:<domain> commands
-harness memory status|digest|learn|recall   # Always-on cross-harness Auto-Memory & Daily Learning CLI
+harness memory status|digest|learn|recall   # Always-on cross-harness Auto-Memory & Cognee-Mac GraphRAG (--graph)
 harness vault status|search|topics|pull     # Live connector to 317+ YouTube/GitHub lessons in lesson-everyday
 ```
