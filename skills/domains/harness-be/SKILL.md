@@ -11,6 +11,7 @@ Invoke for server architecture, REST/RPC contracts, authentication/RBAC, billing
 
 ## Verbatim Sub-Skills & Playbooks
 - **Backend, Clean Arch & Frameworks**: [`references/backend-development/SKILL.md`](references/backend-development/SKILL.md) | [`references/web-frameworks/SKILL.md`](references/web-frameworks/SKILL.md) | [`references/clean-arch/tidy-first-refactoring.md`](references/clean-arch/tidy-first-refactoring.md)
+- **ECC Polyglot Backend, Hexagonal & Contracts (`affaan-m/ECC`)**: [`references/ecc-be/hexagonal-architecture/SKILL.md`](references/ecc-be/hexagonal-architecture/SKILL.md) | [`references/ecc-be/contract-first/SKILL.md`](references/ecc-be/contract-first/SKILL.md) | [`references/ecc-be/latency-critical-systems/SKILL.md`](references/ecc-be/latency-critical-systems/SKILL.md) | [`references/ecc-be/typescript-patterns/SKILL.md`](references/ecc-be/typescript-patterns/SKILL.md) | `references/ecc-be/{golang-*,rust-*,python-*,fastapi-patterns,django-*,laravel-*,java-coding-standards,jpa-patterns,springboot-*,kotlin-*,nestjs-patterns,cpp-*}/SKILL.md`
 - **Authentication & Sessions**: [`references/better-auth/SKILL.md`](references/better-auth/SKILL.md)
 - **Payments & Webhooks**: [`references/payment-integration/SKILL.md`](references/payment-integration/SKILL.md) | [`references/payment-vietqr-stripe/SKILL.md`](references/payment-vietqr-stripe/SKILL.md)
 - **E-Commerce & Shopify**: [`references/shopify/SKILL.md`](references/shopify/SKILL.md)

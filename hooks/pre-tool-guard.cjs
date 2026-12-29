@@ -3,6 +3,7 @@
 
 const { evaluateToolCall } = require('./lib/security.cjs');
 const { evaluateOrcaTuiToolCall } = require('./lib/orca-tui-guard.cjs');
+const { evaluateEccGuards } = require('./lib/ecc-guards.cjs');
 const { tryRtkRewrite } = require('./lib/rtk-rewrite.cjs');
 const { readStdinSync } = require('./lib/stdin.cjs');
 
@@ -10,6 +11,8 @@ const TARGET = process.env.HARNESS_BRIDGE_TARGET || '';
 const IS_AGY_ENV =
   TARGET === 'antigravity' ||
   (!TARGET && Boolean(process.env.PLUGIN_ROOT));
+
+let detectedAntigravityMode = IS_AGY_ENV;
 
 function isAntigravityPayload(payload) {
   return IS_AGY_ENV || Boolean(payload && typeof payload === 'object' && payload.toolCall);
@@ -54,6 +57,7 @@ function main() {
   }
 
   const antigravityMode = isAntigravityPayload(payload);
+  detectedAntigravityMode = antigravityMode;
   const verdict = evaluateToolCall(payload);
   if (!verdict.allow) {
     return deny(verdict.reason, antigravityMode);
@@ -61,6 +65,10 @@ function main() {
   const orcaVerdict = evaluateOrcaTuiToolCall(payload);
   if (!orcaVerdict.allow) {
     return deny(orcaVerdict.reason, antigravityMode);
+  }
+  const eccVerdict = evaluateEccGuards(payload);
+  if (!eccVerdict.allow) {
+    return deny(eccVerdict.reason, antigravityMode);
   }
 
   // Always-On RTK Auto-Rewrite (ONLY after Security Guard allows, strictly for pure local read-only commands, AGY/Claude only)
@@ -97,5 +105,5 @@ function main() {
 try {
   main();
 } catch (err) {
-  deny(`guard exception: ${err && err.message ? err.message : 'unknown error'}`, IS_AGY_ENV);
+  deny(`guard exception: ${err && err.message ? err.message : 'unknown error'}`, detectedAntigravityMode);
 }

@@ -10,12 +10,12 @@ argument-hint: "<plan path or feature slice>"
 Use when implementing a feature or executing slices from `docs/plans/.../plan.md`.
 
 ## Verbatim Playbooks
-- **Deep-Ref Fan-Out & 14-Specialist Script Matrix**: [`../../skills/core/using-harness/references/deep-fanout-dispatch.md`](../../skills/core/using-harness/references/deep-fanout-dispatch.md)
+- **Deep-Ref Fan-Out & 15-Specialist Script Matrix**: [`../../skills/core/using-harness/references/deep-fanout-dispatch.md`](../../skills/core/using-harness/references/deep-fanout-dispatch.md)
 - **Subagent-driven execution + implementer/reviewer prompts**: [`references/superpowers-sdd/SKILL.md`](references/superpowers-sdd/SKILL.md)
 - **Parallel agent wave dispatch (`obra/superpowers`)**: [`references/superpowers-dispatching-parallel-agents.md`](references/superpowers-dispatching-parallel-agents.md) | **Batch plan execution**: [`references/superpowers-executing-plans/SKILL.md`](references/superpowers-executing-plans/SKILL.md)
 - **Single-slice TDD & AFK/HITL loops (`mattpocock/skills`, `claude-kit`)**: [`references/matt-implement.md`](references/matt-implement.md) | [`references/matt-implement-spec.md`](references/matt-implement-spec.md) | [`references/matt-wizard/SKILL.md`](references/matt-wizard/SKILL.md) | [`references/matt-software-factory/SKILL.md`](references/matt-software-factory/SKILL.md) | [`references/ck-loop/SKILL.md`](references/ck-loop/SKILL.md)
 - **Anti-bloat YAGNI & Factory Supervisor**: `skills/core/ponytail/SKILL.md` | `scripts/factory-maskara-gate.mjs`
-- **Safe phased refactoring & complexity analyzers (`luongnv89/claude-howto`, `centminmod`)**: [`references/refactor/SKILL.md`](references/refactor/SKILL.md) (`scripts/{analyze-complexity,detect-smells}.py`, `templates/refactoring-plan.md`), [`references/centminmod-refactor-code.md`](references/centminmod-refactor-code.md)
+- **Safe phased refactoring, dead-code sweep & adversarial loops (`claude-howto`, `centminmod`, `affaan-m/ECC`)**: [`references/refactor/SKILL.md`](references/refactor/SKILL.md) (`scripts/{analyze-complexity,detect-smells}.py`, `templates/refactoring-plan.md`), [`references/refactor/ecc-dead-code-cleaner.md`](references/refactor/ecc-dead-code-cleaner.md), [`references/centminmod-refactor-code.md`](references/centminmod-refactor-code.md), [`references/ecc-build/autonomous-loops/SKILL.md`](references/ecc-build/autonomous-loops/SKILL.md), [`references/ecc-build/gan-style-harness/SKILL.md`](references/ecc-build/gan-style-harness/SKILL.md)
 
 ## Steps
 1. **Execute by Dependency Wave (Parallel When Disjoint, Sequential When Coupled)**:

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29",
-  "description": "Machine-readable verbatim absorption ledger for all 30 KEEP repositories in docs/CHERRY_PICK_MATRIX.md. Enforced deterministically by scripts/absorb-audit.cjs, harness doctor, and npm test.",
+  "updatedAt": "2026-12-30",
+  "description": "Machine-readable verbatim absorption ledger for all 31 KEEP repositories in docs/CHERRY_PICK_MATRIX.md. Enforced deterministically by scripts/absorb-audit.cjs, harness doctor, and npm test.",
   "repos": [
     {
       "id": 1,
@@ -2273,6 +2273,1666 @@
         }
       ],
       "auditedAt": "2026-12-29"
+    },
+    {
+      "id": 31,
+      "repo": "affaan-m/ECC",
+      "sourceUrl": "https://github.com/affaan-m/ECC",
+      "canonicalKey": "github.com/affaan-m/ecc",
+      "localTargets": [
+        "hooks/lib/ecc",
+        "skills/core/writing-for-agents/references/ecc-ci",
+        "skills/core/writing-for-agents/references/ecc-guides",
+        "skills/core/video-and-memory/references/ecc-learning",
+        "workflows/harness-spec/references/ecc-spec-miner.md",
+        "workflows/harness-fix/references/ecc-build-error-resolver.md",
+        "workflows/harness-fix/references/ecc-fix",
+        "workflows/harness-build/references/refactor/ecc-dead-code-cleaner.md",
+        "workflows/harness-build/references/ecc-build",
+        "workflows/harness-research/references/ecc-research",
+        "workflows/harness-review/references/ecc-review",
+        "workflows/harness-review/references/ecc-lenses",
+        "skills/domains/harness-fe/references/ecc-fe",
+        "skills/domains/harness-be/references/ecc-be",
+        "skills/domains/harness-db/references/ecc-db",
+        "skills/domains/harness-devops/references/ecc-devops",
+        "skills/domains/harness-security/references/ecc-security",
+        "skills/domains/harness-ai/references/ecc-ai",
+        "skills/domains/harness-data/references/ecc-data"
+      ],
+      "requiredFiles": [
+        {
+          "path": "hooks/lib/ecc/hooks/block-no-verify.js",
+          "minLines": 1365
+        },
+        {
+          "path": "hooks/lib/ecc/hooks/lib/shell-scan.js",
+          "minLines": 494
+        },
+        {
+          "path": "hooks/lib/ecc/hooks/config-protection.js",
+          "minLines": 243
+        },
+        {
+          "path": "hooks/lib/ecc/lib/hooks/recovery-hints.js",
+          "minLines": 11
+        },
+        {
+          "path": "skills/domains/harness-security/references/ecc-security/scripts/scan-supply-chain-iocs.js",
+          "minLines": 787
+        },
+        {
+          "path": "skills/domains/harness-devops/references/ecc-devops/scripts/validate-workflow-security.js",
+          "minLines": 251
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/ecc-ci/validate-no-personal-paths.js",
+          "minLines": 97
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/ecc-ci/check-unicode-safety.js",
+          "minLines": 249
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/ecc-guides/the-shortform-guide.md",
+          "minLines": 388
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/ecc-guides/the-longform-guide.md",
+          "minLines": 321
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/ecc-guides/MCP-CONNECTOR-POLICY.md",
+          "minLines": 39
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/ecc-guides/docs-governance/scripts/audit-docs.py",
+          "minLines": 695
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/SKILL.md",
+          "minLines": 71
+        },
+        {
+          "path": "skills/core/video-and-memory/references/ecc-learning/continuous-learning-v2/SKILL.md",
+          "minLines": 364
+        },
+        {
+          "path": "skills/domains/harness-security/references/ecc-security/the-security-guide.md",
+          "minLines": 417
+        },
+        {
+          "path": "skills/domains/harness-security/references/ecc-security/web-perimeter-owasp-2025-audit/SKILL.md",
+          "minLines": 234
+        },
+        {
+          "path": "skills/domains/harness-security/references/ecc-security/mcp-dependency-review/SKILL.md",
+          "minLines": 160
+        },
+        {
+          "path": "skills/domains/harness-security/references/ecc-security/agent-security-hardening/SKILL.md",
+          "minLines": 160
+        },
+        {
+          "path": "skills/domains/harness-devops/references/ecc-devops/terraform-patterns/SKILL.md",
+          "minLines": 435
+        },
+        {
+          "path": "skills/domains/harness-devops/references/ecc-devops/kubernetes-patterns/SKILL.md",
+          "minLines": 434
+        },
+        {
+          "path": "skills/domains/harness-db/references/ecc-db/database-migrations/SKILL.md",
+          "minLines": 452
+        },
+        {
+          "path": "skills/domains/harness-db/references/ecc-db/redis-patterns/SKILL.md",
+          "minLines": 364
+        },
+        {
+          "path": "skills/domains/harness-be/references/ecc-be/hexagonal-architecture/SKILL.md",
+          "minLines": 250
+        },
+        {
+          "path": "skills/domains/harness-be/references/ecc-be/golang-patterns/SKILL.md",
+          "minLines": 613
+        },
+        {
+          "path": "skills/domains/harness-be/references/ecc-be/rust-patterns/SKILL.md",
+          "minLines": 450
+        },
+        {
+          "path": "skills/domains/harness-fe/references/ecc-fe/frontend-a11y/SKILL.md",
+          "minLines": 399
+        },
+        {
+          "path": "skills/domains/harness-fe/references/ecc-fe/a11y-architect.md",
+          "minLines": 135
+        },
+        {
+          "path": "skills/domains/harness-ai/references/ecc-ai/eval-harness/SKILL.md",
+          "minLines": 275
+        },
+        {
+          "path": "skills/domains/harness-ai/references/ecc-ai/rag-pipeline-reviewer.md",
+          "minLines": 73
+        },
+        {
+          "path": "workflows/harness-spec/references/ecc-spec-miner.md",
+          "minLines": 199
+        },
+        {
+          "path": "workflows/harness-fix/references/ecc-build-error-resolver.md",
+          "minLines": 111
+        },
+        {
+          "path": "workflows/harness-review/references/ecc-review/santa-method/SKILL.md",
+          "minLines": 277
+        },
+        {
+          "path": "workflows/harness-review/references/ecc-lenses/silent-failure-hunter.md",
+          "minLines": 54
+        }
+      ],
+      "upstreamMap": {
+        "scripts/hooks/block-no-verify.js": "hooks/lib/ecc/hooks/block-no-verify.js",
+        "scripts/hooks/lib/shell-scan.js": "hooks/lib/ecc/hooks/lib/shell-scan.js",
+        "scripts/hooks/config-protection.js": "hooks/lib/ecc/hooks/config-protection.js",
+        "scripts/lib/hooks/recovery-hints.js": "hooks/lib/ecc/lib/hooks/recovery-hints.js",
+        "scripts/ci/scan-supply-chain-iocs.js": "skills/domains/harness-security/references/ecc-security/scripts/scan-supply-chain-iocs.js",
+        "scripts/ci/validate-workflow-security.js": "skills/domains/harness-devops/references/ecc-devops/scripts/validate-workflow-security.js",
+        "scripts/ci/validate-no-personal-paths.js": "skills/core/writing-for-agents/references/ecc-ci/validate-no-personal-paths.js",
+        "scripts/ci/check-unicode-safety.js": "skills/core/writing-for-agents/references/ecc-ci/check-unicode-safety.js",
+        "scripts/ci/check-hooks-schema-keys.js": "skills/core/writing-for-agents/references/ecc-ci/check-hooks-schema-keys.js",
+        "the-shortform-guide.md": "skills/core/writing-for-agents/references/ecc-guides/the-shortform-guide.md",
+        "the-longform-guide.md": "skills/core/writing-for-agents/references/ecc-guides/the-longform-guide.md",
+        "docs/MCP-CONNECTOR-POLICY.md": "skills/core/writing-for-agents/references/ecc-guides/MCP-CONNECTOR-POLICY.md",
+        "docs/SKILL-PLACEMENT-POLICY.md": "skills/core/writing-for-agents/references/ecc-guides/SKILL-PLACEMENT-POLICY.md",
+        "the-security-guide.md": "skills/domains/harness-security/references/ecc-security/the-security-guide.md",
+        "agents/spec-miner.md": "workflows/harness-spec/references/ecc-spec-miner.md",
+        "agents/build-error-resolver.md": "workflows/harness-fix/references/ecc-build-error-resolver.md",
+        "agents/refactor-cleaner.md": "workflows/harness-build/references/refactor/ecc-dead-code-cleaner.md",
+        "agents/silent-failure-hunter.md": "workflows/harness-review/references/ecc-lenses/silent-failure-hunter.md",
+        "agents/pr-test-analyzer.md": "workflows/harness-review/references/ecc-lenses/pr-test-analyzer.md",
+        "agents/type-design-analyzer.md": "workflows/harness-review/references/ecc-lenses/type-design-analyzer.md",
+        "agents/performance-optimizer.md": "workflows/harness-review/references/ecc-lenses/performance-optimizer.md",
+        "agents/comment-analyzer.md": "workflows/harness-review/references/ecc-lenses/comment-analyzer.md",
+        "agents/gan-evaluator.md": "workflows/harness-review/references/ecc-lenses/gan-evaluator.md",
+        "agents/a11y-architect.md": "skills/domains/harness-fe/references/ecc-fe/a11y-architect.md",
+        "agents/rag-pipeline-reviewer.md": "skills/domains/harness-ai/references/ecc-ai/rag-pipeline-reviewer.md",
+        "agents/mle-reviewer.md": "skills/domains/harness-ai/references/ecc-ai/mle-reviewer.md",
+        "skills/agent-harness-construction/SKILL.md": "skills/core/writing-for-agents/references/ecc-guides/agent-harness-construction/SKILL.md",
+        "skills/docs-governance/SKILL.md": "skills/core/writing-for-agents/references/ecc-guides/docs-governance/SKILL.md",
+        "skills/docs-governance/references/artifact-role-contract.md": "skills/core/writing-for-agents/references/ecc-guides/docs-governance/references/artifact-role-contract.md",
+        "skills/docs-governance/scripts/audit-docs.py": "skills/core/writing-for-agents/references/ecc-guides/docs-governance/scripts/audit-docs.py",
+        "skills/docs-governance/scripts/markdown_links.py": "skills/core/writing-for-agents/references/ecc-guides/docs-governance/scripts/markdown_links.py",
+        "skills/docs-governance/scripts/module_audit.py": "skills/core/writing-for-agents/references/ecc-guides/docs-governance/scripts/module_audit.py",
+        "skills/skill-stocktake/SKILL.md": "skills/core/writing-for-agents/references/ecc-guides/skill-stocktake/SKILL.md",
+        "skills/skill-stocktake/scripts/quick-diff.sh": "skills/core/writing-for-agents/references/ecc-guides/skill-stocktake/scripts/quick-diff.sh",
+        "skills/skill-stocktake/scripts/save-results.sh": "skills/core/writing-for-agents/references/ecc-guides/skill-stocktake/scripts/save-results.sh",
+        "skills/skill-stocktake/scripts/scan.sh": "skills/core/writing-for-agents/references/ecc-guides/skill-stocktake/scripts/scan.sh",
+        "skills/rules-distill/SKILL.md": "skills/core/writing-for-agents/references/ecc-guides/rules-distill/SKILL.md",
+        "skills/rules-distill/scripts/scan-rules.sh": "skills/core/writing-for-agents/references/ecc-guides/rules-distill/scripts/scan-rules.sh",
+        "skills/rules-distill/scripts/scan-skills.sh": "skills/core/writing-for-agents/references/ecc-guides/rules-distill/scripts/scan-skills.sh",
+        "skills/skill-comply/SKILL.md": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/SKILL.md",
+        "skills/skill-comply/fixtures/compliant_trace.jsonl": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/fixtures/compliant_trace.jsonl",
+        "skills/skill-comply/fixtures/noncompliant_trace.jsonl": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/fixtures/noncompliant_trace.jsonl",
+        "skills/skill-comply/fixtures/tdd_spec.yaml": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/fixtures/tdd_spec.yaml",
+        "skills/skill-comply/prompts/classifier.md": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/prompts/classifier.md",
+        "skills/skill-comply/prompts/scenario_generator.md": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/prompts/scenario_generator.md",
+        "skills/skill-comply/prompts/spec_generator.md": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/prompts/spec_generator.md",
+        "skills/skill-comply/pyproject.toml": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/pyproject.toml",
+        "skills/skill-comply/scripts/__init__.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/scripts/__init__.py",
+        "skills/skill-comply/scripts/classifier.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/scripts/classifier.py",
+        "skills/skill-comply/scripts/grader.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/scripts/grader.py",
+        "skills/skill-comply/scripts/parser.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/scripts/parser.py",
+        "skills/skill-comply/scripts/report.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/scripts/report.py",
+        "skills/skill-comply/scripts/run.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/scripts/run.py",
+        "skills/skill-comply/scripts/runner.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/scripts/runner.py",
+        "skills/skill-comply/scripts/scenario_generator.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/scripts/scenario_generator.py",
+        "skills/skill-comply/scripts/spec_generator.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/scripts/spec_generator.py",
+        "skills/skill-comply/scripts/utils.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/scripts/utils.py",
+        "skills/skill-comply/tests/test_allowed_tools.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/tests/test_allowed_tools.py",
+        "skills/skill-comply/tests/test_classifier.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/tests/test_classifier.py",
+        "skills/skill-comply/tests/test_cli_controls.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/tests/test_cli_controls.py",
+        "skills/skill-comply/tests/test_fixture_boundaries.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/tests/test_fixture_boundaries.py",
+        "skills/skill-comply/tests/test_gen_timeout.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/tests/test_gen_timeout.py",
+        "skills/skill-comply/tests/test_grader.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/tests/test_grader.py",
+        "skills/skill-comply/tests/test_parser.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/tests/test_parser.py",
+        "skills/skill-comply/tests/test_runner.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/tests/test_runner.py",
+        "skills/skill-comply/tests/test_spec_reuse.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/tests/test_spec_reuse.py",
+        "skills/skill-comply/tests/test_utf8.py": "skills/core/writing-for-agents/references/ecc-guides/skill-comply/tests/test_utf8.py",
+        "skills/continuous-learning-v2/SKILL.md": "skills/core/video-and-memory/references/ecc-learning/continuous-learning-v2/SKILL.md",
+        "skills/continuous-learning-v2/agents/observer-loop.sh": "skills/core/video-and-memory/references/ecc-learning/continuous-learning-v2/agents/observer-loop.sh",
+        "skills/continuous-learning-v2/agents/observer.md": "skills/core/video-and-memory/references/ecc-learning/continuous-learning-v2/agents/observer.md",
+        "skills/continuous-learning-v2/agents/session-guardian.sh": "skills/core/video-and-memory/references/ecc-learning/continuous-learning-v2/agents/session-guardian.sh",
+        "skills/continuous-learning-v2/agents/start-observer.sh": "skills/core/video-and-memory/references/ecc-learning/continuous-learning-v2/agents/start-observer.sh",
+        "skills/continuous-learning-v2/config.json": "skills/core/video-and-memory/references/ecc-learning/continuous-learning-v2/config.json",
+        "skills/continuous-learning-v2/hooks/observe.sh": "skills/core/video-and-memory/references/ecc-learning/continuous-learning-v2/hooks/observe.sh",
+        "skills/continuous-learning-v2/scripts/detect-project.sh": "skills/core/video-and-memory/references/ecc-learning/continuous-learning-v2/scripts/detect-project.sh",
+        "skills/continuous-learning-v2/scripts/instinct-cli.py": "skills/core/video-and-memory/references/ecc-learning/continuous-learning-v2/scripts/instinct-cli.py",
+        "skills/continuous-learning-v2/scripts/lib/homunculus-dir.sh": "skills/core/video-and-memory/references/ecc-learning/continuous-learning-v2/scripts/lib/homunculus-dir.sh",
+        "skills/continuous-learning-v2/scripts/migrate-homunculus.sh": "skills/core/video-and-memory/references/ecc-learning/continuous-learning-v2/scripts/migrate-homunculus.sh",
+        "skills/continuous-learning-v2/scripts/test_parse_instinct.py": "skills/core/video-and-memory/references/ecc-learning/continuous-learning-v2/scripts/test_parse_instinct.py",
+        "skills/benchmark-methodology/SKILL.md": "workflows/harness-research/references/ecc-research/benchmark-methodology/SKILL.md",
+        "skills/osint-investigation/SKILL.md": "workflows/harness-research/references/ecc-research/osint-investigation/SKILL.md",
+        "skills/autonomous-loops/SKILL.md": "workflows/harness-build/references/ecc-build/autonomous-loops/SKILL.md",
+        "skills/gan-style-harness/SKILL.md": "workflows/harness-build/references/ecc-build/gan-style-harness/SKILL.md",
+        "skills/agent-introspection-debugging/SKILL.md": "workflows/harness-fix/references/ecc-fix/agent-introspection-debugging/SKILL.md",
+        "skills/santa-method/SKILL.md": "workflows/harness-review/references/ecc-review/santa-method/SKILL.md",
+        "skills/agent-security-hardening/SKILL.md": "skills/domains/harness-security/references/ecc-security/agent-security-hardening/SKILL.md",
+        "skills/mcp-dependency-review/SKILL.md": "skills/domains/harness-security/references/ecc-security/mcp-dependency-review/SKILL.md",
+        "skills/web-perimeter-owasp-2025-audit/SKILL.md": "skills/domains/harness-security/references/ecc-security/web-perimeter-owasp-2025-audit/SKILL.md",
+        "skills/security-bounty-hunter/SKILL.md": "skills/domains/harness-security/references/ecc-security/security-bounty-hunter/SKILL.md",
+        "skills/operator-approval-loop/SKILL.md": "skills/domains/harness-security/references/ecc-security/operator-approval-loop/SKILL.md",
+        "skills/operator-approval-loop/references/approval-ledger.sql": "skills/domains/harness-security/references/ecc-security/operator-approval-loop/references/approval-ledger.sql",
+        "skills/operator-approval-loop/references/approval_claims.py": "skills/domains/harness-security/references/ecc-security/operator-approval-loop/references/approval_claims.py",
+        "skills/laravel-security/SKILL.md": "skills/domains/harness-security/references/ecc-security/laravel-security/SKILL.md",
+        "skills/springboot-security/SKILL.md": "skills/domains/harness-security/references/ecc-security/springboot-security/SKILL.md",
+        "skills/terraform-patterns/SKILL.md": "skills/domains/harness-devops/references/ecc-devops/terraform-patterns/SKILL.md",
+        "skills/deployment-patterns/SKILL.md": "skills/domains/harness-devops/references/ecc-devops/deployment-patterns/SKILL.md",
+        "skills/kubernetes-patterns/SKILL.md": "skills/domains/harness-devops/references/ecc-devops/kubernetes-patterns/SKILL.md",
+        "skills/kubernetes-patterns/references/autoscaling.md": "skills/domains/harness-devops/references/ecc-devops/kubernetes-patterns/references/autoscaling.md",
+        "skills/kubernetes-patterns/references/configmaps-and-secrets.md": "skills/domains/harness-devops/references/ecc-devops/kubernetes-patterns/references/configmaps-and-secrets.md",
+        "skills/kubernetes-patterns/references/deployment-template.md": "skills/domains/harness-devops/references/ecc-devops/kubernetes-patterns/references/deployment-template.md",
+        "skills/kubernetes-patterns/references/kubectl-debugging.md": "skills/domains/harness-devops/references/ecc-devops/kubernetes-patterns/references/kubectl-debugging.md",
+        "skills/kubernetes-patterns/references/networking.md": "skills/domains/harness-devops/references/ecc-devops/kubernetes-patterns/references/networking.md",
+        "skills/kubernetes-patterns/references/rbac.md": "skills/domains/harness-devops/references/ecc-devops/kubernetes-patterns/references/rbac.md",
+        "skills/database-migrations/SKILL.md": "skills/domains/harness-db/references/ecc-db/database-migrations/SKILL.md",
+        "skills/database-migrations/examples/postgres-add-column.sql": "skills/domains/harness-db/references/ecc-db/database-migrations/examples/postgres-add-column.sql",
+        "skills/database-migrations/examples/postgres-column-rename.sql": "skills/domains/harness-db/references/ecc-db/database-migrations/examples/postgres-column-rename.sql",
+        "skills/redis-patterns/SKILL.md": "skills/domains/harness-db/references/ecc-db/redis-patterns/SKILL.md",
+        "skills/prisma-patterns/SKILL.md": "skills/domains/harness-db/references/ecc-db/prisma-patterns/SKILL.md",
+        "skills/mysql-patterns/SKILL.md": "skills/domains/harness-db/references/ecc-db/mysql-patterns/SKILL.md",
+        "skills/clickhouse-io/SKILL.md": "skills/domains/harness-db/references/ecc-db/clickhouse-io/SKILL.md",
+        "skills/hexagonal-architecture/SKILL.md": "skills/domains/harness-be/references/ecc-be/hexagonal-architecture/SKILL.md",
+        "skills/contract-first/SKILL.md": "skills/domains/harness-be/references/ecc-be/contract-first/SKILL.md",
+        "skills/latency-critical-systems/SKILL.md": "skills/domains/harness-be/references/ecc-be/latency-critical-systems/SKILL.md",
+        "skills/typescript-patterns/SKILL.md": "skills/domains/harness-be/references/ecc-be/typescript-patterns/SKILL.md",
+        "skills/typescript-patterns/references/type-design.md": "skills/domains/harness-be/references/ecc-be/typescript-patterns/references/type-design.md",
+        "skills/typescript-patterns/references/type-level-testing.md": "skills/domains/harness-be/references/ecc-be/typescript-patterns/references/type-level-testing.md",
+        "skills/golang-patterns/SKILL.md": "skills/domains/harness-be/references/ecc-be/golang-patterns/SKILL.md",
+        "skills/golang-testing/SKILL.md": "skills/domains/harness-be/references/ecc-be/golang-testing/SKILL.md",
+        "skills/rust-patterns/SKILL.md": "skills/domains/harness-be/references/ecc-be/rust-patterns/SKILL.md",
+        "skills/rust-testing/SKILL.md": "skills/domains/harness-be/references/ecc-be/rust-testing/SKILL.md",
+        "skills/python-patterns/SKILL.md": "skills/domains/harness-be/references/ecc-be/python-patterns/SKILL.md",
+        "skills/python-testing/SKILL.md": "skills/domains/harness-be/references/ecc-be/python-testing/SKILL.md",
+        "skills/fastapi-patterns/SKILL.md": "skills/domains/harness-be/references/ecc-be/fastapi-patterns/SKILL.md",
+        "skills/django-patterns/SKILL.md": "skills/domains/harness-be/references/ecc-be/django-patterns/SKILL.md",
+        "skills/django-tdd/SKILL.md": "skills/domains/harness-be/references/ecc-be/django-tdd/SKILL.md",
+        "skills/django-celery/SKILL.md": "skills/domains/harness-be/references/ecc-be/django-celery/SKILL.md",
+        "skills/django-celery/references/reliability.md": "skills/domains/harness-be/references/ecc-be/django-celery/references/reliability.md",
+        "skills/django-verification/SKILL.md": "skills/domains/harness-be/references/ecc-be/django-verification/SKILL.md",
+        "skills/laravel-patterns/SKILL.md": "skills/domains/harness-be/references/ecc-be/laravel-patterns/SKILL.md",
+        "skills/laravel-tdd/SKILL.md": "skills/domains/harness-be/references/ecc-be/laravel-tdd/SKILL.md",
+        "skills/laravel-verification/SKILL.md": "skills/domains/harness-be/references/ecc-be/laravel-verification/SKILL.md",
+        "skills/java-coding-standards/SKILL.md": "skills/domains/harness-be/references/ecc-be/java-coding-standards/SKILL.md",
+        "skills/jpa-patterns/SKILL.md": "skills/domains/harness-be/references/ecc-be/jpa-patterns/SKILL.md",
+        "skills/springboot-patterns/SKILL.md": "skills/domains/harness-be/references/ecc-be/springboot-patterns/SKILL.md",
+        "skills/springboot-tdd/SKILL.md": "skills/domains/harness-be/references/ecc-be/springboot-tdd/SKILL.md",
+        "skills/springboot-verification/SKILL.md": "skills/domains/harness-be/references/ecc-be/springboot-verification/SKILL.md",
+        "skills/kotlin-patterns/SKILL.md": "skills/domains/harness-be/references/ecc-be/kotlin-patterns/SKILL.md",
+        "skills/kotlin-testing/SKILL.md": "skills/domains/harness-be/references/ecc-be/kotlin-testing/SKILL.md",
+        "skills/kotlin-coroutines-flows/SKILL.md": "skills/domains/harness-be/references/ecc-be/kotlin-coroutines-flows/SKILL.md",
+        "skills/kotlin-ktor-patterns/SKILL.md": "skills/domains/harness-be/references/ecc-be/kotlin-ktor-patterns/SKILL.md",
+        "skills/kotlin-exposed-patterns/SKILL.md": "skills/domains/harness-be/references/ecc-be/kotlin-exposed-patterns/SKILL.md",
+        "skills/nestjs-patterns/SKILL.md": "skills/domains/harness-be/references/ecc-be/nestjs-patterns/SKILL.md",
+        "skills/cpp-coding-standards/SKILL.md": "skills/domains/harness-be/references/ecc-be/cpp-coding-standards/SKILL.md",
+        "skills/cpp-testing/SKILL.md": "skills/domains/harness-be/references/ecc-be/cpp-testing/SKILL.md",
+        "skills/frontend-a11y/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/frontend-a11y/SKILL.md",
+        "skills/accessibility/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/accessibility/SKILL.md",
+        "skills/make-interfaces-feel-better/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/make-interfaces-feel-better/SKILL.md",
+        "skills/click-path-audit/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/click-path-audit/SKILL.md",
+        "skills/liquid-glass-design/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/liquid-glass-design/SKILL.md",
+        "skills/frontend-slides/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/frontend-slides/SKILL.md",
+        "skills/frontend-slides/STYLE_PRESETS.md": "skills/domains/harness-fe/references/ecc-fe/frontend-slides/STYLE_PRESETS.md",
+        "skills/frontend-slides/animation-patterns.md": "skills/domains/harness-fe/references/ecc-fe/frontend-slides/animation-patterns.md",
+        "skills/frontend-slides/html-template.md": "skills/domains/harness-fe/references/ecc-fe/frontend-slides/html-template.md",
+        "skills/frontend-slides/scripts/export-pdf.sh": "skills/domains/harness-fe/references/ecc-fe/frontend-slides/scripts/export-pdf.sh",
+        "skills/frontend-slides/scripts/extract-pptx.py": "skills/domains/harness-fe/references/ecc-fe/frontend-slides/scripts/extract-pptx.py",
+        "skills/frontend-slides/viewport-base.css": "skills/domains/harness-fe/references/ecc-fe/frontend-slides/viewport-base.css",
+        "skills/vue-patterns/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/vue-patterns/SKILL.md",
+        "skills/nuxt4-patterns/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/nuxt4-patterns/SKILL.md",
+        "skills/react-testing/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/react-testing/SKILL.md",
+        "skills/dart-flutter-patterns/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/dart-flutter-patterns/SKILL.md",
+        "skills/flutter-dart-code-review/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/flutter-dart-code-review/SKILL.md",
+        "skills/swift-concurrency-6-2/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/swift-concurrency-6-2/SKILL.md",
+        "skills/swift-actor-persistence/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/swift-actor-persistence/SKILL.md",
+        "skills/swift-protocol-di-testing/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/swift-protocol-di-testing/SKILL.md",
+        "skills/swiftui-patterns/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/swiftui-patterns/SKILL.md",
+        "skills/android-clean-architecture/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/android-clean-architecture/SKILL.md",
+        "skills/compose-multiplatform-patterns/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/compose-multiplatform-patterns/SKILL.md",
+        "skills/react-native-patterns/SKILL.md": "skills/domains/harness-fe/references/ecc-fe/react-native-patterns/SKILL.md",
+        "skills/eval-harness/SKILL.md": "skills/domains/harness-ai/references/ecc-ai/eval-harness/SKILL.md",
+        "skills/prompt-caching-strategy/SKILL.md": "skills/domains/harness-ai/references/ecc-ai/prompt-caching-strategy/SKILL.md",
+        "skills/iterative-retrieval/SKILL.md": "skills/domains/harness-ai/references/ecc-ai/iterative-retrieval/SKILL.md",
+        "skills/agent-architecture-audit/SKILL.md": "skills/domains/harness-ai/references/ecc-ai/agent-architecture-audit/SKILL.md",
+        "skills/cost-aware-llm-pipeline/SKILL.md": "skills/domains/harness-ai/references/ecc-ai/cost-aware-llm-pipeline/SKILL.md",
+        "skills/regex-vs-llm-structured-text/SKILL.md": "skills/domains/harness-ai/references/ecc-ai/regex-vs-llm-structured-text/SKILL.md",
+        "skills/recursive-decision-ledger/SKILL.md": "skills/domains/harness-ai/references/ecc-ai/recursive-decision-ledger/SKILL.md",
+        "skills/pytorch-patterns/SKILL.md": "skills/domains/harness-ai/references/ecc-ai/pytorch-patterns/SKILL.md",
+        "skills/data-throughput-accelerator/SKILL.md": "skills/domains/harness-data/references/ecc-data/data-throughput-accelerator/SKILL.md",
+        "skills/metric-reconciliation/SKILL.md": "skills/domains/harness-data/references/ecc-data/metric-reconciliation/SKILL.md",
+        "skills/metric-reconciliation/scripts/bridge_check.py": "skills/domains/harness-data/references/ecc-data/metric-reconciliation/scripts/bridge_check.py"
+      },
+      "excludedPatterns": [
+        {
+          "pattern": "docs/**",
+          "reason": "1,446 locale translations (18 languages) & ECC site/roadmap docs; flagship policies MCP-CONNECTOR-POLICY.md & SKILL-PLACEMENT-POLICY.md absorbed verbatim via upstreamMap"
+        },
+        {
+          "pattern": "tests/**",
+          "reason": "Upstream ECC internal test suite (694 files); Harness Kit maintains its own regression suite in tests/"
+        },
+        {
+          "pattern": "docker/**",
+          "reason": "ECC evaluation container fixtures (333 files)"
+        },
+        {
+          "pattern": "assets/**",
+          "reason": "23 MB of upstream marketing/guide PNG/MP4 binaries; linked canonically to upstream GitHub"
+        },
+        {
+          "pattern": "examples/**",
+          "reason": "ECC sample user configuration files"
+        },
+        {
+          "pattern": "commands/**",
+          "reason": "99 legacy command shims deprecated upstream in favor of skills/ and superseded by Harness Kit 20 /harness:* commands"
+        },
+        {
+          "pattern": "legacy-command-shims/**",
+          "reason": "Retired ECC command shims"
+        },
+        {
+          "pattern": "ecc2/**",
+          "reason": "Alpha Rust control-plane scaffold; Harness Kit runs zero-dep Node runtime + Orca TUI"
+        },
+        {
+          "pattern": "pi/**",
+          "reason": "Competing Pi harness adapter bundle (236 files)"
+        },
+        {
+          "pattern": "plugins/**",
+          "reason": "Competing Devin/ECC plugin bundles (186 files)"
+        },
+        {
+          "pattern": "manifests/**",
+          "reason": "ECC universal installer manifest JSONs; Harness Kit uses skills/domains/domains.json & installer.cjs"
+        },
+        {
+          "pattern": "schemas/**",
+          "reason": "ECC-internal JSON schemas for ECC manifests"
+        },
+        {
+          "pattern": "scaffolds/**",
+          "reason": "ECC project scaffolds superseded by templates/project-starter/"
+        },
+        {
+          "pattern": "contexts/**",
+          "reason": "20-line generic stubs superseded by Harness Kit 15 Staff agents & workflows"
+        },
+        {
+          "pattern": "config/**",
+          "reason": "ECC-specific config files"
+        },
+        {
+          "pattern": "integrations/**",
+          "reason": "External Aura integration scripts outside Harness Kit scope"
+        },
+        {
+          "pattern": "mcp-configs/**",
+          "reason": "ECC sample MCP JSONs superseded by mcp/mcp-profiles.json & mcp-sync.cjs"
+        },
+        {
+          "pattern": "src/**",
+          "reason": "ECC TypeScript LLM adapter helpers unused by zero-dep Harness Kit"
+        },
+        {
+          "pattern": "workflows/**",
+          "reason": "ECC internal workflow definitions superseded by Harness Kit 11 workflows"
+        },
+        {
+          "pattern": "hooks/**",
+          "reason": "ECC hooks.json & multi-platform hook manifests superseded by Harness Kit unified hooks/bridge.cjs"
+        },
+        {
+          "pattern": "rules/**",
+          "reason": "ECC rules/common conflicts with rules/CORE.md & language rules contain broken ../common links & ECC hooks.md"
+        },
+        {
+          "pattern": ".{kiro,agents,opencode,cursor,claude,codex,pr,codebuddy,trae,pi,claude-plugin,grok-plugin,qoder-plugin,codex-plugin,antigravity-plugin,zed,qwen,openclaw,kimi,hermes,gemini,adal}/**",
+          "reason": "Competing multi-IDE adapter directories; Harness Kit generates native Antigravity/Claude/Codex/Orca surfaces via scripts/installer.cjs"
+        },
+        {
+          "pattern": "scripts/{lib,ci,codex,codex-git-hooks,codemaps,dev,discord,dsh,antigravity,hooks}/**",
+          "reason": "ECC installer/adapter/coupled scripts; 9 standalone zero-dep runtime hooks & security/devops/CI scripts absorbed verbatim via upstreamMap"
+        },
+        {
+          "pattern": "scripts/*.{js,cjs,mjs,py,sh}",
+          "reason": "ECC CLI, dashboard, installer & multi-host sync scripts; superseded by bin/harness & scripts/"
+        },
+        {
+          "pattern": "*.{md,py,js,json,sh,ps1,yaml,yml,toml}",
+          "reason": "Root metadata/translations/dashboard/lockfiles; 3 flagship guides (shortform/longform/security) absorbed verbatim via upstreamMap"
+        },
+        {
+          "pattern": "VERSION",
+          "reason": "Upstream ECC release version marker"
+        },
+        {
+          "pattern": "skills/agent-eval/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/agent-payment-x402/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/agent-runtime-gateway-smoke-test/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/agent-self-evaluation/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/agent-sort/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/agentic-engineering/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/agentic-os/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ai-first-engineering/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ai-regression-testing/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/angular-developer/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/api-connector-builder/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/api-design/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/architecture-decision-records/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/article-writing/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/automation-audit-ops/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/autonomous-agent-harness/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/backend-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/benchmark/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/benchmark-optimization-loop/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/bengali-nlp/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/blender-motion-state-inspection/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/blueprint/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/brand-discovery/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/brand-voice/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/brownfield-retrospective/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/browser-qa/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/bun-runtime/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/canary-watch/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/carrier-relationship-management/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/change-impact/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/cisco-ios-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ck/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/code-tour/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/codebase-onboarding/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/codehealth-mcp/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/coding-standards/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/competitive-platform-analysis/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/competitive-report-structure/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/config-gc/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/config-health/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/configure-ecc/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/connections-optimizer/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/content-engine/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/content-hash-cache-pattern/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/context-and-decisions/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/context-budget/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/continuous-agent-loop/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/continuous-learning/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/conventional-commit-review/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/cost-tracking/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/council/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/council-multi-model/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/counterparty-channel-discipline/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/crosspost/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/csharp-testing/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/customer-billing-ops/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/customs-trade-compliance/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/dashboard-builder/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/data-scraper-agent/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/deep-research/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/deepseek-harness-setup/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/defi-amm-security/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/delivery-gate/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/design-system/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/dev-team/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/devfleet/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/django-security/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/dmux-workflows/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/docker-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/documentation-lookup/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/dotnet-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/dynamic-workflow-mode/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/e2e-testing/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ecc-contribution-review/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ecc-guide/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ecc-recipes/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ecc-tools-cost-audit/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/email-ops/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/energy-procurement/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/enterprise-agent-ops/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/error-handling/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/esign-field-placement/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/evm-token-decimals/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/exa-search/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/fal-ai-media/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/finance-billing-ops/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/flox-environments/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/foundation-models-on-device/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/frontend-design-direction/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/frontend-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/fsharp-testing/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/gateguard/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/generating-python-installer/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/git-workflow/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/github-ops/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/godot-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/godot-testing/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/google-workspace-ops/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/growth-log/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/healthcare-cdss-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/healthcare-emr-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/healthcare-eval-harness/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/healthcare-phi-compliance/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/hermes-imports/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/hipaa-compliance/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/homelab-network-readiness/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/homelab-network-setup/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/homelab-pihole-dns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/homelab-vlan-segmentation/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/homelab-wireguard-vpn/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/hookify-rules/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/i18n-sync/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/inherit-legacy-style/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/intent-driven-development/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/inventory-demand-planning/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/investor-materials/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/investor-outreach/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ios-icon-gen/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/issue-review/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ito-baskets/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ito-compute/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ito-inference/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ito-training/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/jira-integration/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/knowledge-ops/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/laravel-plugin-discovery/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/lead-intelligence/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/leanrea/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/living-docs-governance/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/llm-trading-agent-security/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/logistics-exception-management/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/loop-design-check/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/mailtrap-email-integration/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/manim-video/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/market-research/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/marketing-campaign/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/master-agreement-generator/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/mcp-server-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/messages-ops/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ml-adoption-playbook/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/mle-workflow/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/module-governance/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/module-regression/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/motion-advanced/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/motion-foundations/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/motion-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/mybatis-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/nanoclaw-repl/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/nasiko-control-plane/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/netmiko-ssh-automation/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/network-bgp-diagnostics/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/network-config-validation/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/network-interface-health/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/nextjs-turbopack/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/nodejs-keccak256/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/nutrient-document-processing/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/openclaw-persona-forge/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/opensource-pipeline/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/orch-add-feature/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/orch-build-mvp/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/orch-change-feature/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/orch-fix-defect/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/orch-pipeline/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/orch-refine-code/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/parallel-execution-optimizer/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/perl-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/perl-security/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/perl-testing/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/plan-canvas/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/plan-orchestrate/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/plankton-code-quality/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/platform-factory/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/postgres-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/prediction-market-oracle-research/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/prediction-market-risk-review/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/product-capability/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/product-lens/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/production-audit/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/production-scheduling/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/project-flow-ops/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/prompt-optimizer/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/quality-nonconformance/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/quarkus-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/quarkus-security/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/quarkus-tdd/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/quarkus-verification/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/rails-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/rails-security/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ralphinho-rfc-pipeline/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/react-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/react-performance/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/recsys-pipeline-architect/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/remotion-video-creation/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/repo-scan/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/research-ops/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/returns-reverse-logistics/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/roundhouse-x402/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/safety-guard/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/scientific-db-openalex-database/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/scientific-db-pubmed-database/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/scientific-db-uspto-database/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/scientific-pkg-gget/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/scientific-thinking-literature-review/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/scientific-thinking-scholar-evaluation/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/search-first/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/security-review/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/security-scan/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/seo/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/short-video-distribution/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/skill-host-compat/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/skill-scout/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/social-graph-ranker/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/social-publisher/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/story-lifecycle/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/strategic-compact/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/taste/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/taste-application/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/taste-distillation/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/tasteforge-video/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/tdd-workflow/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/team-agent-orchestration/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/team-builder/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/terminal-opener/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/terminal-ops/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/test-collaboration/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/tinystruct-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/token-budget-advisor/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/token-card/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ui-canvas/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ui-demo/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/ui-to-vue/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/uncloud/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/unified-memory/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/unified-notifications-ops/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/verification-loop/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/video-editing/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/videodb/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/visa-doc-translate/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/vite-patterns/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/windows-desktop-e2e/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/workspace-surface-audit/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/x-api/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "skills/yoruba-localization-testing/**",
+          "reason": "Excluded by 4-Scout dedup audit (duplicates existing Harness Kit verbatim skill, sponsor/vertical niche, or ECC-coupled stub)"
+        },
+        {
+          "pattern": "agents/agent-evaluator.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/architect.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/bengali-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/chief-of-staff.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/code-architect.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/code-explorer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/code-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/code-simplifier.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/commit-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/conversation-analyzer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/cpp-build-resolver.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/cpp-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/csharp-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/dart-build-resolver.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/database-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/django-build-resolver.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/django-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/doc-updater.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/docs-lookup.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/e2e-runner.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/fastapi-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/flutter-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/fsharp-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/gan-generator.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/gan-planner.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/gdscript-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/go-build-resolver.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/go-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/harmonyos-app-resolver.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/harness-optimizer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/healthcare-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/homelab-architect.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/java-build-resolver.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/java-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/kotlin-build-resolver.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/kotlin-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/loop-operator.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/marketing-agent.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/network-architect.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/network-config-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/network-troubleshooter.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/opensource-forker.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/opensource-packager.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/opensource-sanitizer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/php-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/planner.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/python-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/pytorch-build-resolver.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/react-build-resolver.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/react-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/ruby-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/rust-build-resolver.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/rust-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/security-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/seo-specialist.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/swift-build-resolver.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/swift-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/tdd-guide.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/typescript-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        },
+        {
+          "pattern": "agents/vue-reviewer.md",
+          "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        }
+      ]
     }
   ]
 }

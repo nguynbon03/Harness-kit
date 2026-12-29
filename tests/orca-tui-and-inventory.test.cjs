@@ -215,7 +215,7 @@ test('harness inventory & MCP tool #11 harness_inventory pass zero-drift on real
   assert.equal(inv.totals.agents, 15);
   assert.equal(inv.totals.mcpTools, 12);
   assert.equal(inv.totals.coreMcps, 5);
-  assert.equal(inv.totals.keepRepos, 30);
+  assert.equal(inv.totals.keepRepos, 31);
   assert.ok(inv.absorb.detachedRepos.includes('~/MyKit'));
 
   const cleanDrift = checkReadmeDrift(ROOT, inv);
@@ -243,7 +243,7 @@ test('harness inventory & MCP tool #11 harness_inventory pass zero-drift on real
     fs.symlinkSync(path.join(ROOT, 'docs'), path.join(tmp, 'docs'));
     fs.copyFileSync(path.join(ROOT, 'package.json'), path.join(tmp, 'package.json'));
     const badReadme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')
-      .replace('| `/harness:fe` | 1,081 |', '| `/harness:fe` | 999 |');
+      .replace('| `/harness:fe` | 1,106 |', '| `/harness:fe` | 999 |');
     fs.writeFileSync(path.join(tmp, 'README.md'), badReadme);
     const badRes = checkReadmeDrift(tmp, inv);
     assert.equal(badRes.ok, false);

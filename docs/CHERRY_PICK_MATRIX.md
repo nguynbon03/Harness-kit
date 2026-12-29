@@ -1,8 +1,8 @@
-# Complete 58-Repository Session Audit & Universal Cherry-Pick Matrix (`Harness Kit v5.0.0`)
+# Complete 59-Repository Session Audit & Universal Cherry-Pick Matrix (`Harness Kit v5.0.0`)
 
 > **Permanent Universal Deduplication, Verbatim Pre-Check & Completeness Audit Law (`/harness:absorb`, auto-enforced by `PreInvocation`/`UserPromptSubmit` hook, `harness absorb-check`, `harness absorb-audit`, `harness inventory --check-drift`, and `docs/ABSORB_MANIFEST.json`)**: Before absorbing ANY submitted repository, X/Reddit post, YouTube video, or technical article, inspect this matrix + `workflows/`, `skills/{core,domains}/`, and `agents/`. Copy **complete verbatim author originals** (never thin summaries) across all 7 layers, register every KEEP repo in [`docs/ABSORB_MANIFEST.json`](ABSORB_MANIFEST.json) with `requiredFiles` + `minLines` + justified `excludedPatterns`, pass `harness absorb-audit --upstream <clone-dir> --repo <owner/repo>` (`exit 0`), and explicitly skip duplicates/standalone products (`SKIP-DUP`) with rationale.
 
-## A. KEEP — 100% Verbatim & Machine-Audited in `Harness-kit` (30 Repositories — Verified via `ABSORB_MANIFEST.json`)
+## A. KEEP — 100% Verbatim & Machine-Audited in `Harness-kit` (31 Repositories — Verified via `ABSORB_MANIFEST.json`)
 
 | # | Repository | Where Placed in `Harness-kit` (`v5.0.0`) & Owning Specialist |
 |---:|---|---|
@@ -36,44 +36,45 @@
 | 28 | [`can1357/oh-my-pi`](https://github.com/can1357/oh-my-pi) *(complete v5.1)* | `skills/core/writing-for-agents/references/omp-prompt-engineering/` (4 hidden `.omp/skills/` prompt docs + `scripts/probe*.ts`, `.omp/commands/`, `.omp/robo/`, `docs/skills/authoring-*.md`, `crates/edit/prompts/`); `omp` binary also active in Orca -> `docs-manager`, `backend-architect` |
 | 29 | [`walkinglabs/learn-harness-engineering`](https://github.com/walkinglabs/learn-harness-engineering) *(complete v5.1)* | `skills/core/writing-for-agents/references/harness-runtime-gotchas/` (`SKILL.md`, 7 patterns, `evals.json`) + `workflows/harness-init/scripts/{validate-harness,create-harness,run-benchmark,render-assessment-html}.mjs`, `audit-harness.sh`, + 6 `templates/harness-creator/*` -> `planner`, `docs-manager` |
 | 30 | [`google-research/harness2`](https://github.com/google-research/harness2) *(complete)* | `workflows/harness-retro/references/harness2-refinement.md` + **complete verbatim author `prompts.py`, `core/*.py` (14 files), `scripts/*.py`, & `EXPERIMENTS/SETUP/BENCHMARKS.md`** (`workflows/harness-retro/references/harness2/`) -> `planner` |
+| 31 | [`affaan-m/ECC`](https://github.com/affaan-m/ECC) *(v2.2.3 selective 7-layer surgical absorb: 179 net-new verbatim files from 5,270; translations, competing-harness shims, legacy commands, Rust alpha & overlapping skills explicitly excluded)* | **Live Runtime Guards (`hooks/lib/ecc/`)**: `block-no-verify.js` + `shell-scan.js` & `config-protection.js` wired into `pre-tool-guard.cjs` · **Live Gates (`gate-runner.cjs`)**: `scan-supply-chain-iocs.js` (security) & `validate-workflow-security.js` (devops) + 3 CI validators (`audit-docs.py`, `validate-no-personal-paths.js`, `check-unicode-safety.js`) · **Polyglot Stacks & Deep Playbooks across 7 domains + 5 workflows + 2 core skills**: `ecc-fe/` (WCAG 2.2 `a11y-architect`, `frontend-a11y`, `frontend-slides`, Vue/Nuxt4/RTL, Flutter/Swift 6.2/Android/RN), `ecc-be/` (Go/Rust/Python/FastAPI/Django/Laravel/Java-Spring/Kotlin/NestJS/C++, Hexagonal, Contract-First, TS patterns), `ecc-db/` (expand-contract migrations, Redis, Prisma, MySQL, ClickHouse), `ecc-devops/` (Terraform, K8s, deployment patterns), `ecc-security/` (`the-security-guide.md`, OWASP 2025 perimeter, MCP supply-chain, agent hardening, operator-approval-loop), `ecc-ai/` (`eval-harness`, prompt-caching, `iterative-retrieval`, `rag-pipeline-reviewer`, `mle-reviewer`, PyTorch), `ecc-data/` (`metric-reconciliation`), `ecc-guides/` (`skill-comply`, `docs-governance`, `skill-stocktake`, `rules-distill`), `ecc-learning/` (`continuous-learning-v2`), + 9 workflow lenses (`spec-miner`, `build-error-resolver`, `santa-method`, `silent-failure-hunter`, `pr-test-analyzer`, `type-design-analyzer`, `performance-optimizer`, `gan-style-harness`) -> all 15 specialists |
 
 ## B. INTEGRATED — Bound via Auto-Enabled MCPs, CLIs & Live Vaults (13 Repositories)
 
 | # | Repository | Live Integration Layer & Auto-Sync |
 |---:|---|---|
-| 31 | [`nguynbon03/lesson-everyday`](https://github.com/nguynbon03/lesson-everyday) | Live Vault Connector (`scripts/lesson-vault.cjs` + `~/.harness-kit/lesson-vault` symlink) indexing 317+ canon lessons (273+ YouTube + 38+ GitHub), 158+ deduplicated instincts & 251+ experiences directly into `SessionStart`, `harness memory recall`, `harness vault search`, and `harness update` |
-| 32 | [`Panniantong/Agent-Reach`](https://github.com/Panniantong/Agent-Reach) | Installed CLI `~/.local/bin/agent-reach` (`v1.6.3`), auto-upgraded via `harness update --tools`, bound into `/harness:research`, `web-research-cited`, `video-and-memory`, `/harness:mmo` |
-| 33 | [`Graphify-Labs/graphify`](https://github.com/Graphify-Labs/graphify) | Installed CLI `graphify` + `graphify-mcp`, auto-wired into AGY/Claude/Codex via `scripts/mcp-sync.cjs`, auto-upgraded via `harness update --tools` |
-| 34 | [`mksglu/context-mode`](https://github.com/mksglu/context-mode) | Installed CLI + MCP `context-mode`, auto-wired into AGY/Claude/Codex via `scripts/mcp-sync.cjs`, auto-upgraded via `harness update --tools` |
-| 35 | [`oraios/serena`](https://github.com/oraios/serena) | Installed CLI + MCP `serena` (`serena-agent`), auto-wired with exact `--context` into AGY/Claude/Codex via `scripts/mcp-sync.cjs`, auto-upgraded via `harness update --tools` |
-| 36 | [`rtk-ai/rtk`](https://github.com/rtk-ai/rtk) | Installed CLI `~/.local/bin/rtk`, bound into `power-tools` & `SessionStart` |
-| 37 | [`topoteretes/cognee`](https://github.com/topoteretes/cognee) | Installed CLI `~/.local/bin/cognee` + `cognee-graphrag` (`cognee-check.mjs`), bound into `power-tools`, `video-and-memory`, `/harness:ai` |
-| 38 | [`github/github-mcp-server`](https://github.com/github/github-mcp-server) | Active MCP server `github` bound into `/harness:research` & `web-research-cited` |
-| 39 | [`browser-use/browser-use`](https://github.com/browser-use/browser-use) | Installed CLI `browser-use`, bound into `/harness:mmo` & `harness doctor` |
-| 40 | [`puppeteer/puppeteer`](https://github.com/puppeteer/puppeteer) | Browser automation engine paired with Playwright MCP & `agent-browser` inside `/harness:fe` & `/harness:mmo` |
-| 41 | [`abhigyanpatwari/GitNexus`](https://github.com/abhigyanpatwari/GitNexus) | Installed global CLI `gitnexus` (`v1.6.4`), monitored by `scripts/check-clis.cjs` / `harness doctor`, wired into `power-tools`, `/harness:ai`, `researcher`, & `deep-fanout-dispatch.md` (`gitnexus analyze`) |
-| 42 | [`openai/plugins`](https://github.com/openai/plugins) | Architectural patterns adopted (4-bucket token accounting, Layer-1 `<= 8000c` budget, progressive disclosure) |
-| 43 | [`volcengine/OpenViking`](https://github.com/volcengine/OpenViking) | Reference architecture for self-evolving context DBs paired with local `scripts/memory-engine.cjs` |
+| 32 | [`nguynbon03/lesson-everyday`](https://github.com/nguynbon03/lesson-everyday) | Live Vault Connector (`scripts/lesson-vault.cjs` + `~/.harness-kit/lesson-vault` symlink) indexing 317+ canon lessons (273+ YouTube + 38+ GitHub), 158+ deduplicated instincts & 251+ experiences directly into `SessionStart`, `harness memory recall`, `harness vault search`, and `harness update` |
+| 33 | [`Panniantong/Agent-Reach`](https://github.com/Panniantong/Agent-Reach) | Installed CLI `~/.local/bin/agent-reach` (`v1.6.3`), auto-upgraded via `harness update --tools`, bound into `/harness:research`, `web-research-cited`, `video-and-memory`, `/harness:mmo` |
+| 34 | [`Graphify-Labs/graphify`](https://github.com/Graphify-Labs/graphify) | Installed CLI `graphify` + `graphify-mcp`, auto-wired into AGY/Claude/Codex via `scripts/mcp-sync.cjs`, auto-upgraded via `harness update --tools` |
+| 35 | [`mksglu/context-mode`](https://github.com/mksglu/context-mode) | Installed CLI + MCP `context-mode`, auto-wired into AGY/Claude/Codex via `scripts/mcp-sync.cjs`, auto-upgraded via `harness update --tools` |
+| 36 | [`oraios/serena`](https://github.com/oraios/serena) | Installed CLI + MCP `serena` (`serena-agent`), auto-wired with exact `--context` into AGY/Claude/Codex via `scripts/mcp-sync.cjs`, auto-upgraded via `harness update --tools` |
+| 37 | [`rtk-ai/rtk`](https://github.com/rtk-ai/rtk) | Installed CLI `~/.local/bin/rtk`, bound into `power-tools` & `SessionStart` |
+| 38 | [`topoteretes/cognee`](https://github.com/topoteretes/cognee) | Installed CLI `~/.local/bin/cognee` + `cognee-graphrag` (`cognee-check.mjs`), bound into `power-tools`, `video-and-memory`, `/harness:ai` |
+| 39 | [`github/github-mcp-server`](https://github.com/github/github-mcp-server) | Active MCP server `github` bound into `/harness:research` & `web-research-cited` |
+| 40 | [`browser-use/browser-use`](https://github.com/browser-use/browser-use) | Installed CLI `browser-use`, bound into `/harness:mmo` & `harness doctor` |
+| 41 | [`puppeteer/puppeteer`](https://github.com/puppeteer/puppeteer) | Browser automation engine paired with Playwright MCP & `agent-browser` inside `/harness:fe` & `/harness:mmo` |
+| 42 | [`abhigyanpatwari/GitNexus`](https://github.com/abhigyanpatwari/GitNexus) | Installed global CLI `gitnexus` (`v1.6.4`), monitored by `scripts/check-clis.cjs` / `harness doctor`, wired into `power-tools`, `/harness:ai`, `researcher`, & `deep-fanout-dispatch.md` (`gitnexus analyze`) |
+| 43 | [`openai/plugins`](https://github.com/openai/plugins) | Architectural patterns adopted (4-bucket token accounting, Layer-1 `<= 8000c` budget, progressive disclosure) |
+| 44 | [`volcengine/OpenViking`](https://github.com/volcengine/OpenViking) | Reference architecture for self-evolving context DBs paired with local `scripts/memory-engine.cjs` |
 
 ## C. SKIP / DEDUPLICATED — Verified Live via GitHub MCP (15 Repositories)
 
 | # | Repository | Exact Verified Reason Skipped (No Duplicate / No Standalone Bloat) |
 |---:|---|---|
-| 44 | [`toeverything/AFFiNE`](https://github.com/toeverything/AFFiNE) | Standalone local-first Notion+Miro desktop/web product; zero agent skills or harness artifacts. |
-| 45 | [`TryGhost/Ghost`](https://github.com/TryGhost/Ghost) | Standalone publishing CMS; internal `.claude/skills/` are 100% coupled to Ghost admin APIs & Shade UI. |
-| 46 | [`strapi/strapi`](https://github.com/strapi/strapi) | Standalone headless CMS; internal `.ai/skills/` are Strapi contributor docs; LikeC4 overlaps Mermaid v11 + Excalidraw. |
-| 47 | [`gohugoio/hugo`](https://github.com/gohugoio/hugo) | Standalone Go SSG; only has a 2.3KB Go contributor `AGENTS.md`, zero reusable skills. |
-| 48 | [`windmill-labs/windmill`](https://github.com/windmill-labs/windmill) | Standalone Rust+Svelte workflow server; `system_prompts/` are Windmill DSL schemas; `REVIEW.md` duplicates `/harness:review`. |
-| 49 | [`ParadevAI/Paradev`](https://github.com/ParadevAI/Paradev) | Standalone Electron parallel-agent workspace competing with Orca; skills bind Paradev panes or duplicate `gh-fix-ci`/Stripe. |
-| 50 | [`paperclipai/paperclip`](https://github.com/paperclipai/paperclip) | Standalone Node+React AI company dashboard; skills call Paperclip HTTP APIs; `para-memory-files` duplicates Auto-Memory + `obsidian-skills` + `cognee`. |
-| 51 | [`headroomlabs-ai/headroom`](https://github.com/headroomlabs-ai/headroom) | Heavy LLM compression proxy directly duplicating `context-mode` (FTS5) + `rtk` + `caveman` + Auto-Memory. |
-| 52 | [`ruvnet/ruflo`](https://github.com/ruvnet/ruflo) | Monolithic competing orchestration platform (`npx ruflo` wrappers); overlaps Orca + Auto-Memory + `cognee` + 9 domains. |
-| 53 | [`citrolabs/ego-lite`](https://github.com/citrolabs/ego-lite) | Closed-binary desktop browser; duplicates Playwright MCP, Chrome DevTools MCP, `browser-use`, `Scrapling`, `chrome-profile`. |
-| 54 | [`msitarzewski/agency-agents`](https://github.com/msitarzewski/agency-agents) | 18-division persona bloat referencing nonexistent scripts; superseded by our 15 verified Staff agents (`agents/*.md`). |
-| 55 | [`datawhalechina/easy-vibe`](https://github.com/datawhalechina/easy-vibe) | Beginner VitePress tutorial site under CC-BY-NC-SA 4.0 (non-commercial); zero reusable AI engineering skills. |
-| 56 | [`K-Dense-AI/scientific-agent-skills`](https://github.com/K-Dense-AI/scientific-agent-skills) | 98% wet-lab bio/chem/quantum niche; general analytics overlaps `polars-analytics`; `autoskill` couples to Screenpipe daemon. |
-| 57 | [`hesreallyhim/awesome-claude-code`](https://github.com/hesreallyhim/awesome-claude-code) | Pure curated link catalog (`README.md` + CSV); reference-only during `/harness:research`, zero runtime skills. |
-| 58 | [`manhit96/claude-code-vietnamese-fix`](https://github.com/manhit96/claude-code-vietnamese-fix) | Fragile npm-only minified `cli.js` regex patch superseded by Anthropic's native Vietnamese IME fix in Claude Code `v2.1.108+`. |
+| 45 | [`toeverything/AFFiNE`](https://github.com/toeverything/AFFiNE) | Standalone local-first Notion+Miro desktop/web product; zero agent skills or harness artifacts. |
+| 46 | [`TryGhost/Ghost`](https://github.com/TryGhost/Ghost) | Standalone publishing CMS; internal `.claude/skills/` are 100% coupled to Ghost admin APIs & Shade UI. |
+| 47 | [`strapi/strapi`](https://github.com/strapi/strapi) | Standalone headless CMS; internal `.ai/skills/` are Strapi contributor docs; LikeC4 overlaps Mermaid v11 + Excalidraw. |
+| 48 | [`gohugoio/hugo`](https://github.com/gohugoio/hugo) | Standalone Go SSG; only has a 2.3KB Go contributor `AGENTS.md`, zero reusable skills. |
+| 49 | [`windmill-labs/windmill`](https://github.com/windmill-labs/windmill) | Standalone Rust+Svelte workflow server; `system_prompts/` are Windmill DSL schemas; `REVIEW.md` duplicates `/harness:review`. |
+| 50 | [`ParadevAI/Paradev`](https://github.com/ParadevAI/Paradev) | Standalone Electron parallel-agent workspace competing with Orca; skills bind Paradev panes or duplicate `gh-fix-ci`/Stripe. |
+| 51 | [`paperclipai/paperclip`](https://github.com/paperclipai/paperclip) | Standalone Node+React AI company dashboard; skills call Paperclip HTTP APIs; `para-memory-files` duplicates Auto-Memory + `obsidian-skills` + `cognee`. |
+| 52 | [`headroomlabs-ai/headroom`](https://github.com/headroomlabs-ai/headroom) | Heavy LLM compression proxy directly duplicating `context-mode` (FTS5) + `rtk` + `caveman` + Auto-Memory. |
+| 53 | [`ruvnet/ruflo`](https://github.com/ruvnet/ruflo) | Monolithic competing orchestration platform (`npx ruflo` wrappers); overlaps Orca + Auto-Memory + `cognee` + 9 domains. |
+| 54 | [`citrolabs/ego-lite`](https://github.com/citrolabs/ego-lite) | Closed-binary desktop browser; duplicates Playwright MCP, Chrome DevTools MCP, `browser-use`, `Scrapling`, `chrome-profile`. |
+| 55 | [`msitarzewski/agency-agents`](https://github.com/msitarzewski/agency-agents) | 18-division persona bloat referencing nonexistent scripts; superseded by our 15 verified Staff agents (`agents/*.md`). |
+| 56 | [`datawhalechina/easy-vibe`](https://github.com/datawhalechina/easy-vibe) | Beginner VitePress tutorial site under CC-BY-NC-SA 4.0 (non-commercial); zero reusable AI engineering skills. |
+| 57 | [`K-Dense-AI/scientific-agent-skills`](https://github.com/K-Dense-AI/scientific-agent-skills) | 98% wet-lab bio/chem/quantum niche; general analytics overlaps `polars-analytics`; `autoskill` couples to Screenpipe daemon. |
+| 58 | [`hesreallyhim/awesome-claude-code`](https://github.com/hesreallyhim/awesome-claude-code) | Pure curated link catalog (`README.md` + CSV); reference-only during `/harness:research`, zero runtime skills. |
+| 59 | [`manhit96/claude-code-vietnamese-fix`](https://github.com/manhit96/claude-code-vietnamese-fix) | Fragile npm-only minified `cli.js` regex patch superseded by Anthropic's native Vietnamese IME fix in Claude Code `v2.1.108+`. |
 
 ## D. POST-ABSORBED — Curated Posts, Videos & Technical Articles (Universal Absorb Log)
 

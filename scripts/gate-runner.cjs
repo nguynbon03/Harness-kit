@@ -7,7 +7,7 @@ const { execFileSync } = require('node:child_process');
 const { findBin } = require('./check-clis.cjs');
 const { checkCommitProgressSync } = require('../hooks/lib/progress-sync.cjs');
 const { sanitizeAndRedact } = require('./memory-engine.cjs');
-const { isSensitivePath } = require('../hooks/lib/security.cjs');
+const { isSensitivePath, resolveNearestRealpath } = require('../hooks/lib/security.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const AST_GREP_CONFIG = path.join(ROOT, 'rules', 'ast-grep', 'sgconfig.yml');
@@ -252,6 +252,72 @@ const ALLOWLISTED_SCRIPTS = {
     allowedFlags: new Set([]),
     maxArgs: 0,
   },
+  'ecc-ioc-scan': {
+    domain: 'security',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-security/references/ecc-security/scripts/scan-supply-chain-iocs.js',
+    description: 'Offline supply-chain malware & compromised package IOC scanner for lockfiles & node_modules (read-only)',
+    allowedFlags: new Set(['--root', '--json', '-h', '--help']),
+    dirFlags: new Set(['--root']),
+    defaultArgs: (safeCwd, safeArgs) => {
+      const hasRootOrHelp = safeArgs.some((a) => a === '--root' || a.startsWith('--root=') || a === '-h' || a === '--help');
+      return hasRootOrHelp ? safeArgs : ['--root', safeCwd, ...safeArgs];
+    },
+  },
+  'ecc-workflow-security': {
+    domain: 'devops',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-devops/references/ecc-devops/scripts/validate-workflow-security.js',
+    description: 'Static GitHub Actions workflow security auditor (pull_request_target, persist-credentials, id-token)',
+    allowedFlags: new Set([]),
+    maxArgs: 0,
+    envBuilder: (safeCwd) => {
+      const wfDir = path.join(safeCwd, '.github', 'workflows');
+      if (fs.existsSync(wfDir)) {
+        const realWf = fs.realpathSync(wfDir);
+        if (realWf !== safeCwd && !realWf.startsWith(safeCwd + path.sep)) {
+          throw new Error('Refusing symlinked .github/workflows outside target directory');
+        }
+        if (isSensitivePath(realWf, safeCwd)) {
+          throw new Error('Blocked sensitive .github/workflows path');
+        }
+        if (fs.statSync(realWf).isDirectory()) {
+          for (const entry of fs.readdirSync(realWf, { withFileTypes: true })) {
+            if (!/\.(?:yml|yaml)$/i.test(entry.name) || !entry.isSymbolicLink()) continue;
+            const full = path.join(realWf, entry.name);
+            let targetAbs = resolveNearestRealpath(full);
+            try {
+              targetAbs = fs.realpathSync(full);
+            } catch {
+              try { targetAbs = path.resolve(realWf, fs.readlinkSync(full)); } catch {}
+            }
+            if (!targetAbs.startsWith(safeCwd + path.sep) || isSensitivePath(targetAbs, safeCwd)) {
+              throw new Error(`Refusing symlinked workflow file escaping target directory: ${entry.name}`);
+            }
+          }
+        }
+      }
+      return { ECC_WORKFLOWS_DIR: wfDir };
+    },
+  },
+  'ecc-docs-audit': {
+    domain: 'init',
+    runtime: 'python3',
+    relPath: 'skills/core/writing-for-agents/references/ecc-guides/docs-governance/scripts/audit-docs.py',
+    description: 'Deterministic docs-governance auditor checking artifact roles, ADR indexes & module doc integrity (read-only)',
+    allowedFlags: new Set(['--root', '--scope', '--module', '--log-threshold', '-h', '--help']),
+    dirFlags: new Set(['--root']),
+    relSubpathFlags: new Set(['--module']),
+  },
+  'ecc-unicode-safety': {
+    domain: 'security',
+    runtime: 'node',
+    relPath: 'skills/core/writing-for-agents/references/ecc-ci/check-unicode-safety.js',
+    description: 'Scan code & markdown in target dir for invisible Bidi, zero-width & variation-selector smuggling (read-only)',
+    allowedFlags: new Set([]),
+    maxArgs: 0,
+    envBuilder: (safeCwd) => ({ ECC_UNICODE_SCAN_ROOT: safeCwd }),
+  },
 };
 
 const LOCKFILE_NAMES = [
@@ -425,6 +491,12 @@ function runDomainSecurity(rawDir, opts = {}) {
     results.push(execStep('owasp-security-gate', process.execPath, [secGate, targetDir], { cwd: targetDir }));
   }
 
+  // 6. ECC Supply-Chain Malware & Compromised Package IOC Scanner (offline, zero-dep)
+  const iocScan = path.join(ROOT, ALLOWLISTED_SCRIPTS['ecc-ioc-scan'].relPath);
+  if (fs.existsSync(iocScan)) {
+    results.push(execStep('supply-chain-ioc', process.execPath, [iocScan, '--root', targetDir], { cwd: targetDir }));
+  }
+
   return results;
 }
 
@@ -531,9 +603,60 @@ const DOMAIN_GATES = {
     const targetDir = validateTargetDir(rawDir);
     return [execStep('db-gate', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['db-gate'].relPath), targetDir], { cwd: targetDir })];
   },
-  devops: (rawDir) => {
+  devops: (rawDir, opts = {}) => {
     const targetDir = validateTargetDir(rawDir);
-    return [execStep('devops-gate', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['devops-gate'].relPath), targetDir], { cwd: targetDir })];
+    const out = [execStep('devops-gate', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['devops-gate'].relPath), targetDir], { cwd: targetDir })];
+    const wfDir = path.join(targetDir, '.github', 'workflows');
+    const wfScript = path.join(ROOT, ALLOWLISTED_SCRIPTS['ecc-workflow-security'].relPath);
+    if (fs.existsSync(wfDir) && fs.existsSync(wfScript)) {
+      const start = Date.now();
+      const realWfDir = fs.realpathSync(wfDir);
+      if (realWfDir !== targetDir && !realWfDir.startsWith(targetDir + path.sep)) {
+        out.push({ name: 'gha-workflow-security', ok: false, status: 'fail', exitCode: 1, durationMs: Date.now() - start, output: 'Refusing symlinked .github/workflows escaping targetDir' });
+        return out;
+      }
+      if (isSensitivePath(realWfDir, targetDir)) {
+        out.push({ name: 'gha-workflow-security', ok: false, status: 'fail', exitCode: 1, durationMs: Date.now() - start, output: 'Blocked sensitive .github/workflows path' });
+        return out;
+      }
+      if (!fs.statSync(realWfDir).isDirectory()) {
+        out.push({ name: 'gha-workflow-security', ok: true, status: 'skip', exitCode: 0, durationMs: Date.now() - start, output: '.github/workflows is not a directory' });
+        return out;
+      }
+      const { findViolations } = require(wfScript);
+      const wfFiles = fs.readdirSync(realWfDir, { withFileTypes: true })
+        .filter((e) => !e.isSymbolicLink() && e.isFile() && /\.(?:yml|yaml)$/i.test(e.name))
+        .map((e) => path.join(realWfDir, e.name))
+        .sort();
+      const UNIVERSAL_BLOCKING_EVENTS = new Set([
+        'workflow_run',
+        'pull_request_target',
+        'write-permission checkout',
+        'workflow-scoped id-token',
+        'id-token cache',
+        'pull_request_target cache',
+      ]);
+      const allViolations = [];
+      for (const fp of wfFiles) {
+        const realFp = fs.realpathSync(fp);
+        if (!realFp.startsWith(targetDir + path.sep)) continue;
+        allViolations.push(...findViolations(realFp, fs.readFileSync(realFp, 'utf8')));
+      }
+      const blocking = opts.deep
+        ? allViolations
+        : allViolations.filter((v) => UNIVERSAL_BLOCKING_EVENTS.has(v.event));
+      const advisories = allViolations.length - blocking.length;
+      if (blocking.length > 0) {
+        const preview = blocking.slice(0, 6).map((v) => `${path.basename(v.filePath)}:${v.line} [${v.event}] ${v.description}`).join('; ');
+        out.push({ name: 'gha-workflow-security', ok: false, status: 'fail', exitCode: 1, durationMs: Date.now() - start, output: sanitizeAndRedact(preview, 1200) });
+      } else {
+        const advNote = advisories > 0 ? ` (${advisories} incident-hardening advisories; pass --deep to enforce)` : '';
+        out.push({ name: 'gha-workflow-security', ok: true, status: 'pass', exitCode: 0, durationMs: Date.now() - start, output: `Validated ${wfFiles.length} workflow file(s)${advNote}` });
+      }
+    } else {
+      out.push({ name: 'gha-workflow-security', ok: true, status: 'skip', exitCode: 0, durationMs: 0, output: 'no .github/workflows in targetDir' });
+    }
+    return out;
   },
   growth: (rawDir) => {
     const targetDir = validateTargetDir(rawDir);
@@ -624,7 +747,7 @@ function listScripts(domainFilter = '') {
 }
 
 function assertReadOnlyScriptArgs(safeArgs, policyOrFlags = null, baseCwd = '') {
-  const { isSensitivePath } = require('../hooks/lib/security.cjs');
+  const { isSensitivePath, resolveNearestRealpath } = require('../hooks/lib/security.cjs');
   const policy = (policyOrFlags instanceof Set)
     ? { allowedFlags: policyOrFlags }
     : (policyOrFlags && typeof policyOrFlags === 'object' ? policyOrFlags : {});
@@ -647,8 +770,57 @@ function assertReadOnlyScriptArgs(safeArgs, policyOrFlags = null, baseCwd = '') 
     }
   }
 
-  for (const a of safeArgs) {
-    const rawFlag = a.split('=')[0].trim();
+  const realSafeCwd = baseCwd ? (() => { try { return fs.realpathSync(baseCwd); } catch { return path.resolve(baseCwd); } })() : '';
+  let effectiveRoot = realSafeCwd;
+
+  const assertContainedDirArg = (flagName, rawVal) => {
+    const expanded = rawVal === '~'
+      ? os.homedir()
+      : (rawVal.startsWith('~/') ? path.join(os.homedir(), rawVal.slice(2)) : rawVal);
+    const resolvedVal = path.isAbsolute(expanded) ? path.resolve(expanded) : path.resolve(realSafeCwd || process.cwd(), expanded);
+    const validReal = validateTargetDir(resolvedVal);
+    if (realSafeCwd && validReal !== realSafeCwd && !validReal.startsWith(realSafeCwd + path.sep)) {
+      throw new Error(`Flag "${flagName}" target escapes allowed workspace root: ${rawVal}`);
+    }
+    effectiveRoot = validReal;
+  };
+
+  const assertSafeRelSubpath = (flagName, rawVal) => {
+    if (!rawVal || path.isAbsolute(rawVal) || rawVal.startsWith('~') || rawVal.split(/[\\/]/).includes('..')) {
+      throw new Error(`Flag "${flagName}" must be a relative subpath inside workspace: ${rawVal}`);
+    }
+    const base = effectiveRoot || realSafeCwd || process.cwd();
+    const joined = path.resolve(base, rawVal);
+    if (joined !== base && !joined.startsWith(base + path.sep)) {
+      throw new Error(`Flag "${flagName}" escapes target root: ${rawVal}`);
+    }
+    const realJoined = resolveNearestRealpath(joined);
+    if (realJoined !== base && !realJoined.startsWith(base + path.sep)) {
+      throw new Error(`Flag "${flagName}" symlink target escapes target root: ${rawVal}`);
+    }
+    try {
+      if (fs.lstatSync(joined).isSymbolicLink()) {
+        const linkTarget = path.resolve(path.dirname(joined), fs.readlinkSync(joined));
+        if (linkTarget !== base && !linkTarget.startsWith(base + path.sep)) {
+          throw new Error(`Flag "${flagName}" symlink target escapes target root: ${rawVal}`);
+        }
+        const linkHit = isSensitivePath(linkTarget, base);
+        if (linkHit) throw new Error(`Blocked sensitive path argument in ${flagName}: ${linkHit}`);
+      }
+    } catch (err) {
+      if (err && /escapes target root|Blocked sensitive/.test(err.message)) throw err;
+    }
+    const hit = isSensitivePath(joined, base) || isSensitivePath(realJoined, base);
+    if (hit) {
+      throw new Error(`Blocked sensitive path argument in ${flagName}: ${hit}`);
+    }
+  };
+
+  // Pass 1: validate blocked/allowlisted flags & resolve dirFlags first so effectiveRoot is independent of flag order
+  for (let i = 0; i < safeArgs.length; i++) {
+    const a = safeArgs[i];
+    const eqIdx = a.indexOf('=');
+    const rawFlag = (eqIdx >= 0 ? a.slice(0, eqIdx) : a).trim();
     const lower = rawFlag.toLowerCase();
     if (BLOCKED_SCRIPT_FLAGS.includes(lower) || BLOCKED_FLAG_PREFIX_RE.test(lower)) {
       throw new Error(`Blocked write/network flag "${rawFlag}" in read-only script runner`);
@@ -659,8 +831,24 @@ function assertReadOnlyScriptArgs(safeArgs, policyOrFlags = null, baseCwd = '') 
     if (policy.allowedFlags instanceof Set && rawFlag.startsWith('-') && !policy.allowedFlags.has(rawFlag)) {
       throw new Error(`Flag "${rawFlag}" is not allowlisted for read-only script`);
     }
-    const candidates = new Set([a]);
+    if (policy.dirFlags instanceof Set && policy.dirFlags.has(rawFlag)) {
+      const val = eqIdx >= 0 ? a.slice(eqIdx + 1).trim() : (safeArgs[i + 1] || '').trim();
+      if (!val) throw new Error(`Flag "${rawFlag}" requires a directory argument`);
+      assertContainedDirArg(rawFlag, val);
+    }
+  }
+
+  // Pass 2: validate relSubpathFlags & sensitive paths against finalized effectiveRoot
+  for (let i = 0; i < safeArgs.length; i++) {
+    const a = safeArgs[i];
     const eqIdx = a.indexOf('=');
+    const rawFlag = (eqIdx >= 0 ? a.slice(0, eqIdx) : a).trim();
+    if (policy.relSubpathFlags instanceof Set && policy.relSubpathFlags.has(rawFlag)) {
+      const val = eqIdx >= 0 ? a.slice(eqIdx + 1).trim() : (safeArgs[i + 1] || '').trim();
+      if (!val) throw new Error(`Flag "${rawFlag}" requires a relative path argument`);
+      assertSafeRelSubpath(rawFlag, val);
+    }
+    const candidates = new Set([a]);
     if (eqIdx >= 0) {
       const rhs = a.slice(eqIdx + 1).trim();
       if (rhs) {
@@ -671,7 +859,7 @@ function assertReadOnlyScriptArgs(safeArgs, policyOrFlags = null, baseCwd = '') 
       }
     }
     for (const cand of candidates) {
-      const hit = isSensitivePath(cand, baseCwd);
+      const hit = isSensitivePath(cand, effectiveRoot || baseCwd);
       if (hit) {
         throw new Error(`Blocked sensitive path argument in script runner: ${hit}`);
       }
@@ -695,20 +883,28 @@ function runAllowlistedScript(scriptId, args = [], opts = {}) {
   }
 
   const safeArgs = Array.isArray(args) ? args.map((a) => String(a)) : [];
-  const safeCwd = opts.cwd ? validateTargetDir(opts.cwd) : process.cwd();
+  const safeCwd = validateTargetDir(opts.cwd || process.cwd());
   if (opts.readOnly !== false) {
     assertReadOnlyScriptArgs(safeArgs, {
       allowedFlags: meta.allowedFlags || null,
       allowedFirstArgs: meta.allowedFirstArgs || null,
       requiredAnyFlag: meta.requiredAnyFlag || null,
       blockedPositionals: meta.blockedPositionals || null,
+      dirFlags: meta.dirFlags || null,
+      relSubpathFlags: meta.relSubpathFlags || null,
       maxArgs: typeof meta.maxArgs === 'number' ? meta.maxArgs : undefined,
     }, safeCwd);
   }
+  const finalArgs = typeof meta.defaultArgs === 'function' ? meta.defaultArgs(safeCwd, safeArgs) : safeArgs;
+  const extraEnv = typeof meta.envBuilder === 'function' ? meta.envBuilder(safeCwd) : {};
   const bin = meta.runtime === 'python3' ? (findBin('python3') || 'python3') : process.execPath;
   // -s -E -B isolates user site-packages & PYTHON* env vars while still allowing sibling imports inside ROOT/scripts (never cwd)
-  const argv = meta.runtime === 'python3' ? ['-s', '-E', '-B', realScript, ...safeArgs] : [realScript, ...safeArgs];
-  return execStep(scriptId, bin, argv, { cwd: safeCwd, timeout: opts.timeout || 45_000 });
+  const argv = meta.runtime === 'python3' ? ['-s', '-E', '-B', realScript, ...finalArgs] : [realScript, ...finalArgs];
+  return execStep(scriptId, bin, argv, {
+    cwd: safeCwd,
+    env: buildSafeChildEnv(extraEnv),
+    timeout: opts.timeout || 45_000,
+  });
 }
 
 module.exports = {

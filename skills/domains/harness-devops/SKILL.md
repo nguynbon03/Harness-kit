@@ -5,7 +5,7 @@ user-invocable: true
 argument-hint: "<deploy, Docker, Cloudflare, or CI/CD task>"
 ---
 
-# `/harness:devops` — DevOps, Cloudflare Workers, Docker & CI/CD (51 Files)
+# `/harness:devops` — DevOps, Cloudflare Workers, Docker & CI/CD
 
 Invoke for cloud infrastructure, container hardening, Workers bindings, CI/CD pipelines, and zero-downtime releases.
 
@@ -13,6 +13,7 @@ Invoke for cloud infrastructure, container hardening, Workers bindings, CI/CD pi
 - **DevOps & Cloud Infra**: [`references/devops/SKILL.md`](references/devops/SKILL.md)
 - **Deployment & Cloudflare/Docker**: [`references/deploy/SKILL.md`](references/deploy/SKILL.md) | [`references/cloudflare-docker-deploy/SKILL.md`](references/cloudflare-docker-deploy/SKILL.md)
 - **GitHub Actions CI Triage (`openai/skills`)**: [`references/gh-fix-ci/SKILL.md`](references/gh-fix-ci/SKILL.md)
+- **ECC IaC, Rollout & GHA Security (`affaan-m/ECC`)**: [`references/ecc-devops/terraform-patterns/SKILL.md`](references/ecc-devops/terraform-patterns/SKILL.md) | [`references/ecc-devops/deployment-patterns/SKILL.md`](references/ecc-devops/deployment-patterns/SKILL.md) | [`references/ecc-devops/kubernetes-patterns/SKILL.md`](references/ecc-devops/kubernetes-patterns/SKILL.md) | `references/ecc-devops/scripts/validate-workflow-security.js` (`harness gate devops`)
 - **Executable Scripts & Gates**: `scripts/resolve_env.py`, `references/cloudflare-docker-deploy/scripts/devops-gate.mjs`, `references/gh-fix-ci/scripts/inspect_pr_checks.py`, `references/devops/scripts/{cloudflare_deploy,docker_optimize}.py`
 
 ## Specialist & Gate

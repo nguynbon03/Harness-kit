@@ -46,7 +46,7 @@ test('gate-runner security gate passes on clean workspace and catches real eval(
 
 test('gate-runner allowlisted scripts execute safely, reject dangerous IDs/flags/subcommands, and isolate Python -I from cwd/ast.py RCE', () => {
   const scripts = listScripts();
-  assert.equal(scripts.length, 32, `Expected 32 allowlisted scripts, got ${scripts.length}`);
+  assert.equal(scripts.length, 36, `Expected 36 allowlisted scripts, got ${scripts.length}`);
   for (const s of scripts) {
     assert.equal(s.exists, true, `Allowlisted script missing on disk: ${s.id} -> ${s.relPath}`);
   }

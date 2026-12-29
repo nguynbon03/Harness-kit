@@ -15,7 +15,7 @@ Use for crashes, regressions, wrong behavior, or flaky tests. Never guess-patch.
 - **Defense-in-depth validation**: [`../../skills/core/systematic-debugging/references/defense-in-depth.md`](../../skills/core/systematic-debugging/references/defense-in-depth.md)
 - **Flaky async waits**: [`../../skills/core/systematic-debugging/references/condition-based-waiting.md`](../../skills/core/systematic-debugging/references/condition-based-waiting.md)
 - **Test pollution bisector & HITL repro loop**: `scripts/find-polluter.sh` | `scripts/hitl-loop.template.sh`
-- **Red-loop bug diagnosis**: [`references/matt-diagnosing-bugs.md`](references/matt-diagnosing-bugs.md)
+- **Red-loop bug diagnosis & surgical build-error recovery (`mattpocock`, `affaan-m/ECC`)**: [`references/matt-diagnosing-bugs.md`](references/matt-diagnosing-bugs.md) | [`references/ecc-build-error-resolver.md`](references/ecc-build-error-resolver.md) | [`references/ecc-fix/agent-introspection-debugging/SKILL.md`](references/ecc-fix/agent-introspection-debugging/SKILL.md)
 
 ## Steps
 1. **Reproduce (Red loop)**: Build a deterministic failing test or command that fails on the bug now.
