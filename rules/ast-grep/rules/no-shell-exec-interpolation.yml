@@ -1,0 +1,10 @@
+id: harness-js-no-shell-exec-template
+language: javascript
+severity: error
+message: "Command injection risk: avoid exec/execSync with interpolated template strings. Use execFile/execFileSync with argument arrays."
+rule:
+  any:
+    - pattern: exec(`$$$`, $$$)
+    - pattern: execSync(`$$$`, $$$)
+    - pattern: child_process.exec(`$$$`, $$$)
+    - pattern: child_process.execSync(`$$$`, $$$)

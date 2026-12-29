@@ -1,0 +1,10 @@
+id: harness-py-no-shell-true
+language: python
+severity: error
+message: "Command injection risk: avoid subprocess with shell=True. Pass an argv list with shell=False."
+rule:
+  any:
+    - pattern: subprocess.run($$$, shell=True, $$$)
+    - pattern: subprocess.Popen($$$, shell=True, $$$)
+    - pattern: subprocess.check_output($$$, shell=True, $$$)
+    - pattern: subprocess.call($$$, shell=True, $$$)

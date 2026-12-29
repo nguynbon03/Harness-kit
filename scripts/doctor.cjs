@@ -6,7 +6,7 @@ const os = require('node:os');
 const { ROOT, resolveStateDir, getEnabledDomains } = require('./pack-manager.cjs');
 const { verifyKit } = require('./verify-kit.cjs');
 const { verifySkillLinks, verifyDeepReferences } = require('./verify-refs.cjs');
-const { checkAllClis } = require('./check-clis.cjs');
+const { checkAllClis, checkScanners } = require('./check-clis.cjs');
 const { resolveMemoryDir, recallMemory } = require('./memory-engine.cjs');
 const { loadVaultIndex } = require('./lesson-vault.cjs');
 const { auditCoreMcps, hasCodexFeaturesHooksEnabled } = require('./mcp-sync.cjs');
@@ -417,6 +417,16 @@ function runDoctor(opts = {}) {
       detail: cliCheck.ok
         ? `${cliCheck.found.length}/${cliCheck.total} installed`
         : `missing: ${cliCheck.missing.join(', ')}`,
+    });
+
+    const scanCheck = checkScanners();
+    const optLabel = scanCheck.optional.length ? ` (+ optional: ${scanCheck.optional.map((o) => o.bin).join(', ')})` : '';
+    checks.push({
+      name: 'Deterministic Static Scanners (gitleaks, ast-grep, osv-scanner)',
+      ok: scanCheck.ok,
+      detail: scanCheck.ok
+        ? `${scanCheck.found.length}/${scanCheck.total} installed${optLabel}`
+        : `missing: ${scanCheck.missing.join(', ')} (brew install ${scanCheck.missing.join(' ')})`,
     });
   }
 

@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
+const { spawnSync } = require('node:child_process');
 const { ROOT, resolveStateDir, getEnabledDomains, loadDomainsManifest } = require('./pack-manager.cjs');
 const { ensureSeeded } = require('./memory-engine.cjs');
 const { resolveVaultPath, loadVaultIndex } = require('./lesson-vault.cjs');
@@ -472,6 +473,24 @@ function installAll(opts = {}) {
   const codexHooksPath = path.join(home, '.codex', 'hooks.json');
 
   const claudeCfg = readJsonObject(claudeSettingsPath);
+  // Fail-fast pre-install syntax gate across all hooks/**/*.cjs so broken hooks never overwrite active runtimes
+  const hooksDir = path.join(root, 'hooks');
+  if (fs.existsSync(hooksDir)) {
+    const checkHookTree = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) checkHookTree(full);
+        else if (entry.isFile() && entry.name.endsWith('.cjs')) {
+          const r = spawnSync(process.execPath, ['--check', full], { encoding: 'utf8', timeout: 5000 });
+          if (r.status !== 0) {
+            throw new Error(`Refusing install: syntax error in hook ${path.relative(root, full)}: ${(r.stderr || '').trim()}`);
+          }
+        }
+      }
+    };
+    checkHookTree(hooksDir);
+  }
+
   const codexCfg = readJsonObject(codexHooksPath);
 
   const enabledDomains = opts.enabledDomains || opts.enabledPacks || getEnabledDomains({ ...stateOpts, root });

@@ -27,6 +27,8 @@ const {
   pullVault,
 } = require('../scripts/lesson-vault.cjs');
 const { syncCoreMcps, upgradeCoreTools, refreshWorkspaceGraph } = require('../scripts/mcp-sync.cjs');
+const { runGate, listScripts, runAllowlistedScript } = require('../scripts/gate-runner.cjs');
+const { summarizeTrackers, checkCommitProgressSync, installGitPreCommitHook } = require('../hooks/lib/progress-sync.cjs');
 
 const argv = process.argv.slice(2);
 const [cmd, sub, arg] = argv;
@@ -40,6 +42,9 @@ Usage:
   harness doctor                                        Audit health, ALL-repo links (0 404s), Core MCPs, Auto-Memory, Vault & 15 CLIs
   harness verify                                        Validate all workflows, domains, core skills, agents & CORE.md
   harness domain list|enable|disable <name>             Manage all 9 first-class industry domains (alias: pack)
+  harness gate <domain|all> [dir] [--json] [--deep]     Run deterministic domain gates + gitleaks/ast-grep/osv-scanner
+  harness script list [domain] | run <id> [-- args...]  List or run allowlisted bundled operational scripts safely
+  harness progress summary|check|install-hook [dir]     Check WBS/plan/spec progress sync against changed code files
   harness memory status|digest|learn|exp|recall|handoff Always-on cross-harness Auto-Memory & Daily Learning
   harness vault status|search|topics|connect|pull       Live connector to 317+ curated YouTube/GitHub lessons in lesson-everyday
 `);
@@ -336,6 +341,75 @@ try {
       process.exit(0);
     }
     console.error('Usage: harness memory <status|digest|learn|exp|recall|handoff>');
+    process.exit(1);
+  }
+
+  if (cmd === 'gate') {
+    const rawArgs = argv.slice(1);
+    const asJson = rawArgs.includes('--json');
+    const deep = rawArgs.includes('--deep');
+    const pos = rawArgs.filter((a) => !a.startsWith('--'));
+    const domain = pos[0] || 'security';
+    const targetDir = pos[1] || process.cwd();
+    const res = runGate(domain, targetDir, { deep });
+    if (asJson) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      console.log(`=== Harness Gate [${res.domain}] -> ${res.targetDir} ===`);
+      for (const r of res.results) {
+        const icon = r.status === 'pass' ? 'PASS' : r.status === 'skip' ? 'SKIP' : 'FAIL';
+        const firstLine = (r.output || '').split('\n')[0].slice(0, 140);
+        console.log(`  [${icon}] ${r.name.padEnd(22)} (${r.durationMs}ms)${firstLine ? ' — ' + firstLine : ''}`);
+      }
+      console.log(`Summary: ${res.passed} pass, ${res.failed} fail, ${res.skipped} skip`);
+    }
+    process.exit(res.ok ? 0 : 1);
+  }
+
+  if (cmd === 'script') {
+    if (!sub || sub === 'list') {
+      const items = listScripts(arg || '');
+      for (const s of items) {
+        console.log(`  ${s.id.padEnd(24)} [${s.domain.padEnd(8)}|${s.runtime.padEnd(7)}] ${s.description}`);
+      }
+      process.exit(0);
+    }
+    if (sub === 'run' && arg) {
+      const rest = argv.slice(3);
+      const sepIdx = rest.indexOf('--');
+      const scriptArgs = sepIdx >= 0 ? rest.slice(sepIdx + 1) : rest;
+      const res = runAllowlistedScript(arg, scriptArgs, { cwd: process.cwd() });
+      if (res.output) console.log(res.output);
+      process.exit(res.exitCode);
+    }
+    console.error('Usage: harness script list [domain] | harness script run <id> [-- args...]');
+    process.exit(1);
+  }
+
+  if (cmd === 'progress') {
+    const rest = argv.slice(2);
+    const stagedOnly = rest.includes('--staged');
+    const targetDir = rest.find((a) => !a.startsWith('--')) || process.cwd();
+    if (!sub || sub === 'summary') {
+      const sum = summarizeTrackers(targetDir);
+      console.log(sum.hasTrackers ? sum.summaryLine : `No progress trackers found in ${sum.repoDir}`);
+      process.exit(0);
+    }
+    if (sub === 'check') {
+      const verdict = checkCommitProgressSync(targetDir, { includeWorkingTree: !stagedOnly });
+      if (verdict.ok) {
+        console.log(`[PASS] Progress sync ok (${verdict.hasTrackers ? 'trackers up to date' : 'no trackers in repo'})`);
+        process.exit(0);
+      }
+      console.error(`[FAIL] ${verdict.reason}`);
+      process.exit(1);
+    }
+    if (sub === 'install-hook') {
+      const res = installGitPreCommitHook(targetDir);
+      console.log(`[OK] Installed git pre-commit progress gate at ${res.hookPath}`);
+      process.exit(0);
+    }
+    console.error('Usage: harness progress summary|check|install-hook [dir] [--staged]');
     process.exit(1);
   }
 

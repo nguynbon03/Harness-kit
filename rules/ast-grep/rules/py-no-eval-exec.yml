@@ -1,0 +1,8 @@
+id: harness-py-no-eval-exec
+language: python
+severity: error
+message: "Avoid dynamic eval()/exec() on untrusted input — use ast.literal_eval or explicit dispatch."
+rule:
+  any:
+    - pattern: eval($$$ARGS)
+    - pattern: exec($$$ARGS)

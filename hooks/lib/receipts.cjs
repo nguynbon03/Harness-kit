@@ -9,7 +9,7 @@ const HEX64_RE = /^[0-9a-f]{64}$/i;
 const SLEEP_BUF = new Int32Array(new SharedArrayBuffer(4));
 
 const PREFIX_RE = String.raw`(?:(?:[A-Za-z_]\w*=\S*|timeout\s+\S+|rtk|npx|bunx|pnpm\s+(?:exec|dlx)|uv\s+run|poetry\s+run|python3?\s+-m)\s+)*`;
-const TOOL_RE = String.raw`(?:node\s+--test|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|lint|build|verify|typecheck|check)(?::[\w:-]+)?|pytest|vitest|jest|tsc|cargo\s+(?:test|check|build|clippy)|go\s+(?:test|vet|build)|make\s+(?:test|check|lint)|harness\s+(?:doctor|verify))`;
+const TOOL_RE = String.raw`(?:node\s+--test|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|lint|build|verify|typecheck|check)(?::[\w:-]+)?|pytest|vitest|jest|tsc|cargo\s+(?:test|check|build|clippy)|go\s+(?:test|vet|build)|make\s+(?:test|check|lint)|harness\s+(?:doctor|verify|gate|progress))`;
 const VERIFY_SEG_RE = new RegExp(`^\\s*${PREFIX_RE}${TOOL_RE}\\b`, 'i');
 
 function sleepMs(ms) {

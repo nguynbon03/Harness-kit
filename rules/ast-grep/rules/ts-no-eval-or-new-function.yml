@@ -1,0 +1,8 @@
+id: harness-ts-no-eval-or-new-function
+language: typescript
+severity: error
+message: "Avoid dynamic code execution via eval() or new Function() — use safe static parsers or allowlisted dispatch."
+rule:
+  any:
+    - pattern: eval($$$ARGS)
+    - pattern: new Function($$$ARGS)
