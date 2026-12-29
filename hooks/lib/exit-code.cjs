@@ -11,6 +11,7 @@ const {
   sanitizeAndRedact,
 } = require('../../scripts/memory-engine.cjs');
 const { recordReceipt } = require('./receipts.cjs');
+const { recordVerifyOutcome } = require('./turn-state.cjs');
 
 const SHELL_TOOL_RE = /^(?:run_command|bash|shell|shell_command|exec_command|local_shell|powershell)$/i;
 const EXIT_LINE_RE = /(?:^|\n)\s*(?:Exit code:?|Process exited with code|Command exited with code)\s+(-?\d+)/i;
@@ -253,6 +254,7 @@ function enqueuePending(entry, opts = {}) {
     }
     state.pending.push({
       key: entry.key || '',
+      sessionId: entry.sessionId || '',
       cwd: entry.cwd || process.cwd(),
       command: String(entry.command || '').slice(0, 300),
       toolUseId: entry.toolUseId || '',
@@ -309,6 +311,7 @@ function resolvePending(opts = {}) {
   });
 
   for (const r of resolvedItems) {
+    const eventMs = Number(r.ts) || Date.now();
     recordReceipt(
       {
         cwd: r.cwd,
@@ -316,6 +319,7 @@ function resolvePending(opts = {}) {
         exitCode: r.exitCode,
         toolUseId: r.toolUseId,
         harness: r.harness,
+        ts: eventMs,
       },
       opts
     );
@@ -323,6 +327,11 @@ function resolvePending(opts = {}) {
       { cwd: r.cwd, command: r.command, exitCode: r.exitCode, errorHint: r.errorHint },
       opts
     );
+    recordVerifyOutcome(r.cwd, r.command, r.exitCode, {
+      ...opts,
+      sessionId: r.sessionId || '',
+      eventTs: eventMs,
+    });
   }
   return resolvedItems;
 }

@@ -6,6 +6,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,7 +22,7 @@ let fail = 0;
 for (const py of ['vendor/devops/docker_optimize.py', 'vendor/devops/cloudflare_deploy.py']) {
   const full = join(__dirname, py);
   if (existsSync(full)) {
-    const r = spawnSync('python3', ['-B', '-c', "import ast, sys; ast.parse(open(sys.argv[1], 'rb').read(), sys.argv[1])", full], { encoding: 'utf8' });
+    const r = spawnSync('python3', ['-I', '-B', '-c', "import ast, sys; ast.parse(open(sys.argv[1], 'rb').read(), sys.argv[1])", full], { encoding: 'utf8', cwd: tmpdir() });
     if (r.status !== 0) fail += 1;
   }
 }
@@ -63,7 +64,7 @@ for (const df of dockerfiles) {
     fail += 1;
   }
   if (existsSync(dockerOptBin)) {
-    const r = spawnSync('python3', [dockerOptBin, df], { encoding: 'utf8', timeout: 15000 });
+    const r = spawnSync('python3', ['-I', '-B', dockerOptBin, df], { encoding: 'utf8', timeout: 15000, cwd: tmpdir() });
     if (r.status !== 0 && !/Errors:\s*0/.test(r.stdout || '')) {
       console.log(`  INFO [docker_optimize]: ${rel} flagged optimization issues`);
     }

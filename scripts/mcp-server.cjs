@@ -7,22 +7,20 @@
  *   2. harness_gate           — execute real deterministic domain gates (gitleaks, ast-grep, osv-scanner, etc.)
  *   3. harness_vault_search   — search 317+ curated YouTube/GitHub lessons & instincts in lesson-everyday
  *   4. harness_memory_recall  — recall cross-harness Auto-Memory lessons, Failure DNA & handoffs
- *   5. harness_memory_learn   — record a verified durable lesson into Auto-Memory
+ *   5. harness_memory_learn   — record a verified project-scoped lesson (c<=3) into Auto-Memory
  *   6. harness_script_list    — list allowlisted bundled operational scripts
  *   7. harness_script_run     — safely run an allowlisted bundled script (execFileSync, realpath contained)
  *   8. harness_receipt_status — inspect signed HMAC verification receipts & dirty edit status
  *
  * Security invariants:
  * - stdout is strictly pure JSON-RPC 2.0 frames (zero stray console.log).
- * - MAX_FRAME_BYTES = 1 MiB (oversized lines rejected cleanly with -32600).
+ * - MAX_FRAME_BYTES = 1 MiB enforced BEFORE newline buffering (no OOM DoS).
  * - Batch JSON-RPC arrays rejected (-32600).
- * - Path params validated against isSensitivePath (.env*, ~/.ssh/**, keys blocked).
+ * - Path params & --flag=value/comma args validated against isSensitivePath (.env*, ~/.ssh/**, keys blocked).
  */
 'use strict';
 
-const fs = require('node:fs');
 const path = require('node:path');
-const readline = require('node:readline');
 
 const pkg = require('../package.json');
 const { routePrompt } = require('./intent-router.cjs');
@@ -30,7 +28,12 @@ const { runGate, listScripts, runAllowlistedScript } = require('./gate-runner.cj
 const { searchVault } = require('./lesson-vault.cjs');
 const { recallMemory, recordLesson, deriveProjectScope } = require('./memory-engine.cjs');
 const { isSensitivePath } = require('../hooks/lib/security.cjs');
-const { readRecentReceipts, verifyReceipt } = require('../hooks/lib/receipts.cjs');
+const { readRecentReceipts, verifyReceipt, recordReceipt } = require('../hooks/lib/receipts.cjs');
+const {
+  resolveCanonicalRepoRoot,
+  recordVerifyOutcome,
+  getTurnStateStatus,
+} = require('../hooks/lib/turn-state.cjs');
 
 const MAX_FRAME_BYTES = 1024 * 1024;
 const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-03-26', '2024-11-05'];
@@ -51,7 +54,7 @@ const TOOLS = [
   },
   {
     name: 'harness_gate',
-    description: 'Run deterministic verification gates (security: gitleaks + ast-grep + osv-scanner + OWASP; or be, db, devops, growth, mmo, data, ai, progress, all) and return structured PASS/FAIL JSON.',
+    description: 'Run deterministic verification gates (security: gitleaks + ast-grep + osv-scanner + OWASP; or be, db, devops, growth, mmo, data, ai, progress, all), record signed HMAC receipt, and return structured PASS/FAIL JSON.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -95,16 +98,16 @@ const TOOLS = [
   },
   {
     name: 'harness_memory_learn',
-    description: 'Persist a verified, secret-redacted behavioral lesson into cross-harness Auto-Memory.',
+    description: 'Persist a verified, secret-redacted project-scoped lesson (confidence capped <= 3 via MCP) into cross-harness Auto-Memory.',
     inputSchema: {
       type: 'object',
       properties: {
         trigger: { type: 'string', description: 'Situation or error signature when this lesson applies.' },
         rule: { type: 'string', description: 'Actionable engineering rule or verified fix.' },
-        scope: { type: 'string', enum: ['global', 'project'], description: 'global (default) or project.' },
+        scope: { type: 'string', enum: ['project'], description: 'Always project-scoped via MCP (global rules require explicit CLI).' },
         consequence: { type: 'string', description: 'Optional brief reason why this rule matters.' },
-        confidence: { type: 'integer', minimum: 1, maximum: 5, description: 'Confidence score 1-5 (default 4).' },
-        cwd: { type: 'string', description: 'Repo path used when scope is project.' },
+        confidence: { type: 'integer', minimum: 1, maximum: 3, description: 'Confidence score 1-3 (default 3, capped at 3 via MCP).' },
+        cwd: { type: 'string', description: 'Repo path used for project scope.' },
       },
       required: ['trigger', 'rule'],
       additionalProperties: false,
@@ -123,7 +126,7 @@ const TOOLS = [
   },
   {
     name: 'harness_script_run',
-    description: 'Execute an allowlisted bundled Harness Kit script safely via execFileSync (no shell interpolation, realpath contained).',
+    description: 'Execute an allowlisted bundled Harness Kit script safely via execFileSync (no shell interpolation, realpath contained, sensitive paths & write flags blocked).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -137,7 +140,7 @@ const TOOLS = [
   },
   {
     name: 'harness_receipt_status',
-    description: 'Inspect verified HMAC-SHA256 verification receipts recorded by PostToolUse for a repository.',
+    description: 'Inspect verified HMAC-SHA256 verification receipts and dirty edited-file status for a repository.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -159,12 +162,32 @@ function sendError(id, code, message, data) {
   sendFrame({ jsonrpc: '2.0', id: id ?? null, error: err });
 }
 
-function assertSafePathArg(val, label) {
+function assertSafePathArg(val, label, baseCwd = '') {
   if (val === undefined || val === null || val === '') return;
   if (typeof val !== 'string') throw Object.assign(new Error(`${label} must be a string`), { rpcCode: -32602 });
-  const hit = isSensitivePath(val);
-  if (hit) {
-    throw Object.assign(new Error(`Blocked sensitive path in ${label}: ${hit}`), { rpcCode: -32602 });
+
+  const candidates = new Set([val]);
+  const eqIdx = val.indexOf('=');
+  if (eqIdx >= 0) {
+    const rhs = val.slice(eqIdx + 1).trim();
+    if (rhs) {
+      candidates.add(rhs);
+      for (const seg of rhs.split(',')) {
+        if (seg.trim()) candidates.add(seg.trim());
+      }
+    }
+  }
+  if (val.includes(',')) {
+    for (const seg of val.split(',')) {
+      if (seg.trim()) candidates.add(seg.trim());
+    }
+  }
+
+  for (const cand of candidates) {
+    const hit = isSensitivePath(cand, baseCwd);
+    if (hit) {
+      throw Object.assign(new Error(`Blocked sensitive path in ${label}: ${hit}`), { rpcCode: -32602 });
+    }
   }
 }
 
@@ -186,7 +209,18 @@ function handleToolCall(name, args = {}) {
         throw Object.assign(new Error('domain must be a string'), { rpcCode: -32602 });
       }
       assertSafePathArg(args.target_dir, 'target_dir');
-      return runGate(args.domain, args.target_dir || process.cwd(), { deep: Boolean(args.deep) });
+      const res = runGate(args.domain, args.target_dir || process.cwd(), { deep: Boolean(args.deep) });
+      // Only project-auditing domains mint Stop-Gate-clearing receipts (exclude self-check/vacuous domains)
+      const PROJECT_AUDIT_DOMAINS = new Set(['security', 'be', 'payment', 'db', 'devops', 'growth', 'data', 'ai', 'all']);
+      if (res && res.targetDir && PROJECT_AUDIT_DOMAINS.has(res.domain) && (res.passed > 0 || res.failed > 0)) {
+        const cmdLabel = `harness gate ${res.domain}`;
+        const exitCode = res.ok ? 0 : 1;
+        try {
+          recordReceipt({ cwd: res.targetDir, command: cmdLabel, exitCode, harness: 'harness-mcp' });
+          recordVerifyOutcome(res.targetDir, cmdLabel, exitCode);
+        } catch {}
+      }
+      return res;
     }
     case 'harness_vault_search': {
       if (typeof args.query !== 'string') {
@@ -204,15 +238,20 @@ function handleToolCall(name, args = {}) {
         throw Object.assign(new Error('trigger and rule must be non-empty strings'), { rpcCode: -32602 });
       }
       assertSafePathArg(args.cwd, 'cwd');
-      const scope = args.scope === 'project' ? deriveProjectScope(args.cwd || process.cwd()) : 'global';
-      return recordLesson({
-        trigger: args.trigger,
-        rule: args.rule,
-        scope,
-        consequence: typeof args.consequence === 'string' ? args.consequence : '',
-        confidence: Number(args.confidence) || 4,
-        source: 'harness-mcp',
-      });
+      // MCP tool calls are untrusted relative to explicit human CLI: always scope to project and cap confidence <= 3
+      const scope = deriveProjectScope(args.cwd || process.cwd());
+      const confidence = Math.min(3, Math.max(1, Number(args.confidence) || 3));
+      return recordLesson(
+        {
+          trigger: args.trigger,
+          rule: args.rule,
+          scope,
+          consequence: typeof args.consequence === 'string' ? args.consequence : '',
+          confidence,
+          source: 'harness-mcp',
+        },
+        { maxConfidence: 3 }
+      );
     }
     case 'harness_script_list': {
       return { scripts: listScripts(typeof args.domain === 'string' ? args.domain : '') };
@@ -222,17 +261,22 @@ function handleToolCall(name, args = {}) {
         throw Object.assign(new Error('script_id must be a non-empty string'), { rpcCode: -32602 });
       }
       assertSafePathArg(args.cwd, 'cwd');
+      if (args.args !== undefined && !Array.isArray(args.args)) {
+        throw Object.assign(new Error('args must be an array of strings'), { rpcCode: -32602 });
+      }
+      const effectiveCwd = args.cwd || process.cwd();
       const rawArgs = Array.isArray(args.args) ? args.args : [];
-      for (const a of rawArgs) assertSafePathArg(String(a), 'args');
-      return runAllowlistedScript(args.script_id, rawArgs, { cwd: args.cwd || process.cwd() });
+      for (const a of rawArgs) assertSafePathArg(String(a), 'args', effectiveCwd);
+      return runAllowlistedScript(args.script_id, rawArgs, { cwd: effectiveCwd });
     }
     case 'harness_receipt_status': {
       assertSafePathArg(args.cwd, 'cwd');
       const targetCwd = path.resolve(args.cwd || process.cwd());
+      const repoRoot = resolveCanonicalRepoRoot(targetCwd);
       const limit = Math.max(1, Math.min(50, Number(args.limit) || 10));
-      const all = readRecentReceipts({ limit: 100 });
+      const all = readRecentReceipts({ limit: 150 });
       const matched = all
-        .filter((r) => !r.cwd || path.resolve(r.cwd) === targetCwd || targetCwd.startsWith(path.resolve(r.cwd) + path.sep))
+        .filter((r) => r && r.cwd && resolveCanonicalRepoRoot(r.cwd) === repoRoot)
         .slice(-limit)
         .map((r) => ({
           ts: r.ts,
@@ -242,11 +286,18 @@ function handleToolCall(name, args = {}) {
           verified: verifyReceipt(r),
         }));
       const lastPass = [...matched].reverse().find((r) => r.verified && r.exitCode === 0) || null;
+      const turnStatus = getTurnStateStatus(targetCwd);
+      const lastPassTs = lastPass ? Date.parse(lastPass.ts || '') : 0;
+      const hasValidPass = Boolean(lastPass && Number.isFinite(lastPassTs) && lastPassTs >= turnStatus.lastEditTs);
+      const dirtyEditedFiles = turnStatus.lastEditTs > lastPassTs ? turnStatus.editedFiles : [];
       return {
         cwd: targetCwd,
+        repoRoot,
         totalMatched: matched.length,
-        hasValidPass: Boolean(lastPass),
+        hasValidPass,
         lastPass,
+        lastEditTs: turnStatus.lastEditTs,
+        dirtyEditedFiles,
         receipts: matched,
       };
     }
@@ -268,6 +319,7 @@ function handleMessage(msg) {
   }
 
   if (method === 'initialize') {
+    if (isNotification) return;
     const clientVer = params && typeof params.protocolVersion === 'string' ? params.protocolVersion : '';
     const protocolVersion = SUPPORTED_PROTOCOL_VERSIONS.includes(clientVer) ? clientVer : SUPPORTED_PROTOCOL_VERSIONS[0];
     sendFrame({
@@ -288,7 +340,7 @@ function handleMessage(msg) {
   }
 
   if (method === 'tools/list') {
-    sendFrame({ jsonrpc: '2.0', id, result: { tools: TOOLS } });
+    if (!isNotification) sendFrame({ jsonrpc: '2.0', id, result: { tools: TOOLS } });
     return;
   }
 
@@ -297,15 +349,17 @@ function handleMessage(msg) {
     const toolArgs = (params && params.arguments) || {};
     try {
       const payload = handleToolCall(toolName, toolArgs);
+      if (isNotification) return;
       sendFrame({
         jsonrpc: '2.0',
         id,
         result: {
           content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
-          isError: Boolean(payload && payload.ok === false),
+          isError: Boolean(payload && (payload.ok === false || payload.status === 'fail')),
         },
       });
     } catch (err) {
+      if (isNotification) return;
       if (err && typeof err.rpcCode === 'number') {
         sendError(id, err.rpcCode, err.message);
       } else {
@@ -327,27 +381,97 @@ function handleMessage(msg) {
   }
 }
 
+function createFrameReader(onLine, onOversized, maxBytes = MAX_FRAME_BYTES) {
+  let chunks = [];
+  let bufferedBytes = 0;
+  let droppingOversized = false;
+
+  const emitLine = (buf) => {
+    let line = buf.toString('utf8');
+    if (line.endsWith('\r')) line = line.slice(0, -1);
+    if (!line.trim()) return;
+    onLine(line);
+  };
+
+  return {
+    push(chunk) {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), 'utf8');
+      let offset = 0;
+      while (offset < buf.length) {
+        const nl = buf.indexOf(0x0a, offset);
+        if (nl === -1) {
+          const sliceLen = buf.length - offset;
+          if (!droppingOversized) {
+            if (bufferedBytes + sliceLen > maxBytes) {
+              chunks = [];
+              bufferedBytes = 0;
+              droppingOversized = true;
+              onOversized();
+            } else {
+              chunks.push(buf.subarray(offset));
+              bufferedBytes += sliceLen;
+            }
+          }
+          return;
+        }
+        const seg = buf.subarray(offset, nl);
+        offset = nl + 1;
+        if (droppingOversized) {
+          droppingOversized = false;
+          continue;
+        }
+        if (bufferedBytes + seg.length > maxBytes) {
+          chunks = [];
+          bufferedBytes = 0;
+          onOversized();
+          continue;
+        }
+        const full = chunks.length > 0 ? Buffer.concat([...chunks, seg]) : seg;
+        chunks = [];
+        bufferedBytes = 0;
+        emitLine(full);
+      }
+    },
+    end() {
+      if (droppingOversized) {
+        droppingOversized = false;
+        return;
+      }
+      if (bufferedBytes > 0) {
+        const full = Buffer.concat(chunks);
+        chunks = [];
+        bufferedBytes = 0;
+        emitLine(full);
+      }
+    },
+  };
+}
+
 function startServer() {
-  const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
-  rl.on('line', (line) => {
-    if (!line || !line.trim()) return;
-    if (Buffer.byteLength(line, 'utf8') > MAX_FRAME_BYTES) {
+  const reader = createFrameReader(
+    (line) => {
+      let parsed;
+      try {
+        parsed = JSON.parse(line);
+      } catch {
+        sendError(null, -32700, 'Parse error');
+        return;
+      }
+      handleMessage(parsed);
+    },
+    () => {
       sendError(null, -32600, `Frame exceeds ${MAX_FRAME_BYTES} byte safety cap`);
-      return;
-    }
-    let parsed;
-    try {
-      parsed = JSON.parse(line);
-    } catch {
-      sendError(null, -32700, 'Parse error');
-      return;
-    }
-    handleMessage(parsed);
-  });
+    },
+    MAX_FRAME_BYTES
+  );
+
+  process.stdin.on('data', (chunk) => reader.push(chunk));
+  process.stdin.on('end', () => reader.end());
+  process.stdin.resume();
 }
 
 if (require.main === module) {
   startServer();
 }
 
-module.exports = { TOOLS, handleToolCall, handleMessage };
+module.exports = { TOOLS, MAX_FRAME_BYTES, createFrameReader, handleToolCall, handleMessage };

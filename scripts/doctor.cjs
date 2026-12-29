@@ -327,7 +327,7 @@ function runDoctor(opts = {}) {
 
   const claudeHooks = checkHooksJson(
     path.join(home, '.claude', 'settings.json'),
-    ['SessionStart', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'PreCompact', 'Stop'],
+    ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'PreCompact', 'Stop'],
     bridgePath
   );
   checks.push({
@@ -355,7 +355,7 @@ function runDoctor(opts = {}) {
     : 0;
   const codexHooks = checkHooksJson(
     path.join(home, '.codex', 'hooks.json'),
-    ['SessionStart', 'PreToolUse', 'PostToolUse', 'Stop'],
+    ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Stop'],
     bridgePath
   );
   const codexTomlPath = path.join(home, '.codex', 'config.toml');

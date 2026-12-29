@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "description": "Unified MCP Server & Local CLI Accelerator Registry for Harness Kit v4.5 (Antigravity, Claude Code, Codex CLI, Orca)",
+  "description": "Unified MCP Server & Local CLI Accelerator Registry for Harness Kit v5.0 (Antigravity, Claude Code, Codex CLI, Orca)",
   "servers": {
     "harness": {
       "transport": "mcp-stdio",

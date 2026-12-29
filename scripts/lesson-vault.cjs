@@ -8,6 +8,7 @@ const { execFileSync } = require('node:child_process');
 const { resolveStateDir, loadConfig, saveConfig } = require('./pack-manager.cjs');
 const {
   resolveMemoryDir,
+  sanitizeScope,
   sanitizeAndRedact,
   truncateClean,
   writeFileAtomic,
@@ -15,7 +16,7 @@ const {
 } = require('./memory-engine.cjs');
 
 const VAULT_REMOTE_URL = 'https://github.com/nguynbon03/lesson-everyday';
-const CACHE_SCHEMA_VERSION = 2;
+const CACHE_SCHEMA_VERSION = 3;
 
 const DOMAIN_TOPIC_MAP = {
   fe: ['frontend-vue3'],
@@ -283,14 +284,15 @@ function buildVaultIndex(vaultDir, precomputedStats) {
     const topic = path.relative(canonRoot, absPath).split(path.sep)[0] || 'general';
     const head = fs.readFileSync(absPath, 'utf8').slice(0, 2200);
     const meta = parseCanonFrontmatter(head);
-    const source = sanitizeAndRedact(meta.source || '', 300);
+    const rawSource = sanitizeAndRedact(meta.source || '', 300).trim();
+    const source = /^https?:\/\/[^\s()<>"]+$/i.test(rawSource) ? rawSource : '';
     if (/youtu\.?be/i.test(source)) youtubeCount++;
     else if (/github\.com/i.test(source)) githubCount++;
 
     topicCounts[topic] = (topicCounts[topic] || 0) + 1;
     lessons.push({
-      slug: meta.slug || path.basename(absPath, '.md'),
-      topic: meta.topic || topic,
+      slug: sanitizeScope(meta.slug || path.basename(absPath, '.md'), path.basename(absPath, '.md')),
+      topic: sanitizeScope(meta.topic || topic, 'general'),
       title: sanitizeAndRedact(meta.title || path.basename(absPath, '.md'), 220),
       source,
       author: sanitizeAndRedact(meta.author || '', 100),

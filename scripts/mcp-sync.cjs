@@ -403,10 +403,14 @@ function syncCoreMcps(opts = {}) {
   const stateOpts = { home: opts.home, stateDir: opts.stateDir };
   const isCustomHome = Boolean(opts.home);
 
-  const agyConfigMcp = mergeJsonMcpFile(path.join(home, '.gemini', 'config', 'mcp_config.json'), 'antigravity', stateOpts, isCustomHome);
+  const agyConfigPath = path.join(home, '.gemini', 'config', 'mcp_config.json');
+  const claudeConfigPath = path.join(home, '.claude.json');
+  const codexConfigPath = path.join(home, '.codex', 'config.toml');
+
+  const agyConfigMcp = mergeJsonMcpFile(agyConfigPath, 'antigravity', stateOpts, isCustomHome || fs.existsSync(path.dirname(agyConfigPath)));
   const agyAppMcp = mergeJsonMcpFile(path.join(home, '.gemini', 'antigravity', 'mcp_config.json'), 'antigravity', stateOpts, false);
-  const claudeMcp = mergeJsonMcpFile(path.join(home, '.claude.json'), 'claude', stateOpts, isCustomHome);
-  const codexMcp = mergeCodexTomlMcp(path.join(home, '.codex', 'config.toml'), stateOpts, isCustomHome);
+  const claudeMcp = mergeJsonMcpFile(claudeConfigPath, 'claude', stateOpts, isCustomHome || fs.existsSync(path.join(home, '.claude')));
+  const codexMcp = mergeCodexTomlMcp(codexConfigPath, stateOpts, isCustomHome || fs.existsSync(path.dirname(codexConfigPath)));
 
   return {
     availableCore: Object.keys(getCoreMcpSpecs('antigravity')),

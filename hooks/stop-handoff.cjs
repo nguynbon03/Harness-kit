@@ -6,6 +6,7 @@ const { readStdinSync } = require('./lib/stdin.cjs');
 const { resolveStateDir } = require('../scripts/pack-manager.cjs');
 const { saveHandoff, isEphemeralCwd, writeFileAtomic } = require('../scripts/memory-engine.cjs');
 const { resolvePending } = require('./lib/exit-code.cjs');
+const { checkStopVerificationGate } = require('./lib/turn-state.cjs');
 
 const TARGET = process.env.HARNESS_BRIDGE_TARGET || '';
 const IS_AGY_ENV = TARGET === 'antigravity' || (!TARGET && Boolean(process.env.PLUGIN_ROOT));
@@ -25,6 +26,7 @@ function main() {
   const payload = readPayload();
   const event = payload.hookEventName || payload.hook_event_name || process.env.HARNESS_HOOK_EVENT || 'Stop';
   const cwd = (typeof payload.cwd === 'string' && payload.cwd) ? payload.cwd : process.cwd();
+  const sessionId = String(payload.session_id || payload.conversationId || '');
   const isAgy = IS_AGY_ENV || Boolean(payload.conversationId);
 
   // Flush any deferred Antigravity verification receipts at end of turn
@@ -32,8 +34,26 @@ function main() {
     resolvePending();
   }
 
-  // Persist cross-harness handoff snapshot on Stop/PreCompact (ephemeral empty scratch dirs are skipped automatically)
-  saveHandoff({ cwd, event });
+  // Deterministic Stop Verification Gate (reuses HMAC receipt ledger; bounded max 2 blocks, honors stop_hook_active)
+  let unverifiedSummary = '';
+  const stopHookActive = payload.stop_hook_active === true || payload.stopHookActive === true;
+  if (event === 'Stop' && !stopHookActive) {
+    const gate = checkStopVerificationGate(cwd, { sessionId });
+    if (gate.shouldBlock) {
+      if (!isAgy) {
+        saveHandoff({ cwd, event, summary: `[BLOCKED_STOP] Unverified edits: ${(gate.editedFiles || []).join(', ')}` });
+        process.stdout.write(JSON.stringify({ decision: 'block', reason: gate.reason }) + '\n');
+        return;
+      }
+      unverifiedSummary = `[UNVERIFIED_CODE_EDIT] Edited ${(gate.editedFiles || []).join(', ')} without fresh exit-0 receipt`;
+    }
+  }
+
+  // Persist cross-harness handoff snapshot on Stop/PreCompact (clear stale [BLOCKED_STOP] summary on clean Stop)
+  saveHandoff(
+    { cwd, event, summary: unverifiedSummary },
+    { clearGateSummary: event === 'Stop' && !unverifiedSummary }
+  );
 
   if (event === 'PreCompact' && !isEphemeralCwd(cwd)) {
     const stateDir = resolveStateDir();

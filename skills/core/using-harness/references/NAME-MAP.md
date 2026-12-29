@@ -1,4 +1,4 @@
-# Upstream Skill & Command Name Map (`Harness Kit v4.5`)
+# Upstream Skill & Command Name Map (`Harness Kit v5.0`)
 
 Verbatim playbooks under `references/` preserve their original upstream author wording. Whenever an upstream reference mentions an external skill or command name, resolve it directly using this table:
 

@@ -503,11 +503,15 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
     """
     base_dir = Path(output_dir) if output_dir else Path.cwd()
     
-    # Use project name for project-specific folder
+    # Use project name for project-specific folder (strictly sanitized against path traversal)
+    import re as _re
     project_name = design_system.get("project_name", "default")
-    project_slug = project_name.lower().replace(' ', '-')
+    project_slug = _re.sub(r"[^a-z0-9._-]+", "-", project_name.lower().replace(" ", "-")).strip(".-") or "default"
     
-    design_system_dir = base_dir / "design-system" / project_slug
+    design_system_dir = (base_dir / "design-system" / project_slug).resolve()
+    ds_root = (base_dir / "design-system").resolve()
+    if design_system_dir != ds_root and ds_root not in design_system_dir.parents:
+        raise ValueError(f"Invalid project name outside design-system root: {project_name}")
     pages_dir = design_system_dir / "pages"
     
     created_files = []
@@ -516,7 +520,9 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
     design_system_dir.mkdir(parents=True, exist_ok=True)
     pages_dir.mkdir(parents=True, exist_ok=True)
     
-    master_file = design_system_dir / "MASTER.md"
+    master_file = (design_system_dir / "MASTER.md").resolve()
+    if design_system_dir not in master_file.parents:
+        raise ValueError("Invalid MASTER.md path outside design-system root")
     
     # Generate and write MASTER.md
     master_content = format_master_md(design_system)
@@ -526,7 +532,10 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
     
     # If page is specified, create page override file with intelligent content
     if page:
-        page_file = pages_dir / f"{page.lower().replace(' ', '-')}.md"
+        page_slug = _re.sub(r"[^a-z0-9._-]+", "-", page.lower().replace(" ", "-")).strip(".-") or "page"
+        page_file = (pages_dir / f"{page_slug}.md").resolve()
+        if pages_dir.resolve() not in page_file.parents:
+            raise ValueError(f"Invalid page name outside pages root: {page}")
         page_content = format_page_override_md(design_system, page, page_query)
         with open(page_file, 'w', encoding='utf-8') as f:
             f.write(page_content)

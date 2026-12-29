@@ -10,6 +10,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -84,7 +85,7 @@ for (const f of files) {
 
 const perfPy = join(__dirname, 'vendor/databases/db_performance_check.py');
 if (existsSync(perfPy)) {
-  const r = spawnSync('python3', ['-B', '-c', "import ast, sys; ast.parse(open(sys.argv[1], 'rb').read(), sys.argv[1])", perfPy], { encoding: 'utf8' });
+  const r = spawnSync('python3', ['-I', '-B', '-c', "import ast, sys; ast.parse(open(sys.argv[1], 'rb').read(), sys.argv[1])", perfPy], { encoding: 'utf8', cwd: tmpdir() });
   if (r.status !== 0) { console.error(`FAIL: py_compile ${perfPy}: ${r.stderr}`); fail += 1; }
   else console.log('PASS: db_performance_check.py syntax valid');
 }

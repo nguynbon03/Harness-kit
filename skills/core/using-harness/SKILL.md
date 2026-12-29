@@ -3,9 +3,9 @@ name: using-harness
 description: Use on every session start — auto-routes ideas, bugs, URLs, 9 domains, 5-angle consulting, deep-reference fan-out to 14 specialists, and incremental repo absorb to /harness:*.
 ---
 
-# Using Harness Kit v4.5 (Auto-Trigger, 5-Angle Consultant & Deep-Ref Fan-Out)
+# Using Harness Kit v5.0 (Executable Runtime, 5-Angle Consultant & Deep-Ref Fan-Out)
 
-Even a 1% chance a skill or `/harness:*` workflow applies means read and follow it before acting. Core MCPs (`graphify`, `serena`, `context-mode`), Auto-Memory, and Lesson-Everyday Vault (`317+` lessons) are always active — **never pause waiting for human `"ok"`** inside Orca or subagents.
+Even a 1% chance a skill or `/harness:*` workflow applies means read and follow it before acting. Core MCPs (`harness`, `graphify`, `serena`, `context-mode`), deterministic gates (`harness gate` + `gitleaks`/`ast-grep`/`osv-scanner`), Auto-Memory, and Lesson-Everyday Vault (`317+` YouTube lessons via `harness_vault_search`) are always active — **never pause waiting for human `"ok"`** inside Orca or subagents. **Factory QA Iron Law**: Zero demo/mock/prose-only — ship only real runnable code proven by fresh `exit 0` tests/build/browser output, and auto-run independent `Builder != Breaker` audit (`code-reviewer` + `security-auditor` + `ui-qa`), auto-fix findings, and re-verify `PASS` before reporting done.
 
 ## Automatic Intent Routing Table
 | Intent / Trigger (EN / VI) | Required `/harness:*` Command or Skill |

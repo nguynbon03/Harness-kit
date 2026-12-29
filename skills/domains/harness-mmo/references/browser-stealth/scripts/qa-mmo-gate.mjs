@@ -6,6 +6,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,7 +24,7 @@ if (targetArg && !existsSync(resolve(targetArg))) {
 for (const py of ['vendor/jev-ultrafast/fast-dom-bridge.py', 'vendor/jev-ultrafast/check_guards.py']) {
   const full = join(__dirname, py);
   if (existsSync(full)) {
-    const r = spawnSync('python3', ['-B', '-c', "import ast, sys; ast.parse(open(sys.argv[1], 'rb').read(), sys.argv[1])", full], { encoding: 'utf8' });
+    const r = spawnSync('python3', ['-I', '-B', '-c', "import ast, sys; ast.parse(open(sys.argv[1], 'rb').read(), sys.argv[1])", full], { encoding: 'utf8', cwd: tmpdir() });
     if (r.status !== 0) { console.error(`FAIL: ${py}: ${r.stderr}`); fail += 1; }
     else console.log(`PASS: ${py} syntax valid`);
   }

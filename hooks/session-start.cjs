@@ -127,7 +127,7 @@ function main() {
   const mcpSummary = activeCore.length > 0 ? activeCore.join(', ') : 'none detected locally';
   const mcpLine = `Auto-Active MCPs: ${mcpSummary}.${projHints.length ? ' Detected in workspace: ' + projHints.join(' | ') + '.' : ' Use graphify/serena automatically on unfamiliar repos without waiting to be asked.'}`;
 
-  const header = `[HarnessKit v4.5] Auto-Pipeline, 5-Angle Consultant, Deep-Ref Fan-Out, Autonomous Execution, Auto-Memory, Lesson-Everyday Vault & Core MCPs Active | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
+  const header = `[HarnessKit v5.0] Executable Runtime (harness MCP, gate/ast-grep/gitleaks/osv-scanner, Stop HMAC Gate, Doom-Loop Breaker), Zero-Mock/Exit-0 Proof, Auto Builder!=Breaker Audit Loop, 5-Angle Consultant, Deep-Ref Fan-Out, Auto-Memory & Vault Active | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
   // Guarantee total SessionStart payload stays safely under Claude Code's 10,000-char context cap
   const MAX_SESSION_START_CHARS = 9500;
   const fixedChars = header.length + mcpLine.length + bootstrap.length + 6;

@@ -21,8 +21,11 @@ function sleepMs(ms) {
 }
 
 function ensureDir(dir) {
+  assertNotSymlink(dir);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  try { fs.chmodSync(dir, 0o700); } catch {}
+  try {
+    if (!fs.lstatSync(dir).isSymbolicLink()) fs.chmodSync(dir, 0o700);
+  } catch {}
 }
 
 function assertNotSymlink(filePath) {
@@ -100,11 +103,15 @@ function redactSecrets(input) {
   let s = String(input || '');
   s = s.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g, '[REDACTED_PEM]');
   s = s.replace(/\bsk-[a-zA-Z0-9_-]{20,}\b/g, '[REDACTED_KEY]');
+  s = s.replace(/\b(?:sk|rk)_(?:live|test)_[a-zA-Z0-9]{16,}\b/g, '[REDACTED_STRIPE]');
+  s = s.replace(/\bwhsec_[a-zA-Z0-9]{16,}\b/g, '[REDACTED_WEBHOOK]');
+  s = s.replace(/\bSG\.[a-zA-Z0-9_-]{16,}\.[a-zA-Z0-9_-]{16,}\b/g, '[REDACTED_KEY]');
+  s = s.replace(/\bnpm_[a-zA-Z0-9]{20,}\b/g, '[REDACTED_TOKEN]');
   s = s.replace(/\bgh[pousr]_[a-zA-Z0-9]{20,}\b/g, '[REDACTED_TOKEN]');
   s = s.replace(/\bgithub_pat_[a-zA-Z0-9_]{20,}\b/g, '[REDACTED_TOKEN]');
   s = s.replace(/\bglpat-[a-zA-Z0-9_-]{20,}\b/g, '[REDACTED_TOKEN]');
   s = s.replace(/\bxox[baprs]-[a-zA-Z0-9-]{10,}\b/g, '[REDACTED_TOKEN]');
-  s = s.replace(/\bAKIA[0-9A-Z]{16}\b/g, '[REDACTED_AWS]');
+  s = s.replace(/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g, '[REDACTED_AWS]');
   s = s.replace(/\bAIza[0-9A-Za-z_-]{35}\b/g, '[REDACTED_GOOGLE]');
   s = s.replace(/\beyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\b/g, '[REDACTED_JWT]');
   s = s.replace(/(:\/\/[^/\s:@]+:)[^/\s@]+(@)/g, '$1[REDACTED]$2');
@@ -129,6 +136,7 @@ function truncateClean(input, maxLen = 200) {
 
 function sanitizeAndRedact(input, maxLen = 500) {
   const cleaned = redactSecrets(input)
+    .replace(/[\p{Cf}\u{E0000}-\u{E007F}]/gu, '')
     .replace(/[\r\n\t\x00-\x1F\x7F]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -318,6 +326,14 @@ const DEFAULT_SEED_LESSONS = [
     confidence: 5,
     source: 'harness-kit:v4.5',
   },
+  {
+    scope: 'global',
+    trigger: 'building, fixing, or shipping any non-trivial feature or codebase change',
+    rule: 'Zero demo/mock/prose-only — deliver real runnable code proven by fresh exit-0 tests/build/browser checks, and ALWAYS auto-run independent Builder!=Breaker audit (code-reviewer + security-auditor + ui-qa), auto-fix all verified findings, and re-verify PASS before reporting done',
+    consequence: 'Turns Harness Kit into a pre-audited factory so shipped deliverables are production-verified instead of forcing the user to manually QA',
+    confidence: 5,
+    source: 'harness-kit:v5.0-CORE#section-1-11',
+  },
 ];
 
 function seedIfMissingUnlocked(memDir) {
@@ -361,8 +377,9 @@ function recordLesson({ trigger, rule, consequence = '', scope = 'global', confi
     const normTrig = normalizeKey(cleanTrigger);
     const normRule = normalizeKey(cleanRule);
     const cleanScope = sanitizeScope(scope, 'global');
+    const maxConf = Math.max(1, Math.min(5, Number.isFinite(Number(opts.maxConfidence)) ? Number(opts.maxConfidence) : 5));
     const numericConf = Number(confidence);
-    const clampedConf = Math.max(1, Math.min(5, Number.isFinite(numericConf) ? numericConf : 3));
+    const clampedConf = Math.max(1, Math.min(maxConf, Number.isFinite(numericConf) ? numericConf : 3));
     const cleanCons = sanitizeAndRedact(consequence, 240);
     const cleanSource = sanitizeAndRedact(source || 'session', 160);
 
@@ -371,13 +388,28 @@ function recordLesson({ trigger, rule, consequence = '', scope = 'global', confi
     );
     let saved;
     if (existing) {
-      existing.hits = (existing.hits || 1) + 1;
-      existing.confidence = Math.min(5, Math.max(existing.confidence || 3, clampedConf) + 1);
-      existing.rule = cleanRule;
-      if (cleanCons) existing.consequence = cleanCons;
-      if (cleanSource) existing.source = cleanSource;
-      existing.updatedAt = now;
-      saved = existing;
+      if ((existing.confidence || 3) > maxConf) {
+        if (
+          normalizeKey(existing.rule) !== normRule ||
+          (cleanCons && normalizeKey(cleanCons) !== normalizeKey(existing.consequence || ''))
+        ) {
+          throw new Error(
+            `Refusing to overwrite higher-confidence lesson (c=${existing.confidence}) from capped caller (maxConfidence=${maxConf})`
+          );
+        }
+        existing.hits = (existing.hits || 1) + 1;
+        existing.updatedAt = now;
+        saved = existing;
+      } else {
+        existing.hits = (existing.hits || 1) + 1;
+        const nextConf = Math.min(maxConf, Math.max(existing.confidence || 3, clampedConf) + 1);
+        existing.confidence = Math.max(1, Math.min(maxConf, nextConf));
+        existing.rule = cleanRule;
+        if (cleanCons) existing.consequence = cleanCons;
+        if (cleanSource) existing.source = cleanSource;
+        existing.updatedAt = now;
+        saved = existing;
+      }
     } else {
       saved = {
         id: `L-${crypto.randomBytes(4).toString('hex')}`,
@@ -595,18 +627,24 @@ function saveHandoff({ cwd = process.cwd(), summary = '', nextSteps = '', event 
     const cleanSummary = sanitizeAndRedact(summary, 300);
     const cleanNext = sanitizeAndRedact(nextSteps, 300);
     const ephemeral = isEphemeralCwd(resolvedCwd);
+    const hadGateSummary = /^\[(?:BLOCKED_STOP|UNVERIFIED_CODE_EDIT)\]/.test(existing.summary || '');
+    const clearingGate = Boolean(opts.clearGateSummary && hadGateSummary && !cleanSummary);
 
-    // Skip ephemeral scratch dirs unless explicit summary/nextSteps or allowEphemeral is provided
-    if (ephemeral && !cleanSummary && !cleanNext && !opts.allowEphemeral) {
+    // Skip ephemeral scratch dirs unless explicit summary/nextSteps, clearing a prior gate block, or allowEphemeral is provided
+    if (ephemeral && !cleanSummary && !cleanNext && !clearingGate && !opts.allowEphemeral) {
       pruneHandoffsUnlocked(handoffsDir, opts);
       return { skipped: true, reason: 'ephemeral-empty', scope, cwd: resolvedCwd };
     }
 
     const git = readGitQuickInfo(resolvedCwd);
-    const hasContent = Boolean(git.branch || cleanSummary || cleanNext || existing.summary || existing.nextSteps);
+    const prevSummary = clearingGate ? '' : (existing.summary || '');
+    const hasContent = Boolean(git.branch || cleanSummary || cleanNext || prevSummary || existing.nextSteps);
     if (event !== 'manual' && !hasContent) {
+      if (clearingGate && fs.existsSync(filePath)) {
+        try { fs.unlinkSync(filePath); } catch {}
+      }
       pruneHandoffsUnlocked(handoffsDir, opts);
-      return { skipped: true, reason: 'non-git-empty', scope, cwd: resolvedCwd };
+      return { skipped: true, reason: clearingGate ? 'cleared-gate-empty' : 'non-git-empty', scope, cwd: resolvedCwd };
     }
 
     ensureDir(handoffsDir);
@@ -617,7 +655,7 @@ function saveHandoff({ cwd = process.cwd(), summary = '', nextSteps = '', event 
       branch: git.branch || existing.branch || '',
       dirtyCount: git.dirtyCount,
       dirtySample: git.dirtySample,
-      summary: cleanSummary || existing.summary || '',
+      summary: cleanSummary || prevSummary,
       nextSteps: cleanNext || existing.nextSteps || '',
       updatedAt: new Date().toISOString(),
     };

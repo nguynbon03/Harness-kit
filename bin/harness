@@ -35,10 +35,10 @@ const argv = process.argv.slice(2);
 const [cmd, sub, arg] = argv;
 
 function printHelp() {
-  console.log(`Harness Kit CLI v4.5.0
+  console.log(`Harness Kit CLI v5.0.0
 
 Usage:
-  harness install                                       Sync /harness:* commands, MCPs (graphify/serena/context-mode), gstack, Auto-Memory & Vault
+  harness install                                       Sync /harness:* commands, MCPs (harness/graphify/serena/context-mode), gstack, Auto-Memory & Vault
   harness update [--tools]                              Auto-sync Harness Kit, Lesson Vault, Core MCPs & 4 harnesses (--tools also upgrades graphify/serena/agent-reach/context-mode)
   harness doctor                                        Audit health, ALL-repo links (0 404s), Core MCPs, Auto-Memory, Vault & 15 CLIs
   harness verify                                        Validate all workflows, domains, core skills, agents & CORE.md
@@ -61,7 +61,7 @@ try {
 
   if (cmd === 'install') {
     const res = installAll();
-    console.log(`Installed Harness Kit v4.5 across Antigravity, Claude Code, Codex, and Orca:`);
+    console.log(`Installed Harness Kit v5.0 across Antigravity, Claude Code, Codex, and Orca:`);
     console.log(`  • Workflows (/harness:*):  ${res.workflows}`);
     console.log(`  • Domains   (/harness:*):  ${res.domains} (${res.enabledDomains.join(', ')})`);
     console.log(`  • Core skills:             ${res.coreSkills}`);
@@ -102,7 +102,7 @@ try {
     if (g.ran) {
       console.log(`  [${g.ok ? 'OK' : 'WARN'}] Workspace graphify update: ${g.detail}`);
     }
-    console.log('=== 3. Auto-Enabling Core MCPs (graphify, serena, context-mode) & All 4 Harnesses ===');
+    console.log('=== 3. Auto-Enabling Core MCPs (harness, graphify, serena, context-mode) & All 4 Harnesses ===');
     const mcp = syncCoreMcps();
     console.log(`  [OK] Core MCPs: ${mcp.availableCore.join(', ')}`);
     const res = installAll();

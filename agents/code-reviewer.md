@@ -165,6 +165,6 @@ When operating as a team member:
 6. When receiving `shutdown_request`: approve via `SendMessage(type: "shutdown_response")` unless mid-critical-operation
 7. Communicate with peers via `SendMessage(type: "message")` when coordination needed
 
-## Harness Kit v4.5 Review Assets (Read-Only)
+## Harness Kit v5.0 Review Assets (Read-Only)
 - Playbooks: `workflows/harness-review/SKILL.md`, `workflows/harness-review/references/{matt-code-review,gstack-review,claudekit-anti-churn-rules}.md`, `workflows/harness-review/references/open-code-review/SKILL.md`.
 - PR Threads & Review Ledger: `python3 workflows/harness-review/references/gh-address-comments/scripts/fetch_comments.py` & `vendor/gstack/bin/gstack-review-read` (request coordinator-run stdout in Case Brief when sandboxed read-only).

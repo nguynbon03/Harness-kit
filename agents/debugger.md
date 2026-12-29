@@ -168,6 +168,6 @@ When operating as a team member:
 6. When receiving `shutdown_request`: approve via `SendMessage(type: "shutdown_response")` unless mid-critical-operation
 7. Communicate with peers via `SendMessage(type: "message")` when coordination needed
 
-## Harness Kit v4.5 Debugging Assets & Scripts
+## Harness Kit v5.0 Debugging Assets & Scripts
 - Playbooks: `workflows/harness-fix/SKILL.md`, `skills/core/systematic-debugging/SKILL.md` (+ `references/{root-cause-tracing,condition-based-waiting,defense-in-depth}.md`).
 - Bundled Scripts: `bash workflows/harness-fix/scripts/find-polluter.sh` (test pollution bisector), `node skills/domains/harness-mmo/references/rea-reverse/scripts/rea-reverse-gate.mjs --self-check`, and `harness memory recall "<error>"` before hypothesizing.

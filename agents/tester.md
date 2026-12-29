@@ -161,6 +161,6 @@ When operating as a team member:
 6. When receiving `shutdown_request`: approve via `SendMessage(type: "shutdown_response")` unless mid-critical-operation
 7. Communicate with peers via `SendMessage(type: "message")` when coordination needed
 
-## Harness Kit v4.5 Testing Assets & Scripts
+## Harness Kit v5.0 Testing Assets & Scripts
 - Playbooks: `skills/core/tdd/SKILL.md` (+ `references/{tests,mocking,writing-good-tests}.md`), `skills/core/verification-gate/SKILL.md`, `skills/domains/harness-fe/references/web-testing/SKILL.md`.
 - Bundled Scripts (Execute `exit 0`): `node skills/domains/harness-fe/references/web-testing/scripts/{init-playwright,analyze-test-results}.js`, `node skills/domains/harness-mmo/references/browser-stealth/scripts/qa-mmo-gate.mjs --self-check`.

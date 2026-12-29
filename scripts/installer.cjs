@@ -410,16 +410,13 @@ function mergeClaudeHooks(settingsPath, bridgePath, preloadedCfg, stateOpts) {
 
   const mapping = [
     ['SessionStart', 'session-start', null],
+    ['UserPromptSubmit', 'user-prompt', null],
     ['PreToolUse', 'pre-tool', '*'],
-    ['PostToolUse', 'post-tool', 'Bash'],
+    ['PostToolUse', 'post-tool', 'Bash|Write|Edit|MultiEdit'],
     ['PostToolUseFailure', 'post-tool', 'Bash'],
     ['PreCompact', 'pre-compact', null],
     ['Stop', 'stop', null],
   ];
-
-  if (Array.isArray(cfg.hooks.UserPromptSubmit)) {
-    cfg.hooks.UserPromptSubmit = stripManagedHooks(cfg.hooks.UserPromptSubmit, bridgePath);
-  }
 
   const nodeBin = shellQuote(resolveStableNodeBin());
   for (const [event, mode, matcher] of mapping) {
@@ -439,12 +436,9 @@ function mergeCodexHooks(hooksPath, bridgePath, preloadedCfg, stateOpts) {
   const cfg = preloadedCfg || readJsonObject(hooksPath);
   if (!cfg.hooks || typeof cfg.hooks !== 'object') cfg.hooks = {};
 
-  if (Array.isArray(cfg.hooks.UserPromptSubmit)) {
-    cfg.hooks.UserPromptSubmit = stripManagedHooks(cfg.hooks.UserPromptSubmit, bridgePath);
-  }
-
   const mapping = [
     ['SessionStart', 'session-start', null],
+    ['UserPromptSubmit', 'user-prompt', null],
     ['PreToolUse', 'pre-tool', '*'],
     ['PostToolUse', 'post-tool', '*'],
     ['Stop', 'stop', null],

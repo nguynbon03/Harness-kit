@@ -196,6 +196,23 @@ function checkNormalizedPath(normalized) {
   return null;
 }
 
+function resolveNearestRealpath(target) {
+  let cur = target;
+  const tail = [];
+  for (let i = 0; i < 64; i++) {
+    try {
+      const real = fs.realpathSync(cur);
+      return tail.length ? path.join(real, ...tail.reverse()) : real;
+    } catch {
+      const parent = path.dirname(cur);
+      if (parent === cur) return target;
+      tail.push(path.basename(cur));
+      cur = parent;
+    }
+  }
+  return target;
+}
+
 function isSensitivePath(filePath, baseCwd = '') {
   if (!filePath || typeof filePath !== 'string') return null;
   const cleaned = filePath.trim().replace(/^file:\/\//i, '');
@@ -206,12 +223,18 @@ function isSensitivePath(filePath, baseCwd = '') {
   const directHit = checkNormalizedPath(normalized);
   if (directHit) return directHit;
 
-  const candidateForRealpath =
-    !path.isAbsolute(expanded) && baseCwd ? path.resolve(baseCwd, expanded) : expanded;
+  const candidateAbs = !path.isAbsolute(expanded)
+    ? path.resolve(baseCwd || process.cwd(), expanded)
+    : expanded;
+  const absNorm = path.posix.normalize(candidateAbs.replace(/\\/g, '/'));
+  if (absNorm !== normalized) {
+    const absHit = checkNormalizedPath(absNorm);
+    if (absHit) return absHit;
+  }
 
   try {
-    const resolved = path.posix.normalize(fs.realpathSync(candidateForRealpath).replace(/\\/g, '/'));
-    if (resolved !== normalized) {
+    const resolved = path.posix.normalize(resolveNearestRealpath(candidateAbs).replace(/\\/g, '/'));
+    if (resolved !== normalized && resolved !== absNorm) {
       const resolvedHit = checkNormalizedPath(resolved);
       if (resolvedHit) return `${resolvedHit} (via symlink)`;
     }
@@ -373,6 +396,7 @@ function evaluateToolCall(payload) {
 }
 
 module.exports = {
+  decodeQuotedString,
   isSensitivePath,
   checkShellCommand,
   checkPatchText,

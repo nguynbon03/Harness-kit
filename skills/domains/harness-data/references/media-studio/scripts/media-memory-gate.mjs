@@ -6,6 +6,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,8 +26,8 @@ for (const py of ['vendor/ffmpeg/silence.py', 'vendor/ffmpeg/sync.py', 'vendor/f
   if (existsSync(full)) {
     const r = spawnSync(
       'python3',
-      ['-B', '-c', "import ast, sys\nwith open(sys.argv[1], 'rb') as f:\n    ast.parse(f.read(), sys.argv[1])", full],
-      { encoding: 'utf8', timeout: SUBPROCESS_TIMEOUT_MS }
+      ['-I', '-B', '-c', "import ast, sys\nwith open(sys.argv[1], 'rb') as f:\n    ast.parse(f.read(), sys.argv[1])", full],
+      { encoding: 'utf8', timeout: SUBPROCESS_TIMEOUT_MS, cwd: tmpdir() }
     );
     if (r.status !== 0 || r.error) {
       fail += 1;

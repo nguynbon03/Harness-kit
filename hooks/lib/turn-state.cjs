@@ -1,0 +1,392 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const crypto = require('node:crypto');
+const { spawnSync, execFileSync } = require('node:child_process');
+const { resolveStateDir } = require('../../scripts/pack-manager.cjs');
+const {
+  deriveProjectScope,
+  withMemoryLock,
+  writeFileAtomic,
+  assertNotSymlink,
+  normalizeVerificationCommand,
+  sanitizeAndRedact,
+} = require('../../scripts/memory-engine.cjs');
+const { isSensitivePath, decodeQuotedString } = require('./security.cjs');
+const { readRecentReceipts, verifyReceipt } = require('./receipts.cjs');
+
+const EDIT_TOOL_RE = /^(?:write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content|write|edit|multiedit|apply_patch|create_file)$/i;
+const CODE_EDIT_EXT_RE = /\.(?:js|cjs|mjs|ts|tsx|jsx|py|go|rs|java|kt|rb|php|sql|sh|bash|yml|yaml|json)$/i;
+const PATCH_FILE_RE = /^\*\*\*\s+(?:(?:Update|Add|Delete)\s+File|Move to):\s*(.+)$/gm;
+const JSONC_PATH_RE = /(?:^|\/)(?:tsconfig(?:\.[^/]+)?|jsconfig)\.json$|(?:^|\/)\.vscode\/[^/]+\.json$/i;
+const SCRATCH_ARTIFACT_RE = /\/\.gemini\/antigravity\/brain\/[^/]+(?:\/|$)|\/orca\/chat-scratch\/[^/]+(?:\/|$)/;
+const REDACTION_TEST_RE = /(?:^|\/)(?:tests?|__tests__)\/.*(?:security|secret|redact|memory|v5-runtime|gate-runner)[^/]*$/i;
+
+const EDIT_DOOM_THRESHOLD = 5;
+const FAIL_DOOM_THRESHOLD = 3;
+const MAX_STOP_BLOCKS = 2;
+const EDIT_TTL_MS = 4 * 3600 * 1000;
+
+const INLINE_SECRET_PATTERNS = [
+  { label: 'PEM private key', re: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/ },
+  { label: 'OpenAI/Anthropic/Stripe API key', re: /\b(?:sk-(?:proj|ant|live|test)-[a-zA-Z0-9_-]{20,}|(?:sk|rk)_(?:live|test)_[0-9a-zA-Z]{20,}|whsec_[0-9a-zA-Z]{20,})\b/ },
+  { label: 'GitHub/GitLab/Slack/npm/SendGrid token', re: /\b(?:gh[pousr]_[a-zA-Z0-9]{20,}|github_pat_[a-zA-Z0-9_]{20,}|glpat-[a-zA-Z0-9_-]{20,}|xox[baprs]-[a-zA-Z0-9-]{15,}|npm_[a-zA-Z0-9]{20,}|SG\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{20,})\b/ },
+  { label: 'AWS access key', re: /\b(?:AKIA(?!IOSFODNN7EXAMPLE)|ASIA)[0-9A-Z]{16}\b/ },
+  { label: 'Google API key', re: /\bAIza[0-9A-Za-z_-]{35}\b/ },
+  { label: 'Database DSN with credentials', re: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^:\s'"`]+:(?!password\b|pass\b|secret\b|changeme\b|example\b|\$\{|%s|your_)[^@\s'"`]{8,}@[^\s'"`]+/i },
+];
+
+function resolveCanonicalRepoRoot(cwd) {
+  const resolved = path.resolve(cwd || process.cwd());
+  try {
+    const top = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+      cwd: resolved,
+      encoding: 'utf8',
+      timeout: 800,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    if (top) {
+      try { return fs.realpathSync(top); } catch { return path.resolve(top); }
+    }
+  } catch {}
+  try { return fs.realpathSync(resolved); } catch { return resolved; }
+}
+
+function sessionSuffix(sessionId) {
+  if (!sessionId || typeof sessionId !== 'string' || !sessionId.trim()) return '';
+  return `-${crypto.createHash('sha256').update(sessionId.trim()).digest('hex').slice(0, 10)}`;
+}
+
+function stateFilePath(cwd, opts = {}) {
+  const stateDir = resolveStateDir(opts);
+  const repoRoot = resolveCanonicalRepoRoot(cwd || process.cwd());
+  const scope = deriveProjectScope(repoRoot);
+  const suffix = sessionSuffix(opts.sessionId);
+  return { stateDir, repoRoot, scope, filePath: path.join(stateDir, `turn-state-${scope}${suffix}.json`) };
+}
+
+function emptyState() {
+  return {
+    lastEditTs: 0,
+    editedFiles: [],
+    editCounts: {},
+    failCmd: '',
+    failStreak: 0,
+    stopBlocks: 0,
+  };
+}
+
+function readStateUnlocked(filePath) {
+  try {
+    if (fs.existsSync(filePath)) {
+      assertNotSymlink(filePath);
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+    }
+  } catch {}
+  return emptyState();
+}
+
+function isEditToolName(toolName) {
+  return EDIT_TOOL_RE.test(String(toolName || '').trim());
+}
+
+function extractEditedFilePaths(toolName, args, cwd) {
+  const baseCwd = path.resolve(cwd || process.cwd());
+  const found = [];
+  const addPath = (raw) => {
+    if (typeof raw !== 'string') return;
+    const decoded = decodeQuotedString(raw.trim()).trim();
+    if (!decoded) return;
+    const abs = path.isAbsolute(decoded) ? path.resolve(decoded) : path.resolve(baseCwd, decoded);
+    if (!found.includes(abs)) found.push(abs);
+  };
+
+  if (typeof args === 'string') {
+    PATCH_FILE_RE.lastIndex = 0;
+    let m;
+    while ((m = PATCH_FILE_RE.exec(args)) !== null) {
+      addPath(m[1]);
+    }
+    return found;
+  }
+
+  if (!args || typeof args !== 'object') return found;
+
+  for (const key of ['Path', 'TargetFile', 'file_path', 'filePath', 'path', 'AbsolutePath']) {
+    if (typeof args[key] === 'string' && args[key].trim()) {
+      addPath(args[key]);
+    }
+  }
+
+  if (/apply_patch/i.test(String(toolName || '')) || typeof args.patch === 'string' || typeof args.input === 'string') {
+    for (const key of ['input', 'patch', 'command', 'cmd']) {
+      if (typeof args[key] !== 'string') continue;
+      PATCH_FILE_RE.lastIndex = 0;
+      let m;
+      while ((m = PATCH_FILE_RE.exec(args[key])) !== null) {
+        addPath(m[1]);
+      }
+    }
+  }
+
+  return found;
+}
+
+function extractEditedFilePath(args, cwd) {
+  return extractEditedFilePaths('', args, cwd)[0] || '';
+}
+
+function isCodeFile(filePath) {
+  return Boolean(filePath && CODE_EDIT_EXT_RE.test(filePath));
+}
+
+function recordCodeEdit(cwd, filePath, opts = {}) {
+  if (!isCodeFile(filePath)) {
+    return { tracked: false, doomLoopWarning: '', editCount: 0 };
+  }
+  const normFile = path.resolve(filePath).replace(/\\/g, '/');
+  if (SCRATCH_ARTIFACT_RE.test(normFile)) {
+    return { tracked: false, doomLoopWarning: '', editCount: 0 };
+  }
+
+  const { stateDir, repoRoot, filePath: sf } = stateFilePath(cwd || process.cwd(), opts);
+  let resolvedFile = path.resolve(filePath);
+  try { resolvedFile = fs.realpathSync(resolvedFile); } catch {}
+  const rel = path.relative(repoRoot, resolvedFile).replace(/\\/g, '/');
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+    return { tracked: false, doomLoopWarning: '', editCount: 0 };
+  }
+
+  const now = typeof opts.now === 'number' ? opts.now : Date.now();
+
+  return withMemoryLock(stateDir, () => {
+    const st = readStateUnlocked(sf);
+    if (st.lastEditTs > 0 && now - st.lastEditTs > EDIT_TTL_MS) {
+      st.editedFiles = [];
+      st.editCounts = {};
+      st.stopBlocks = 0;
+    }
+    st.lastEditTs = now;
+    st.stopBlocks = 0; // Fresh edit resets stop-block retry budget
+    const files = Array.isArray(st.editedFiles) ? st.editedFiles : [];
+    if (!files.includes(rel)) files.push(rel);
+    st.editedFiles = files.slice(-20);
+    st.editCounts = st.editCounts && typeof st.editCounts === 'object' ? st.editCounts : {};
+    st.editCounts[rel] = (Number(st.editCounts[rel]) || 0) + 1;
+    writeFileAtomic(sf, JSON.stringify(st, null, 2) + '\n', 0o600);
+
+    const editCount = st.editCounts[rel];
+    const doomLoopWarning = editCount >= EDIT_DOOM_THRESHOLD
+      ? `[HarnessKit Doom-Loop Breaker] "${rel}" edited ${editCount} times without a clean pass. Step back, re-read the root cause (/harness:fix), and verify assumptions before editing again.`
+      : '';
+    return { tracked: true, rel, editCount, doomLoopWarning };
+  });
+}
+
+function recordVerifyOutcome(cwd, command, exitCode, opts = {}) {
+  const { stateDir, filePath: sf } = stateFilePath(cwd || process.cwd(), opts);
+  const norm = normalizeVerificationCommand(command) || String(command || '').slice(0, 120);
+  const eventTs = typeof opts.eventTs === 'number' && Number.isFinite(opts.eventTs) ? opts.eventTs : Date.now();
+
+  return withMemoryLock(stateDir, () => {
+    const st = readStateUnlocked(sf);
+    if (exitCode === 0) {
+      if (!st.lastEditTs || eventTs >= st.lastEditTs) {
+        st.lastEditTs = 0;
+        st.editedFiles = [];
+        st.editCounts = {};
+        st.stopBlocks = 0;
+      }
+      st.failCmd = '';
+      st.failStreak = 0;
+      writeFileAtomic(sf, JSON.stringify(st, null, 2) + '\n', 0o600);
+      return { doomLoopWarning: '', streak: 0 };
+    }
+    if (st.failCmd === norm) {
+      st.failStreak = (Number(st.failStreak) || 0) + 1;
+    } else {
+      st.failCmd = norm;
+      st.failStreak = 1;
+    }
+    writeFileAtomic(sf, JSON.stringify(st, null, 2) + '\n', 0o600);
+    const doomLoopWarning = st.failStreak >= FAIL_DOOM_THRESHOLD
+      ? `[HarnessKit Doom-Loop Breaker] Verification command "${norm}" failed ${st.failStreak} consecutive times. Stop retrying blindly — switch to 4-phase root-cause analysis (/harness:fix).`
+      : '';
+    return { doomLoopWarning, streak: st.failStreak };
+  });
+}
+
+function runFastEditSensors(filePath) {
+  const warnings = [];
+  if (!filePath) return { ok: true, warnings };
+  const resolved = path.resolve(filePath);
+  if (isSensitivePath(resolved)) return { ok: true, warnings };
+
+  let stat;
+  try {
+    stat = fs.lstatSync(resolved);
+    if (stat.isSymbolicLink() || !stat.isFile() || stat.size > 512 * 1024) return { ok: true, warnings };
+  } catch {
+    return { ok: true, warnings };
+  }
+
+  const normPath = resolved.replace(/\\/g, '/');
+  const ext = path.extname(resolved).toLowerCase();
+  const base = path.basename(resolved);
+
+  // 1. Fast syntax sensor (<150ms)
+  if (ext === '.js' || ext === '.cjs' || ext === '.mjs') {
+    const r = spawnSync(process.execPath, ['--check', '--', resolved], { encoding: 'utf8', timeout: 2500 });
+    if (r.status !== 0) {
+      const msg = sanitizeAndRedact((r.stderr || r.stdout || 'syntax error').split('\n').slice(0, 3).join(' '), 220);
+      warnings.push(`[Syntax Sensor] ${base}: ${msg}`);
+    }
+  } else if (ext === '.json' && !JSONC_PATH_RE.test(normPath)) {
+    try {
+      JSON.parse(fs.readFileSync(resolved, 'utf8'));
+    } catch (err) {
+      warnings.push(`[Syntax Sensor] ${base}: invalid JSON (${sanitizeAndRedact(err.message, 160)})`);
+    }
+  } else if (ext === '.py') {
+    const r = spawnSync('python3', ['-I', '-B', '-c', "import ast,sys; ast.parse(open(sys.argv[1],'rb').read(), sys.argv[1])", resolved], {
+      encoding: 'utf8',
+      timeout: 2500,
+      cwd: os.tmpdir(),
+    });
+    if (r.status !== 0 && !r.error) {
+      const msg = sanitizeAndRedact((r.stderr || 'Python syntax error').split('\n').slice(-2).join(' '), 220);
+      warnings.push(`[Syntax Sensor] ${base}: ${msg}`);
+    }
+  }
+
+  // 2. Fast inline secret-leak sensor (<10ms; only exempts dedicated redaction/security test suites)
+  if (!REDACTION_TEST_RE.test(normPath)) {
+    try {
+      const content = fs.readFileSync(resolved, 'utf8');
+      for (const pat of INLINE_SECRET_PATTERNS) {
+        if (pat.re.test(content)) {
+          warnings.push(`[Secret Sensor] Potential hardcoded ${pat.label} detected in ${base}! Move secrets to env vars immediately.`);
+          break;
+        }
+      }
+    } catch {}
+  }
+
+  return { ok: warnings.length === 0, warnings };
+}
+
+function getTurnStateStatus(cwd, opts = {}) {
+  const { stateDir, repoRoot, scope, filePath: sf } = stateFilePath(cwd || process.cwd(), opts);
+  const now = typeof opts.now === 'number' ? opts.now : Date.now();
+  const candidates = [];
+
+  if (opts.sessionId) {
+    if (fs.existsSync(sf)) candidates.push(sf);
+  } else if (fs.existsSync(stateDir)) {
+    const prefix = `turn-state-${scope}`;
+    try {
+      for (const name of fs.readdirSync(stateDir)) {
+        if (name === `${prefix}.json` || (name.startsWith(`${prefix}-`) && name.endsWith('.json'))) {
+          candidates.push(path.join(stateDir, name));
+        }
+      }
+    } catch {}
+  }
+
+  let latestEditTs = 0;
+  const dirtySet = new Set();
+  for (const fp of candidates) {
+    const st = readStateUnlocked(fp);
+    if (!st.lastEditTs || st.lastEditTs <= 0 || now - st.lastEditTs > EDIT_TTL_MS) continue;
+    if (st.lastEditTs > latestEditTs) latestEditTs = st.lastEditTs;
+    for (const f of (Array.isArray(st.editedFiles) ? st.editedFiles : [])) dirtySet.add(f);
+  }
+
+  return {
+    repoRoot,
+    lastEditTs: latestEditTs,
+    editedFiles: [...dirtySet],
+  };
+}
+
+function checkStopVerificationGate(cwd, opts = {}) {
+  if (process.env.HARNESS_SKIP_STOP_GATE === '1') {
+    return { shouldBlock: false, skipped: 'env' };
+  }
+  const { stateDir, repoRoot, filePath: sf } = stateFilePath(cwd || process.cwd(), opts);
+  if (!fs.existsSync(sf)) {
+    return { shouldBlock: false, clean: true };
+  }
+  const now = typeof opts.now === 'number' ? opts.now : Date.now();
+
+  return withMemoryLock(stateDir, () => {
+    const st = readStateUnlocked(sf);
+    if (!st.lastEditTs || st.lastEditTs <= 0) {
+      return { shouldBlock: false, clean: true };
+    }
+
+    if (now - st.lastEditTs > EDIT_TTL_MS) {
+      st.lastEditTs = 0;
+      st.editedFiles = [];
+      st.editCounts = {};
+      st.stopBlocks = 0;
+      writeFileAtomic(sf, JSON.stringify(st, null, 2) + '\n', 0o600);
+      return { shouldBlock: false, expired: true };
+    }
+
+    // Verify against signed HMAC receipts ledger scoped strictly to the same canonical repo root
+    const receipts = readRecentReceipts({ ...opts, limit: 150 });
+    const hasFreshValidPass = receipts.some((r) => {
+      if (!r || r.exitCode !== 0) return false;
+      const rTs = Date.parse(r.ts || '');
+      if (!Number.isFinite(rTs) || rTs < st.lastEditTs) return false;
+      if (!r.cwd) return false;
+      if (resolveCanonicalRepoRoot(r.cwd) !== repoRoot) return false;
+      return verifyReceipt(r, opts);
+    });
+
+    if (hasFreshValidPass) {
+      st.lastEditTs = 0;
+      st.editedFiles = [];
+      st.editCounts = {};
+      st.stopBlocks = 0;
+      writeFileAtomic(sf, JSON.stringify(st, null, 2) + '\n', 0o600);
+      return { shouldBlock: false, verified: true };
+    }
+
+    const blocks = Number(st.stopBlocks) || 0;
+    if (blocks >= MAX_STOP_BLOCKS) {
+      return { shouldBlock: false, capped: true, editedFiles: st.editedFiles || [] };
+    }
+
+    st.stopBlocks = blocks + 1;
+    writeFileAtomic(sf, JSON.stringify(st, null, 2) + '\n', 0o600);
+    const filesLabel = (st.editedFiles || []).slice(0, 4).join(', ') || 'code files';
+    return {
+      shouldBlock: true,
+      stopBlocks: st.stopBlocks,
+      editedFiles: st.editedFiles || [],
+      reason: `[HarnessKit Verification Gate] Edited ${filesLabel} without a fresh verified exit-0 test/gate receipt (${st.stopBlocks}/${MAX_STOP_BLOCKS}). Run project tests or \`harness gate security .\` before concluding (or set HARNESS_SKIP_STOP_GATE=1 to bypass).`,
+    };
+  });
+}
+
+module.exports = {
+  EDIT_DOOM_THRESHOLD,
+  FAIL_DOOM_THRESHOLD,
+  MAX_STOP_BLOCKS,
+  EDIT_TTL_MS,
+  resolveCanonicalRepoRoot,
+  isEditToolName,
+  extractEditedFilePath,
+  extractEditedFilePaths,
+  isCodeFile,
+  recordCodeEdit,
+  recordVerifyOutcome,
+  runFastEditSensors,
+  getTurnStateStatus,
+  checkStopVerificationGate,
+};

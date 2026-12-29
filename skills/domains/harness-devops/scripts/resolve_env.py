@@ -92,6 +92,11 @@ def get_env_file_paths(skill: Optional[str] = None) -> List[Tuple[str, Path]]:
     Returns:
         List of (description, path) tuples in priority order (highest to lowest)
     """
+    if skill:
+        import re as _re
+        if not _re.fullmatch(r'[A-Za-z0-9._-]+', skill) or '..' in skill:
+            raise ValueError(f"Invalid skill name: {skill!r}")
+
     paths = []
 
     # Find project root

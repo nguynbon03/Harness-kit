@@ -7,6 +7,7 @@ const path = require('node:path');
 const ALLOWED_TARGETS = new Set(['claude', 'codex', 'antigravity']);
 const HOOK_MAP = {
   'session-start': 'session-start.cjs',
+  'user-prompt': 'user-prompt-router.cjs',
   'pre-tool': 'pre-tool-guard.cjs',
   'post-tool': 'post-tool-receipt.cjs',
   'pre-compact': 'stop-handoff.cjs',
@@ -14,6 +15,7 @@ const HOOK_MAP = {
 };
 const EVENT_NAME_MAP = {
   'session-start': 'SessionStart',
+  'user-prompt': 'UserPromptSubmit',
   'pre-tool': 'PreToolUse',
   'post-tool': 'PostToolUse',
   'pre-compact': 'PreCompact',
@@ -21,6 +23,7 @@ const EVENT_NAME_MAP = {
 };
 const AGY_DEFAULT = {
   'session-start': '{}',
+  'user-prompt': '{}',
   'pre-tool': '{}',
   'post-tool': '{}',
   'pre-compact': '{"decision":""}',

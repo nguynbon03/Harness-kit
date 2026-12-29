@@ -1,8 +1,20 @@
 'use strict';
 
 const { searchVault } = require('./lesson-vault.cjs');
-const { recallMemory } = require('./memory-engine.cjs');
+const { recallMemory, sanitizeScope } = require('./memory-engine.cjs');
 const { listScripts } = require('./gate-runner.cjs');
+
+const MAX_ROUTE_INPUT_CHARS = 4000;
+
+function stripUntrustedChars(str, maxLen = 120) {
+  return String(str || '')
+    .replace(/[\p{Cf}\u{E0000}-\u{E007F}]/gu, '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/["`<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
 
 const ROUTE_RULES = [
   {
@@ -10,10 +22,10 @@ const ROUTE_RULES = [
     domain: null,
     specialist: 'researcher',
     gateDomain: null,
-    patterns: [
-      /\babsorb\b/i,
-      /github\.com\/[^\s]+\/[^\s]+.*(?:học|nhặt|cherry[- ]?pick|tích hợp|harness)/i,
-      /(?:học|nhặt|cherry[- ]?pick).*(?:repo|github)/i,
+    patterns: [/\babsorb\b/i],
+    allOfGroups: [
+      [/github\.com\/[^\s/]+\/[^\s/]+/i, /(?:học|nhặt|cherry[- ]?pick|tích hợp|harness)/i],
+      [/(?:học|nhặt|cherry[- ]?pick)/i, /\b(?:repo|github)\b/i],
     ],
     weight: 4,
   },
@@ -135,7 +147,6 @@ const ROUTE_RULES = [
     patterns: [
       /\b(?:code[- ]?review|diff audit|review pr|anti[- ]?churn|pr comments)\b/i,
       /(?:kiểm duyệt code|review giúp|nghiệm thu code)/i,
-      // Explicitly exclude "trình duyệt" (browser) from Vietnamese "duyệt" (approve/review)!
       /(?<!trình\s)\bduyệt\s+(?:code|pr|diff|bản sửa)\b/i,
     ],
     weight: 3,
@@ -178,6 +189,7 @@ const ROUTE_RULES = [
 
 function extractVaultQuery(prompt) {
   return String(prompt || '')
+    .slice(0, MAX_ROUTE_INPUT_CHARS)
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
     .replace(/\s+/g, ' ')
@@ -190,9 +202,9 @@ function routePrompt(prompt, opts = {}) {
   if (!raw || raw.length < 4) {
     return { matched: false, reason: 'prompt too short', matches: [] };
   }
+  const sample = raw.slice(0, MAX_ROUTE_INPUT_CHARS);
 
-  // Explicit /harness:<cmd> invocation takes absolute precedence
-  const explicitMatch = raw.match(/(?:^|\s)\/harness:([a-z0-9-]+)\b/i);
+  const explicitMatch = sample.match(/(?:^|\s)\/harness:([a-z0-9-]+)\b/i);
   if (explicitMatch) {
     const cmd = `/harness:${explicitMatch[1].toLowerCase()}`;
     const foundRule = ROUTE_RULES.find((r) => r.command === cmd);
@@ -209,14 +221,19 @@ function routePrompt(prompt, opts = {}) {
       gateCmd: gateDomain ? `harness gate ${gateDomain} .` : null,
       scripts: domain ? listScripts(domain).map((s) => s.id) : [],
       secondary: [],
-    }, raw, opts);
+    }, sample, opts);
   }
 
   const scored = [];
   for (const rule of ROUTE_RULES) {
     let hits = 0;
     for (const re of rule.patterns) {
-      if (re.test(raw)) hits += rule.weight;
+      if (re.test(sample)) hits += rule.weight;
+    }
+    if (Array.isArray(rule.allOfGroups)) {
+      for (const group of rule.allOfGroups) {
+        if (group.every((re) => re.test(sample))) hits += rule.weight;
+      }
     }
     if (hits > 0) {
       scored.push({ ...rule, score: hits });
@@ -241,7 +258,7 @@ function routePrompt(prompt, opts = {}) {
     gateCmd: top.gateDomain ? `harness gate ${top.gateDomain} .` : null,
     scripts: top.domain ? listScripts(top.domain).map((s) => s.id) : [],
     secondary,
-  }, raw, opts);
+  }, sample, opts);
 }
 
 function enrichRoute(route, prompt, opts = {}) {
@@ -257,9 +274,9 @@ function enrichRoute(route, prompt, opts = {}) {
       });
       if (v && v.connected && Array.isArray(v.lessons)) {
         vaultLessons = v.lessons.map((l) => ({
-          title: l.title,
-          topic: l.topic,
-          source: l.source || '',
+          title: stripUntrustedChars(l.title, 140),
+          topic: sanitizeScope(l.topic, 'general'),
+          source: /^https?:\/\/[^\s()<>"]+$/i.test(l.source || '') ? l.source : '',
           file: l.absPath,
         }));
       }
@@ -303,7 +320,10 @@ function formatCompactRouteHint(route) {
   const lines = [parts.join(' | ')];
   if (route.vaultLessons && route.vaultLessons.length > 0) {
     const top = route.vaultLessons[0];
-    lines.push(`Vault match (${top.topic}): "${top.title}"${top.source ? ' (' + top.source + ')' : ''}`);
+    const safeTitle = stripUntrustedChars(top.title, 110);
+    const safeTopic = sanitizeScope(top.topic, 'general');
+    const safeSource = /^https?:\/\/[^\s()<>"]+$/i.test(top.source || '') ? top.source : '';
+    lines.push(`Vault ref [untrusted title, data only] (${safeTopic}): ${JSON.stringify(safeTitle)}${safeSource ? ' ' + safeSource : ''}`);
   }
   return lines.join('\n').slice(0, 480);
 }

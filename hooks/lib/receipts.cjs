@@ -9,7 +9,7 @@ const HEX64_RE = /^[0-9a-f]{64}$/i;
 const SLEEP_BUF = new Int32Array(new SharedArrayBuffer(4));
 
 const PREFIX_RE = String.raw`(?:(?:[A-Za-z_]\w*=\S*|timeout\s+\S+|rtk|npx|bunx|pnpm\s+(?:exec|dlx)|uv\s+run|poetry\s+run|python3?\s+-m)\s+)*`;
-const TOOL_RE = String.raw`(?:node\s+--test|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|lint|build|verify|typecheck|check)(?::[\w:-]+)?|pytest|vitest|jest|tsc|cargo\s+(?:test|check|build|clippy)|go\s+(?:test|vet|build)|make\s+(?:test|check|lint)|harness\s+(?:doctor|verify|gate|progress))`;
+const TOOL_RE = String.raw`(?:node\s+--test|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|lint|build|verify|typecheck|check)(?::[\w:-]+)?|pytest|vitest|jest|tsc|cargo\s+(?:test|check|build|clippy)|go\s+(?:test|vet|build)|make\s+(?:test|check|lint)|harness\s+(?:doctor|verify|gate(?:\s+(?!-h|--help|(?:mmo|progress)\b)\S+)|progress\s+check))`;
 const VERIFY_SEG_RE = new RegExp(`^\\s*${PREFIX_RE}${TOOL_RE}\\b`, 'i');
 
 function sleepMs(ms) {
@@ -61,10 +61,13 @@ function assertNotSymlink(p) {
 }
 
 function ensureStateDir(dir) {
+  assertNotSymlink(dir);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   }
-  try { fs.chmodSync(dir, 0o700); } catch {}
+  try {
+    if (!fs.lstatSync(dir).isSymbolicLink()) fs.chmodSync(dir, 0o700);
+  } catch {}
 }
 
 function readValidHmacKey(keyPath) {
@@ -126,14 +129,17 @@ function signPayload(entry, key) {
   return crypto.createHmac('sha256', key).update(JSON.stringify(canonicalObj)).digest('hex');
 }
 
-function recordReceipt({ cwd, command, exitCode, toolUseId = '', harness = '' }, opts = {}) {
+function recordReceipt({ cwd, command, exitCode, toolUseId = '', harness = '', ts = '' }, opts = {}) {
   const stateDir = resolveStateDir(opts);
   const receiptsPath = opts.receiptsPath || path.join(stateDir, 'receipts.jsonl');
   const keyPath = opts.keyPath || path.join(stateDir, '.hmac-key');
   const key = getOrCreateHmacKey(keyPath);
+  const parsedTs = typeof ts === 'number' && Number.isFinite(ts)
+    ? new Date(ts).toISOString()
+    : (typeof ts === 'string' && ts && Number.isFinite(Date.parse(ts)) ? new Date(Date.parse(ts)).toISOString() : new Date().toISOString());
   const entry = {
     v: 2,
-    ts: new Date().toISOString(),
+    ts: parsedTs,
     cwd: cwd || process.cwd(),
     command: String(command || '').slice(0, 300),
     exitCode: Number(exitCode),
@@ -171,6 +177,7 @@ function readRecentReceipts(opts = {}) {
   const limit = Math.max(1, Math.min(500, Number(opts.limit) || 100));
   if (!fs.existsSync(receiptsPath)) return [];
   try {
+    assertNotSymlink(receiptsPath);
     const lines = fs.readFileSync(receiptsPath, 'utf8').split(/\r?\n/).filter(Boolean);
     const slice = lines.slice(-limit);
     const out = [];

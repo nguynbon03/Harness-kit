@@ -1,0 +1,3 @@
+# Harness Kit authoritative gitleaks config (prevents untrusted target .gitleaks.toml from disabling default rules)
+[extend]
+useDefault = true
