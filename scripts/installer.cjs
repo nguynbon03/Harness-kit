@@ -167,7 +167,14 @@ function generateClaudeCommands(commandItems, targetDir) {
     const cmdSlug = item.name.replace(/^harness-/, '');
     const raw = fs.readFileSync(path.join(item.fullPath, 'SKILL.md'), 'utf8');
     const fm = parseFrontmatter(raw) || {};
-    const body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, '').trim();
+    const body = raw
+      .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, '')
+      .trim()
+      // Rewrite relative references/ and scripts/ links to absolute paths so Claude Code resolves them directly from ~/.claude/commands/harness/
+      .replace(/\]\(((?:\.\.\/)*(?:references|scripts|skills)\/[^)]+)\)/g, (_m, rel) => {
+        const abs = path.resolve(item.fullPath, rel);
+        return `](${abs})`;
+      });
     const out = [
       '---',
       `description: ${JSON.stringify(fm.description || '')}`,
@@ -175,7 +182,8 @@ function generateClaudeCommands(commandItems, targetDir) {
       CLAUDE_MANAGED_MARKER,
       '---',
       '',
-      `<!-- Source dir: ${item.fullPath} -->`,
+      `> Base directory for any additional scripts/references: \`${item.fullPath}\``,
+      '',
       body,
       '',
     ].filter((x) => x !== null).join('\n');
