@@ -5,6 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { ROOT, getEnabledPacks } = require('./pack-manager.cjs');
 const { verifyKit } = require('./verify-kit.cjs');
+const { verifySkillLinks } = require('./verify-refs.cjs');
 
 function checkSymlinkTarget(linkPath, expectedSubstr) {
   try {
@@ -12,7 +13,7 @@ function checkSymlinkTarget(linkPath, expectedSubstr) {
     if (!st.isSymbolicLink()) return { ok: false, detail: 'not a symlink' };
     const target = fs.readlinkSync(linkPath);
     if (!fs.existsSync(linkPath)) return { ok: false, detail: `broken symlink -> ${target}` };
-    if (expectedSubstr && !target.includes(expectedSubstr)) {
+    if (expectedSubstr && !target.replace(/\\/g, '/').includes(expectedSubstr.replace(/\\/g, '/'))) {
       return { ok: false, detail: `points to ${target}` };
     }
     return { ok: true, detail: target };
@@ -28,6 +29,9 @@ function checkHooksJson(jsonPath, requiredEvents, bridgePath) {
     const raw = JSON.stringify(cfg.hooks);
     if (raw.includes('mykit-claude-bridge') || raw.includes('mykit-codex-bridge')) {
       return { ok: false, detail: 'legacy MyKit bridge hook still present' };
+    }
+    if (raw.includes('/Cellar/node/')) {
+      return { ok: false, detail: 'fragile versioned Homebrew Cellar node path detected' };
     }
     const missing = requiredEvents.filter((ev) => {
       const list = cfg.hooks[ev];
@@ -69,6 +73,15 @@ function runDoctor(opts = {}) {
       : kitCheck.errors.join('; '),
   });
 
+  const linkCheck = verifySkillLinks(root);
+  checks.push({
+    name: 'SKILL.md Reference Links',
+    ok: linkCheck.ok,
+    detail: linkCheck.ok
+      ? `${linkCheck.checkedFiles} SKILL.md entrypoints, 0 broken links`
+      : linkCheck.broken.slice(0, 5).join('; '),
+  });
+
   // Antigravity
   const agyPlugin = checkSymlinkTarget(path.join(home, '.gemini', 'config', 'plugins', 'HarnessKit'), root);
   const oldMyKitExists = fs.existsSync(path.join(home, '.gemini', 'config', 'plugins', 'MyKit'));
@@ -104,9 +117,12 @@ function runDoctor(opts = {}) {
     if (st.isSymbolicLink()) {
       claudeAgentsDetail = `BUG: symlink -> ${fs.readlinkSync(claudeAgentsPath)}`;
     } else if (st.isDirectory()) {
-      const n = fs.readdirSync(claudeAgentsPath).filter((x) => x.endsWith('.md')).length;
-      claudeAgentsOk = n >= 6;
-      claudeAgentsDetail = `${n} native Claude agent .md files`;
+      const files = fs.readdirSync(claudeAgentsPath).filter((x) => x.endsWith('.md'));
+      const managed = files.filter((f) =>
+        fs.readFileSync(path.join(claudeAgentsPath, f), 'utf8').includes('managed_by: harness-kit')
+      ).length;
+      claudeAgentsOk = managed >= 6;
+      claudeAgentsDetail = `${managed}/${files.length} managed native Claude agents`;
     }
   } catch {}
   checks.push({
@@ -128,19 +144,40 @@ function runDoctor(opts = {}) {
 
   // Codex CLI
   const codexRule = checkSymlinkTarget(path.join(home, '.codex', 'AGENTS.md'), 'CORE.md');
-  const codexAgentsCount = fs.existsSync(path.join(home, '.codex', 'agents'))
-    ? fs.readdirSync(path.join(home, '.codex', 'agents')).filter((x) => x.endsWith('.toml')).length
-    : 0;
+  const codexAgentsDir = path.join(home, '.codex', 'agents');
+  let codexManaged = 0;
+  if (fs.existsSync(codexAgentsDir)) {
+    for (const f of fs.readdirSync(codexAgentsDir).filter((x) => x.endsWith('.toml'))) {
+      if (fs.readFileSync(path.join(codexAgentsDir, f), 'utf8').includes('# harness-kit-managed: true')) {
+        codexManaged++;
+      }
+    }
+  }
   const codexHooks = checkHooksJson(
     path.join(home, '.codex', 'hooks.json'),
     ['SessionStart', 'PreToolUse', 'PostToolUse', 'Stop'],
     bridgePath
   );
+  const codexTomlPath = path.join(home, '.codex', 'config.toml');
+  const codexHooksEnabled = !fs.existsSync(codexTomlPath) || /hooks\s*=\s*true/.test(fs.readFileSync(codexTomlPath, 'utf8'));
   checks.push({
     name: 'Codex CLI Parity',
-    ok: codexRule.ok && codexAgentsCount >= 6 && codexHooks.ok,
-    detail: `AGENTS.md: ${codexRule.ok ? 'ok' : 'bad'} | agents: ${codexAgentsCount} .toml | hooks: ${codexHooks.detail}`,
+    ok: codexRule.ok && codexManaged >= 6 && codexHooks.ok && codexHooksEnabled,
+    detail: `AGENTS.md: ${codexRule.ok ? 'ok' : 'bad'} | managed agents: ${codexManaged} .toml | hooks: ${codexHooks.detail} | config.toml hooks: ${codexHooksEnabled ? 'on' : 'OFF'}`,
   });
+
+  // Orca (checked if present on host)
+  const orcaBase = process.platform === 'darwin'
+    ? path.join(home, 'Library', 'Application Support', 'orca', 'antigravity-chat')
+    : path.join(process.env.XDG_CONFIG_HOME || path.join(home, '.config'), 'orca', 'antigravity-chat');
+  if (fs.existsSync(orcaBase)) {
+    const orcaRule = checkSymlinkTarget(path.join(orcaBase, 'CLAUDE.md'), 'CORE.md');
+    checks.push({
+      name: 'Orca Mirror Parity',
+      ok: orcaRule.ok,
+      detail: orcaRule.ok ? 'CLAUDE.md synced to CORE.md' : orcaRule.detail,
+    });
+  }
 
   // CLI binary
   const binCheck = checkSymlinkTarget(path.join(home, '.local', 'bin', 'harness'), 'bin/harness');

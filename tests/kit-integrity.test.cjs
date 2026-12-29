@@ -5,20 +5,36 @@ const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 const { verifyKit } = require('../scripts/verify-kit.cjs');
+const { verifySkillLinks } = require('../scripts/verify-refs.cjs');
 
 test('Harness Kit integrity passes (skills, workflows, agents, CORE.md)', () => {
   const res = verifyKit();
   assert.equal(res.ok, true, `Kit verification errors: ${res.errors.join('; ')}`);
   assert.equal(res.agentCount, 6);
-  // 10 workflows + 14 core skills + 9 pack skills = 33
   assert.equal(res.skillCount, 33);
 });
 
-test('SessionStart hook injects Auto-Pipeline bootstrap without error', () => {
+test('All SKILL.md entrypoint relative links resolve on disk (0 broken links)', () => {
+  const res = verifySkillLinks();
+  assert.equal(res.ok, true, `Broken SKILL.md links: ${res.broken.join('; ')}`);
+  assert.ok(res.checkedFiles >= 33);
+});
+
+test('SessionStart hook emits Antigravity protojson by default and Claude/Codex hookSpecificOutput when bridged', () => {
   const hookBin = path.resolve(__dirname, '../hooks/session-start.cjs');
-  const res = spawnSync(process.execPath, [hookBin], { encoding: 'utf8' });
-  assert.equal(res.status, 0);
-  assert.match(res.stdout, /Auto-Pipeline Active/);
-  assert.match(res.stdout, /\/init/);
-  assert.match(res.stdout, /Automatic Intent Routing Table/);
+
+  const agyRes = spawnSync(process.execPath, [hookBin], { encoding: 'utf8', env: { ...process.env, CLAUDE_PLUGIN_ROOT: '', HARNESS_BRIDGE_TARGET: '' } });
+  assert.equal(agyRes.status, 0);
+  const agyJson = JSON.parse(agyRes.stdout);
+  assert.ok(Array.isArray(agyJson.injectSteps));
+  assert.match(agyJson.injectSteps[0].systemMessage.systemMessage, /Automatic Intent Routing Table/);
+
+  const codexRes = spawnSync(process.execPath, [hookBin], {
+    encoding: 'utf8',
+    env: { ...process.env, CLAUDE_PLUGIN_ROOT: '/fake/claude', HARNESS_BRIDGE_TARGET: 'codex' },
+  });
+  assert.equal(codexRes.status, 0);
+  const codexJson = JSON.parse(codexRes.stdout);
+  assert.equal(codexJson.hookSpecificOutput.hookEventName, 'SessionStart');
+  assert.match(codexJson.hookSpecificOutput.additionalContext, /Auto-Pipeline Active/);
 });

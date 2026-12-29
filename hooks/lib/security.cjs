@@ -34,7 +34,7 @@ const HOME_ESCAPED = escapeRegExp(os.homedir());
 const DESTRUCTIVE_SHELL_PATTERNS = [
   {
     re: new RegExp(
-      `\\brm\\s+(?:--?(?:recursive|force|no-preserve-root|[a-zA-Z]+)\\s+|--\\s+)*(?:\\/(?:\\s|[;&|)]|$|\\*)|~(?:\\/|\\s|[;&|)]|$|\\*)|\\$HOME(?:\\/|\\s|[;&|)]|$|\\*)|\\$\\{HOME\\}(?:\\/|\\s|[;&|)]|$|\\*)|${HOME_ESCAPED}(?:\\/?(?:\\s|[;&|)]|$|\\*)))`,
+      `\\brm\\s+(?:--?(?:recursive|force|no-preserve-root|[a-zA-Z]+)\\s+|--\\s+)*(?:\\/(?:\\s|[;&|)]|$|\\*)|~\\/?(?:\\s|[;&|)]|$|\\*)|\\$HOME\\/?(?:\\s|[;&|)]|$|\\*)|\\$\\{HOME\\}\\/?(?:\\s|[;&|)]|$|\\*)|${HOME_ESCAPED}\\/?(?:\\s|[;&|)]|$|\\*))`,
       'i'
     ),
     reason: 'Destructive rm targeting root or HOME directory',
@@ -58,12 +58,16 @@ const DESTRUCTIVE_SHELL_PATTERNS = [
 ];
 
 function isForcePushToMain(normCmd) {
-  if (!/\bgit\s+push\b/i.test(normCmd)) return false;
-  const targetsMain = /\b(?:main|master)\b/i.test(normCmd);
-  if (!targetsMain) return false;
-  const hasPlusRefspec = /\s\+(?:[a-zA-Z0-9._/-]*:)?(?:main|master)\b/i.test(normCmd);
-  const hasRawForce = /(?:^|\s)(?:-f|--force)(?=\s|$)/i.test(normCmd);
-  return hasPlusRefspec || hasRawForce;
+  // Evaluate each shell segment independently so `-f` in an earlier `rm -f` does not trigger on a later `git push origin main`
+  const segments = normCmd.split(/(?:&&|\|\||;|\n)+/);
+  for (const seg of segments) {
+    if (!/\bgit\s+push\b/i.test(seg)) continue;
+    if (!/\b(?:main|master)\b/i.test(seg)) continue;
+    const hasPlusRefspec = /\s\+(?:[a-zA-Z0-9._/-]*:)?(?:main|master)\b/i.test(seg);
+    const hasRawForce = /(?:^|\s)(?:-f|--force)(?=\s|$)/i.test(seg);
+    if (hasPlusRefspec || hasRawForce) return true;
+  }
+  return false;
 }
 
 function expandHome(p) {
@@ -159,8 +163,18 @@ function checkShellCommand(cmd) {
 function evaluateToolCall(payload) {
   if (!payload || typeof payload !== 'object') return { allow: true };
 
-  const toolName = String(payload.tool_name || payload.toolName || payload.tool || '').toLowerCase();
-  const input = payload.tool_input || payload.toolInput || payload.input || payload.arguments || {};
+  // Support Antigravity camelCase (`toolCall.name` / `toolCall.args`), Claude Code, and Codex schemas
+  const tc = payload.toolCall && typeof payload.toolCall === 'object' ? payload.toolCall : null;
+  const toolName = String(
+    (tc && (tc.name || tc.toolName)) || payload.tool_name || payload.toolName || payload.tool || ''
+  ).toLowerCase();
+  const input =
+    (tc && (tc.args || tc.arguments || tc.input)) ||
+    payload.tool_input ||
+    payload.toolInput ||
+    payload.input ||
+    payload.arguments ||
+    {};
 
   const pathKeys = [
     'Path', 'path', 'file_path', 'filePath', 'target_file', 'TargetFile',

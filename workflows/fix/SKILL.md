@@ -1,6 +1,6 @@
 ---
 name: fix
-description: 4-phase systematic root-cause debugging backed by Superpowers systematic-debugging (root-cause tracing, defense-in-depth, condition-based waiting, find-polluter.sh) and Matt Pocock diagnosing-bugs.
+description: Use when diagnosing a bug, crash, error, or flaky test (lỗi, crash, hỏng, không chạy) — 4-phase systematic root-cause debugging before writing any patch.
 user-invocable: true
 argument-hint: "<error, symptom, or flaky test>"
 ---
@@ -9,11 +9,11 @@ argument-hint: "<error, symptom, or flaky test>"
 
 Use for crashes, regressions, wrong behavior, or flaky tests. Never guess-patch.
 
-## Verbatim Playbooks & Scripts
-- **4-phase debugging methodology**: [`references/superpowers-debugging/SKILL.md`](references/superpowers-debugging/SKILL.md)
-- **Root-cause backward tracing**: [`references/superpowers-debugging/root-cause-tracing.md`](references/superpowers-debugging/root-cause-tracing.md)
-- **Defense-in-depth validation**: [`references/superpowers-debugging/defense-in-depth.md`](references/superpowers-debugging/defense-in-depth.md)
-- **Flaky async waits**: [`references/superpowers-debugging/condition-based-waiting.md`](references/superpowers-debugging/condition-based-waiting.md)
+## Verbatim Playbooks & Scripts (Single Source of Truth)
+- **4-phase debugging methodology**: [`../../skills/core/systematic-debugging/references/SKILL.md`](../../skills/core/systematic-debugging/references/SKILL.md)
+- **Root-cause backward tracing**: [`../../skills/core/systematic-debugging/references/root-cause-tracing.md`](../../skills/core/systematic-debugging/references/root-cause-tracing.md)
+- **Defense-in-depth validation**: [`../../skills/core/systematic-debugging/references/defense-in-depth.md`](../../skills/core/systematic-debugging/references/defense-in-depth.md)
+- **Flaky async waits**: [`../../skills/core/systematic-debugging/references/condition-based-waiting.md`](../../skills/core/systematic-debugging/references/condition-based-waiting.md)
 - **Test pollution bisector**: `scripts/find-polluter.sh`
 - **Red-loop bug diagnosis**: [`references/matt-diagnosing-bugs.md`](references/matt-diagnosing-bugs.md)
 

@@ -83,12 +83,22 @@ test('Fails closed (exit 2) on malformed hook JSON payload', () => {
   assert.equal(res.status, 2);
 });
 
-test('Allows safe files including .env.example, /ceo/, and --force-with-lease', () => {
+test('Antigravity camelCase toolCall payload returns protojson deny with exit 0', () => {
+  const res = runGuard({ toolCall: { name: 'run_command', args: { CommandLine: 'cat .env' } } });
+  assert.equal(res.status, 0);
+  const out = JSON.parse(res.stdout);
+  assert.equal(out.decision, 'deny');
+  assert.match(out.reason, /Sensitive file blocked/);
+});
+
+test('Allows safe files including .env.example, /ceo/, --force-with-lease, and specific ~/ subpath rm', () => {
   const cases = [
     { tool_name: 'Read', tool_input: { file_path: '/app/.env.example' } },
     { tool_name: 'Read', tool_input: { file_path: '/app/src/ceo/dashboard.ts' } },
     { tool_name: 'Bash', tool_input: { command: 'npm test && git status' } },
     { tool_name: 'Bash', tool_input: { command: 'git push --force-with-lease origin main' } },
+    { tool_name: 'Bash', tool_input: { command: 'rm -f ~/.claude/old-file.bak' } },
+    { tool_name: 'Bash', tool_input: { command: 'rm -f /tmp/a.bak && git push origin main' } },
   ];
   for (const payload of cases) {
     const res = runGuard(payload);

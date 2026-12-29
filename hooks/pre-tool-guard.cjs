@@ -6,22 +6,27 @@ const { evaluateToolCall } = require('./lib/security.cjs');
 
 function readStdin() {
   try {
-    const chunks = [];
-    const buf = Buffer.alloc(4096);
-    while (true) {
-      try {
-        const n = fs.readSync(0, buf, 0, buf.length, null);
-        if (n <= 0) break;
-        chunks.push(Buffer.from(buf.subarray(0, n)));
-      } catch (e) {
-        if (e.code === 'EAGAIN') continue;
-        break;
-      }
-    }
-    return Buffer.concat(chunks).toString('utf8').trim();
+    return fs.readFileSync(0, 'utf8').trim();
   } catch {
     return '';
   }
+}
+
+function isAntigravityPayload(payload) {
+  return (
+    process.env.HARNESS_BRIDGE_TARGET === 'antigravity' ||
+    Boolean(payload && typeof payload === 'object' && payload.toolCall)
+  );
+}
+
+function deny(reason, antigravityMode) {
+  if (antigravityMode) {
+    // Antigravity strict protojson deny response
+    process.stdout.write(JSON.stringify({ decision: 'deny', reason: `[HarnessKit Security Guard] ${reason}` }) + '\n');
+    process.exit(0);
+  }
+  process.stderr.write(`[HarnessKit Security Guard] BLOCKED: ${reason}\n`);
+  process.exit(2);
 }
 
 function main() {
@@ -32,14 +37,13 @@ function main() {
   try {
     payload = JSON.parse(raw);
   } catch {
-    process.stderr.write('[HarnessKit Security Guard] BLOCKED: invalid hook JSON payload\n');
-    process.exit(2);
+    deny('invalid hook JSON payload', process.env.HARNESS_BRIDGE_TARGET === 'antigravity');
   }
 
+  const antigravityMode = isAntigravityPayload(payload);
   const verdict = evaluateToolCall(payload);
   if (!verdict.allow) {
-    process.stderr.write(`[HarnessKit Security Guard] BLOCKED: ${verdict.reason}\n`);
-    process.exit(2);
+    deny(verdict.reason, antigravityMode);
   }
   process.exit(0);
 }
