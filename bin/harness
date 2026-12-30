@@ -55,7 +55,7 @@ Usage:
   harness gate <domain|all> [dir] [--json] [--deep]     Run deterministic domain gates + gitleaks/ast-grep/osv-scanner
   harness route "<prompt>" [--json]                     Deterministic VI/EN intent router + Vault lesson lookup
   harness absorb-check "<urls or prompt>" [--json]      Pre-check repos/posts/videos/links against CHERRY_PICK_MATRIX & infer 9-domain merge targets
-  harness absorb-audit [--upstream <dir> --repo <slug>] Verify 100% verbatim completeness against ABSORB_MANIFEST.json (or diff live cloned upstream)
+  harness absorb-audit [--upstream <dir> --repo <slug> | --report <slug> [--base <sha>] [--smoke]] Verify 100% verbatim completeness, Before-vs-After diff & live smoke proof
   harness inventory [--json|--md|--check-drift]         Compute 100% live disk inventory (workflows, domains, skills, agents, KEEP repos) & check zero metric drift
   harness explain [<target>|--all|--orphans] [--json]   Trace Active 7-Layer Execution Graph (command/KEEP repo/agent) & verify zero orphan KEEP repos
   harness telemetry [--days N] [--repo] [--json]        Inspect local secret-free activation ledger (gate compliance, specialist dispatches, unused roles)

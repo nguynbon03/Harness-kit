@@ -9,12 +9,14 @@ const { spawnSync } = require('node:child_process');
 const {
   auditAbsorbManifest,
   auditUpstreamRepo,
+  generateAbsorbReport,
   parseKeepReposFromMatrix,
   scanDanglingThinWrappers,
   compileGlobMatcher,
   globToRegExp,
   countFileLines,
 } = require('../scripts/absorb-audit.cjs');
+const { precheckAbsorbInput, formatAbsorbHookContext } = require('../scripts/absorb-precheck.cjs');
 const { validateProviderUrl, redactUrls } = require('../hooks/notifications/lib/sender.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -434,4 +436,27 @@ test('Pass-2 adversarial regressions: catch-all bypasses, ALL_UPSTREAM_EXCLUDED,
     fs.rmSync(dir, { recursive: true, force: true });
     fs.rmSync(upDir, { recursive: true, force: true });
   }
+});
+
+test('harness absorb-audit --report --smoke produces Before-vs-After diff, grouped inventory & live script proof, and Universal Absorb hook mandates it', () => {
+  const rep = generateAbsorbReport('affaan-m/ECC', ROOT, { base: '3797d7b', smoke: true });
+  assert.equal(rep.ok, true, `Expected --report --smoke PASS, got: ${(rep.errors || []).join('; ')}`);
+  assert.equal(rep.repo, 'affaan-m/ECC');
+  assert.equal(rep.totalAbsorbedFiles, 179);
+  assert.ok(rep.layers.length >= 12, `Expected >= 12 grouped layers, got ${rep.layers.length}`);
+  assert.ok(rep.gitDiff && rep.gitDiff.addedFiles >= 179);
+  assert.ok(rep.smokeResults.length >= 4, `Expected >= 4 live smoke scripts, got ${rep.smokeResults.length}`);
+  assert.ok(rep.smokeResults.every((s) => s.ok && s.exitCode === 0));
+
+  // Reject unsafe git --base argument injection
+  const badBase = generateAbsorbReport('affaan-m/ECC', ROOT, { base: '--exec=sh' });
+  assert.equal(badBase.ok, false);
+  assert.match(badBase.errors[0], /Invalid --base/);
+
+  // Permanent Universal Absorb hook must mandate README.md cartography + --report --smoke within 1500c
+  const pre = precheckAbsorbInput('học repo https://github.com/example/brand-new-kit');
+  const ctx = formatAbsorbHookContext(pre);
+  assert.ok(ctx.length > 0 && ctx.length <= 1500, `Hook context length out of budget: ${ctx.length}`);
+  assert.match(ctx, /README\.md/);
+  assert.match(ctx, /--report <slug> --smoke/);
 });

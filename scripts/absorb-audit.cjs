@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { parseArgs } = require('node:util');
 const { isSensitivePath } = require('../hooks/lib/security.cjs');
 
@@ -1124,6 +1125,186 @@ function auditUpstreamRepo(upstreamDir, repoSlug, rootDir = ROOT, opts = {}) {
   return out;
 }
 
+const SAFE_GIT_REF_RE = /^(?:[0-9a-f]{7,40}|HEAD(?:~\d{1,3})?)$/i;
+
+/**
+ * Generate a transparent Before-vs-After Absorption Report + Grouped 7-Layer Inventory
+ * + Optional Live Smoke Execution for any tracked KEEP repo (so nothing absorbed is a black box).
+ */
+function generateAbsorbReport(repoQuery, rootDir = ROOT, opts = {}) {
+  const realRoot = fs.realpathSync(rootDir);
+  const manifestRes = loadManifest(realRoot);
+  if (!manifestRes.ok) return { ok: false, mode: 'report', errors: [manifestRes.error] };
+
+  const q = String(repoQuery || '').trim().toLowerCase();
+  const entry = manifestRes.data.repos.find((r) => {
+    const k = String(r.canonicalKey || '').toLowerCase();
+    const n = String(r.repo || '').toLowerCase();
+    return n === q || k === q || k.endsWith('/' + q) || String(r.id) === q;
+  });
+  if (!entry) {
+    return { ok: false, mode: 'report', errors: [`Repo "${repoQuery}" not found in docs/ABSORB_MANIFEST.json`] };
+  }
+
+  // 1. Group absorbed files by target layer/bucket (from upstreamMap when present, else localTargets walk)
+  const bucketMap = new Map();
+  const addFile = (relPath) => {
+    const norm = String(relPath || '').replace(/\\/g, '/').replace(/^\/+/, '');
+    const parts = norm.split('/');
+    const bucket = parts[0] === 'skills'
+      ? parts.slice(0, 3).join('/')
+      : parts[0] === 'workflows'
+        ? parts.slice(0, 2).join('/')
+        : parts.slice(0, 2).join('/');
+    const refIdx = parts.indexOf('references');
+    const itemLabel = refIdx >= 0 && parts[refIdx + 2]
+      ? parts[refIdx + 2]
+      : parts[parts.length - 1];
+    if (!bucketMap.has(bucket)) bucketMap.set(bucket, { files: [], items: new Set() });
+    const rec = bucketMap.get(bucket);
+    rec.files.push(norm);
+    rec.items.add(itemLabel);
+  };
+
+  const mapEntries = entry.upstreamMap && typeof entry.upstreamMap === 'object'
+    ? Object.values(entry.upstreamMap)
+    : [];
+  if (mapEntries.length > 0) {
+    for (const loc of mapEntries) addFile(loc);
+  } else {
+    for (const tgt of (entry.localTargets || [])) {
+      const chk = assertSafeContainedPath(realRoot, tgt);
+      if (!chk.ok) continue;
+      const st = fs.statSync(chk.real);
+      if (st.isFile()) {
+        addFile(path.relative(realRoot, chk.real));
+      } else if (st.isDirectory()) {
+        const walked = collectFilesSafe(chk.real, { maxFiles: 2000, maxDepth: 8 });
+        for (const f of walked.files) addFile(path.relative(realRoot, f.abs));
+      }
+    }
+  }
+
+  const layers = [...bucketMap.entries()]
+    .sort((a, b) => b[1].files.length - a[1].files.length || a[0].localeCompare(b[0]))
+    .map(([bucket, rec]) => ({
+      bucket,
+      fileCount: rec.files.length,
+      items: [...rec.items].sort(),
+    }));
+  const totalAbsorbedFiles = layers.reduce((sum, l) => sum + l.fileCount, 0);
+
+  // 2. Summarize exclusion categories
+  const exclReasons = new Map();
+  for (const ex of (entry.excludedPatterns || [])) {
+    const reason = String(ex.reason || 'Excluded').trim();
+    exclReasons.set(reason, (exclReasons.get(reason) || 0) + 1);
+  }
+  const excludedSummary = [...exclReasons.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 12)
+    .map(([reason, patternCount]) => ({ reason, patternCount }));
+
+  // 3. Active 7-layer execution wiring
+  let activation = null;
+  try {
+    const { buildActivationGraph } = require('./activation-graph.cjs');
+    const graph = buildActivationGraph(realRoot);
+    const hit = graph.repos.find((r) => r.repo === entry.repo);
+    if (hit) {
+      activation = {
+        status: hit.activationStatus,
+        commands: hit.commands,
+        coreSkills: hit.coreSkills,
+        agents: hit.agents,
+        domainGates: hit.domainGates,
+        hooks: hit.hooks,
+        allowlistedScripts: hit.allowlistedScripts,
+      };
+    }
+  } catch {}
+
+  // 4. Optional Before-vs-After git diff summary when --base <sha> is supplied
+  let gitDiff = null;
+  if (opts.base) {
+    if (!SAFE_GIT_REF_RE.test(opts.base)) {
+      return { ok: false, mode: 'report', errors: [`Invalid --base git ref "${opts.base}" (expected 7-40 hex SHA or HEAD~N)`] };
+    }
+    try {
+      const modRaw = execFileSync('git', ['diff', '--stat', '--diff-filter=M', `${opts.base}..HEAD`], {
+        cwd: realRoot,
+        encoding: 'utf8',
+        timeout: 8000,
+      }).trim();
+      const addedCount = execFileSync('git', ['diff', '--name-only', '--diff-filter=A', `${opts.base}..HEAD`], {
+        cwd: realRoot,
+        encoding: 'utf8',
+        timeout: 8000,
+      }).trim().split('\n').filter(Boolean).length;
+      gitDiff = {
+        base: opts.base,
+        addedFiles: addedCount,
+        modifiedStat: modRaw.split('\n').slice(0, 35),
+      };
+    } catch (err) {
+      return { ok: false, mode: 'report', errors: [`git diff failed for --base ${opts.base}: ${err.message}`] };
+    }
+  }
+
+  // 5. Optional Live Smoke Execution of every allowlisted script belonging to this repo
+  const smokeResults = [];
+  if (opts.smoke && activation && activation.allowlistedScripts.length > 0) {
+    const { runAllowlistedScript, ALLOWLISTED_SCRIPTS } = require('./gate-runner.cjs');
+    const smokeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-absorb-smoke-'));
+    try {
+      fs.writeFileSync(path.join(smokeDir, 'package.json'), '{"name":"absorb-smoke-clean","version":"1.0.0"}\n');
+      for (const sid of activation.allowlistedScripts) {
+        const meta = ALLOWLISTED_SCRIPTS[sid];
+        const sArgs = (meta && meta.allowedFlags && meta.allowedFlags.has('--help') && !meta.defaultArgs)
+          ? ['--help']
+          : [];
+        try {
+          const r = runAllowlistedScript(sid, sArgs, { cwd: smokeDir });
+          smokeResults.push({
+            scriptId: sid,
+            ok: r.exitCode === 0,
+            exitCode: r.exitCode,
+            durationMs: r.durationMs,
+            preview: String(r.output || '').split('\n')[0].slice(0, 120),
+          });
+        } catch (err) {
+          smokeResults.push({
+            scriptId: sid,
+            ok: false,
+            exitCode: 1,
+            durationMs: 0,
+            preview: String(err.message || err).slice(0, 120),
+          });
+        }
+      }
+    } finally {
+      fs.rmSync(smokeDir, { recursive: true, force: true });
+    }
+  }
+
+  const smokeFailures = smokeResults.filter((s) => !s.ok);
+  return {
+    ok: smokeFailures.length === 0,
+    mode: 'report',
+    repo: entry.repo,
+    id: entry.id,
+    totalAbsorbedFiles,
+    requiredFilesCount: (entry.requiredFiles || []).length,
+    excludedPatternCount: (entry.excludedPatterns || []).length,
+    layers,
+    excludedSummary,
+    activation,
+    gitDiff,
+    smokeResults,
+    errors: smokeFailures.map((f) => `SMOKE_FAIL: ${f.scriptId} exited ${f.exitCode}: ${f.preview}`),
+  };
+}
+
 function runAbsorbAuditCli(rawArgs, rootDir = ROOT) {
   let values;
   try {
@@ -1134,6 +1315,9 @@ function runAbsorbAuditCli(rawArgs, rootDir = ROOT) {
       options: {
         upstream: { type: 'string' },
         repo: { type: 'string' },
+        report: { type: 'string' },
+        base: { type: 'string' },
+        smoke: { type: 'boolean', default: false },
         json: { type: 'boolean', default: false },
         help: { type: 'boolean', short: 'h', default: false },
       },
@@ -1141,14 +1325,49 @@ function runAbsorbAuditCli(rawArgs, rootDir = ROOT) {
     values = parsed.values;
   } catch (err) {
     console.error(`[FAIL] Invalid absorb-audit arguments: ${err.message}`);
-    console.error('Usage: harness absorb-audit [--upstream <cloned-dir> --repo <owner/name>] [--json]');
+    console.error('Usage: harness absorb-audit [--upstream <cloned-dir> --repo <owner/name>] [--report <owner/name> [--base <sha>] [--smoke]] [--json]');
     return 1;
   }
 
   if (values.help) {
-    console.log('Usage: harness absorb-audit [--upstream <cloned-dir> --repo <owner/name>] [--json]');
+    console.log('Usage: harness absorb-audit [--upstream <cloned-dir> --repo <owner/name>] [--report <owner/name> [--base <sha>] [--smoke]] [--json]');
     return 0;
   }
+
+  if (values.report !== undefined) {
+    const rep = generateAbsorbReport(values.report, rootDir, { base: values.base, smoke: values.smoke });
+    if (values.json) {
+      console.log(JSON.stringify(rep, null, 2));
+      return rep.ok ? 0 : 1;
+    }
+    if (!rep.ok && !rep.repo) {
+      for (const e of rep.errors) console.error(`[FAIL] ${e}`);
+      return 1;
+    }
+    console.log(`=== Absorb Before-vs-After & Inventory Report: #${rep.id} ${rep.repo} ===`);
+    console.log(`  • Absorbed verbatim files: ${rep.totalAbsorbedFiles} (locked requiredFiles: ${rep.requiredFilesCount}, excludedPatterns: ${rep.excludedPatternCount})`);
+    if (rep.activation) {
+      console.log(`  • Activation status:       ${rep.activation.status}`);
+      console.log(`  • Commands / Agents:       ${rep.activation.commands.join(', ')} -> [${rep.activation.agents.join(', ')}]`);
+      console.log(`  • Live Runtime Wiring:     hooks=[${rep.activation.hooks.join(', ') || 'none'}] | gates=[${rep.activation.domainGates.join(', ') || 'none'}] | scripts=[${rep.activation.allowlistedScripts.join(', ') || 'none'}]`);
+    }
+    console.log('\n--- Grouped 7-Layer Absorbed Inventory ---');
+    for (const l of rep.layers) {
+      console.log(`  ${l.bucket.padEnd(36)} (${String(l.fileCount).padStart(3)} files): ${l.items.slice(0, 12).join(', ')}${l.items.length > 12 ? ` (+${l.items.length - 12} more)` : ''}`);
+    }
+    if (rep.gitDiff) {
+      console.log(`\n--- Git Before-vs-After Diff (${rep.gitDiff.base}..HEAD, +${rep.gitDiff.addedFiles} new files) ---`);
+      for (const line of rep.gitDiff.modifiedStat) console.log(`  ${line}`);
+    }
+    if (rep.smokeResults.length > 0) {
+      console.log('\n--- Live 1-Run Smoke Execution Proof ---');
+      for (const s of rep.smokeResults) {
+        console.log(`  [${s.ok ? 'PASS' : 'FAIL'}] ${s.scriptId.padEnd(24)} exit=${s.exitCode} (${s.durationMs}ms) ${s.preview}`);
+      }
+    }
+    return rep.ok ? 0 : 1;
+  }
+
   if (values.repo !== undefined && values.upstream === undefined) {
     console.error('[FAIL] --repo requires --upstream <cloned-dir>');
     return 1;
@@ -1190,6 +1409,7 @@ if (require.main === module) {
 module.exports = {
   auditAbsorbManifest,
   auditUpstreamRepo,
+  generateAbsorbReport,
   parseKeepReposFromMatrix,
   loadManifest,
   scanDanglingThinWrappers,
