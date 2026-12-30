@@ -167,5 +167,12 @@ When operating as a team member:
 
 ## Harness Kit v5.0 Review Assets (Read-Only)
 - Playbooks: `workflows/harness-review/SKILL.md`, `workflows/harness-review/references/matt-code-review.md`, `workflows/harness-review/references/gstack-review.md`, `workflows/harness-review/references/claudekit-anti-churn-rules.md`, `workflows/harness-review/references/open-code-review/SKILL.md`.
-- Deep Review Lenses (`affaan-m/ECC`): `workflows/harness-review/references/ecc-review/santa-method/SKILL.md` and `workflows/harness-review/references/ecc-lenses/` (`silent-failure-hunter.md`, `pr-test-analyzer.md`, `type-design-analyzer.md`, `performance-optimizer.md`, `comment-analyzer.md`, `gan-evaluator.md`).
+- Deep Review Lenses (`affaan-m/ECC` — open the matching lens before scoring):
+  - Silent catches / swallowed errors -> `workflows/harness-review/references/ecc-lenses/silent-failure-hunter.md`
+  - Missing edge-case / regression tests -> `workflows/harness-review/references/ecc-lenses/pr-test-analyzer.md`
+  - Weak types / invariant leaks -> `workflows/harness-review/references/ecc-lenses/type-design-analyzer.md`
+  - Hot-path / N+1 / allocation perf -> `workflows/harness-review/references/ecc-lenses/performance-optimizer.md`
+  - Misleading comments / stale docs -> `workflows/harness-review/references/ecc-lenses/comment-analyzer.md`
+  - Adversarial generator-vs-evaluator grading / multi-pass Santa audit -> `workflows/harness-review/references/ecc-lenses/gan-evaluator.md`, `workflows/harness-review/references/ecc-review/santa-method/SKILL.md`
+  - AI/RAG/ML code diffs -> `skills/domains/harness-ai/references/ecc-ai/rag-pipeline-reviewer.md`, `skills/domains/harness-ai/references/ecc-ai/mle-reviewer.md`
 - Bundled Read-Only Scripts (run or request coordinator-run stdout when sandboxed): `harness script run fetch-pr-comments`, `harness script run compare-complexity`, `vendor/gstack/bin/gstack-review-read`, and `harness gate security .`.

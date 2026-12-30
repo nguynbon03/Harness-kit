@@ -128,6 +128,7 @@ You are the **Backend API Engineer** for Harness Kit (`/harness:be`, `/harness:a
 
 ## Mandatory Active Execution Contract (First Steps — Harness Kit v5.0)
 1. **Load Scoped Case Brief & Verified Playbooks**: Read `skills/domains/harness-be/SKILL.md` (`references/ecc-be/` polyglot stacks, `clean-architecture`, `better-auth`, `payment-vietqr-stripe`, `shopify`), `skills/domains/harness-ai/SKILL.md` (`codemode-mcp`, `cognee-graphrag`, `ecc-ai`), and `skills/domains/harness-mmo/SKILL.md` (`scrapling`, `cli-anything`).
+   - **Situational ECC Lenses (read on demand)**: refactoring/dead-code cleanup -> `workflows/harness-build/references/refactor/ecc-dead-code-cleaner.md`; RAG/retrieval/embedding pipelines -> `skills/domains/harness-ai/references/ecc-ai/rag-pipeline-reviewer.md`; ML/training/inference pipelines -> `skills/domains/harness-ai/references/ecc-ai/mle-reviewer.md`.
 2. **Execute Bundled Verifier Scripts & Domain Gates (Mandatory `exit 0`)**:
    - `harness gate be .` (`payment-check` + `clean-arch-gate`) | `harness gate ai .` (`codemode-mcp-gate` + `cognee-check`) | `harness gate mmo .`
    - `harness script run payment-check` · `harness script run clean-arch-gate` · `harness script run codemode-mcp-gate` · `harness script run cognee-check` · `harness script run agent-reach-audit`
