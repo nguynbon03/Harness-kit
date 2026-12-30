@@ -23,7 +23,13 @@ const {
 } = require('./security.cjs');
 const { isValidVerifySegment, readRecentReceipts, verifyReceipt } = require('./receipts.cjs');
 
-const KIT_CANONICAL_ROOT = resolveCanonicalRepoRoot(path.resolve(__dirname, '..', '..'));
+let _kitCanonicalRoot = null;
+function getKitCanonicalRoot() {
+  if (_kitCanonicalRoot === null) {
+    _kitCanonicalRoot = resolveCanonicalRepoRoot(path.resolve(__dirname, '..', '..'));
+  }
+  return _kitCanonicalRoot;
+}
 
 function evaluateVerifyScope(cwd, command) {
   const baseCwd = path.resolve(cwd || process.cwd());
@@ -45,7 +51,7 @@ function evaluateVerifyScope(cwd, command) {
 
   const targetSeg = verifySeg || cmdStr;
   if (/\bharness\s+(?:doctor|verify)\b/i.test(targetSeg)) {
-    const isKitRepo = repoRoot === KIT_CANONICAL_ROOT;
+    const isKitRepo = repoRoot === getKitCanonicalRoot();
     return { fullRepo: isKitRepo, clearsTurnState: isKitRepo };
   }
 
@@ -515,7 +521,7 @@ function runFastEditSensors(filePath) {
   // 3. Fast Inventory Drift Sensor for Harness Kit metric-bearing docs (skips git ls-files & root walk)
   try {
     const realResolved = fs.realpathSync(resolved);
-    const relFromKit = path.relative(KIT_CANONICAL_ROOT, realResolved).replace(/\\/g, '/');
+    const relFromKit = path.relative(getKitCanonicalRoot(), realResolved).replace(/\\/g, '/');
     const METRIC_DOCS = new Set([
       'README.md',
       'docs/CHERRY_PICK_MATRIX.md',
@@ -524,7 +530,7 @@ function runFastEditSensors(filePath) {
     ]);
     if (METRIC_DOCS.has(relFromKit)) {
       const { checkReadmeDrift } = require('../../scripts/inventory.cjs');
-      const drift = checkReadmeDrift(KIT_CANONICAL_ROOT, null, { fast: true });
+      const drift = checkReadmeDrift(getKitCanonicalRoot(), null, { fast: true });
       if (!drift.ok && drift.drifts.length > 0) {
         const sample = drift.drifts.slice(0, 2).join('; ');
         warnings.push(`[Inventory Drift Sensor] ${drift.drifts.length} stale metric(s): ${sample}. Run \`harness inventory --check-drift\` to fix.`);
@@ -655,7 +661,7 @@ function checkStopVerificationGate(cwd, opts = {}) {
       if (!r || r.exitCode !== 0) return false;
       if (r.fullRepo === false) return false;
       // `harness doctor` and `harness verify` validate Harness Kit itself, not arbitrary user projects
-      if (/\bharness\s+(?:doctor|verify)\b/i.test(String(r.command || '')) && repoRoot !== KIT_CANONICAL_ROOT) {
+      if (/\bharness\s+(?:doctor|verify)\b/i.test(String(r.command || '')) && repoRoot !== getKitCanonicalRoot()) {
         return false;
       }
       const rTs = Date.parse(r.ts || '');

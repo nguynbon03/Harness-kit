@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { resolveStateDir } = require('../../scripts/pack-manager.cjs');
@@ -122,23 +123,59 @@ function sanitizeAttrs(op, rawAttrs) {
 
 /**
  * Extract relative Harness Kit asset path (`workflows/...`, `skills/...`, `agents/...`)
- * from a file-read path. Returns null for arbitrary user workspace files or sensitive paths.
+ * from a file-read path, including symlinked Antigravity/Codex/shared skill paths and
+ * generated Claude Code agent/command files. Returns null for arbitrary user workspace files
+ * or sensitive paths.
  */
 function extractAssetRef(rawPath, kitRoot = KIT_ROOT) {
   if (!rawPath || typeof rawPath !== 'string') return null;
-  const decoded = decodeQuotedString(rawPath.trim()).trim();
-  if (!decoded || isSensitivePath(decoded)) return null;
+  let decoded = decodeQuotedString(rawPath.trim()).trim();
+  if (!decoded) return null;
+  if (decoded === '~') decoded = os.homedir();
+  else if (decoded.startsWith('~/')) decoded = path.join(os.homedir(), decoded.slice(2));
+  if (isSensitivePath(decoded)) return null;
 
-  const norm = decoded.replace(/\\/g, '/');
+  const norm = path.posix.normalize(decoded.replace(/\\/g, '/'));
+  const kitNorm = path.posix.normalize(String(kitRoot || KIT_ROOT).replace(/\\/g, '/')).replace(/\/+$/, '');
   let rel = '';
-  const kitNorm = String(kitRoot || KIT_ROOT).replace(/\\/g, '/').replace(/\/+$/, '');
-  if (norm.startsWith(kitNorm + '/')) {
-    rel = norm.slice(kitNorm.length + 1);
-  } else {
-    const m = norm.match(/(?:^|\/)harness-kit\/((?:workflows|skills|agents)\/[^?#\s]+)/i);
-    if (m) rel = m[1];
+
+  const matchRel = (candidate) => {
+    if (candidate.startsWith(kitNorm + '/')) return candidate.slice(kitNorm.length + 1);
+    const m = candidate.match(/(?:^|\/)harness-kit\/((?:workflows|skills|agents)\/[^?#\s]+)/i);
+    return m ? m[1] : '';
+  };
+
+  rel = matchRel(norm);
+
+  // Resolve symlinks (e.g. ~/.gemini/config/skills/harness-fe/SKILL.md -> KIT_ROOT/skills/domains/harness-fe/SKILL.md)
+  if (!rel) {
+    try {
+      const realFs = fs.realpathSync(decoded);
+      if (isSensitivePath(realFs)) return null;
+      const realNorm = path.posix.normalize(realFs.replace(/\\/g, '/'));
+      rel = matchRel(realNorm);
+    } catch {}
   }
-  if (!rel) return null;
+
+  // Map generated (non-symlink) installed Claude Code / Codex files back to canonical kit assets
+  if (!rel) {
+    const claudeAgent = norm.match(/\/\.claude\/agents\/([a-z0-9_-]+)\.md$/i);
+    if (claudeAgent && fs.existsSync(path.join(kitNorm, 'agents', `${claudeAgent[1]}.md`))) {
+      rel = `agents/${claudeAgent[1]}.md`;
+    }
+    const claudeCmd = !rel && norm.match(/\/\.claude\/commands\/harness\/([a-z0-9_-]+)\.md$/i);
+    const codexSkill = !rel && norm.match(/\/\.codex\/skills\/harness-([a-z0-9_-]+)\/SKILL\.md$/i);
+    const slug = (claudeCmd && claudeCmd[1]) || (codexSkill && codexSkill[1]) || '';
+    if (slug) {
+      if (fs.existsSync(path.join(kitNorm, 'skills', 'domains', `harness-${slug}`, 'SKILL.md'))) {
+        rel = `skills/domains/harness-${slug}/SKILL.md`;
+      } else if (fs.existsSync(path.join(kitNorm, 'workflows', `harness-${slug}`, 'SKILL.md'))) {
+        rel = `workflows/harness-${slug}/SKILL.md`;
+      }
+    }
+  }
+
+  if (!rel || rel.split('/').includes('..')) return null;
   if (rel.startsWith('workflows/')) return { kind: 'workflow', asset: rel.slice(0, 140) };
   if (rel.startsWith('skills/domains/')) return { kind: 'domain', asset: rel.slice(0, 140) };
   if (rel.startsWith('skills/core/')) return { kind: 'skill', asset: rel.slice(0, 140) };
@@ -146,25 +183,32 @@ function extractAssetRef(rawPath, kitRoot = KIT_ROOT) {
   return null;
 }
 
+const HARNESS_RUNTIME_RE = /^(?:antigravity|claude|codex|gemini|opencode|pi|cursor)(?:-[a-z0-9._-]+)?$/i;
+function isHarnessRuntimeName(name) {
+  return HARNESS_RUNTIME_RE.test(String(name || '').trim());
+}
+
 /**
  * Extract specialist dispatch metadata from `invoke_subagent`/`Agent`/`Task`/`spawn_agent`
  * or `orca agent launch`/`orca worktree create --agent <id>` shell commands (zero prompt/arg leakage).
+ * Decodes Antigravity JSON-quoted args (e.g. `"\"researcher\""`) so dispatches are never dropped.
  */
 function extractAgentDispatch(toolName, args, command) {
   const tn = String(toolName || '').trim();
   if (/^(?:invoke_subagent|agent|task|spawn_agent)$/i.test(tn) && args && typeof args === 'object') {
-    const rawAgent = args.TypeName || args.subagent_type || args.type_name || args.agent || args.name || '';
-    const agent = safeSlug(String(rawAgent).toLowerCase(), 48);
+    const rawAgent = decodeQuotedString(String(args.TypeName || args.subagent_type || args.type_name || args.agent || args.name || '').trim()).trim();
+    const agent = safeSlug(rawAgent.toLowerCase(), 48);
     if (!agent) return null;
     const via = /invoke_subagent/i.test(tn)
       ? 'invoke_subagent'
       : /spawn_agent/i.test(tn)
         ? 'codex_spawn'
         : 'claude_agent';
+    const rawRole = decodeQuotedString(String(args.Role || args.role || '').trim()).trim();
     return {
       agent,
       via,
-      role: sanitizeAndRedact(String(args.Role || args.role || ''), 60),
+      role: sanitizeAndRedact(rawRole, 60),
     };
   }
 
@@ -328,6 +372,7 @@ function summarizeTelemetry(opts = {}) {
 
   const scriptsById = Object.create(null);
   let scriptTotalRuns = 0;
+  const orcaRuntimeRuns = Object.create(null);
 
   for (const ev of events) {
     const a = ev.attrs || {};
@@ -338,7 +383,14 @@ function summarizeTelemetry(opts = {}) {
         if (sp && sp !== a.specialist) { const s = ensureSp(sp); if (s) s.routed++; }
       }
     } else if (ev.op === 'agent_dispatch') {
-      if (a.agent) { const s = ensureSp(a.agent); if (s) s.dispatched++; }
+      if (a.agent) {
+        if (isHarnessRuntimeName(a.agent)) {
+          orcaRuntimeRuns[a.agent] = (orcaRuntimeRuns[a.agent] || 0) + 1;
+        } else {
+          const s = ensureSp(a.agent);
+          if (s) s.dispatched++;
+        }
+      }
     } else if (ev.op === 'skill_read') {
       const m = String(a.asset || '').match(/^skills\/domains\/harness-([a-z0-9-]+)\//);
       if (m) { const d = ensureDom(m[1]); if (d) d.skillReads++; }
@@ -387,6 +439,20 @@ function summarizeTelemetry(opts = {}) {
     }
   }
 
+  const selfUpgradeHints = [];
+  if (routedNotVerified.length > 0) {
+    selfUpgradeHints.push(`Run domain gates after edits: ${routedNotVerified.map((d) => `harness gate ${d} .`).join(' ; ')}`);
+  }
+  const routedNotDispatched = Object.values(specialistStats)
+    .filter((s) => diskAgents.includes(s.name) && s.routed > 0 && s.dispatched === 0)
+    .map((s) => s.name);
+  if (routedNotDispatched.length > 0) {
+    selfUpgradeHints.push(`Dispatch routed specialists instead of single-agent monolith: ${routedNotDispatched.join(', ')}`);
+  }
+  if (events.length > 0 && scriptTotalRuns === 0) {
+    selfUpgradeHints.push('Invoke bundled scripts via `harness script run <id>` instead of paraphrasing playbooks');
+  }
+
   return {
     windowDays: days,
     repoFilter: opts.repo || null,
@@ -394,11 +460,15 @@ function summarizeTelemetry(opts = {}) {
     specialistCountOnDisk: diskAgents.length,
     gateComplianceRatio: domainsRouted > 0 ? Number((domainsWithGate / domainsRouted).toFixed(2)) : null,
     domains: plainDomains,
-    specialists: Object.values(specialistStats).sort((a, b) => b.dispatched - a.dispatched || a.name.localeCompare(b.name)),
+    specialists: Object.values(specialistStats)
+      .filter((s) => !isHarnessRuntimeName(s.name))
+      .sort((a, b) => b.dispatched - a.dispatched || a.name.localeCompare(b.name)),
+    orcaRuntimeRuns: Object.assign({}, orcaRuntimeRuns),
     scripts: { totalRuns: scriptTotalRuns, byId: Object.assign({}, scriptsById) },
     alerts: {
       routedNotVerified: routedNotVerified.sort(),
       unusedSpecialists: unusedSpecialists.sort(),
+      selfUpgradeHints,
     },
   };
 }

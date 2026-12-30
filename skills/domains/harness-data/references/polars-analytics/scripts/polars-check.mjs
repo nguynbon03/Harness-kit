@@ -13,10 +13,10 @@ function walk(dir, out = []) {
   if (!existsSync(dir)) return out;
   if (!statSync(dir).isDirectory()) return target.endsWith('.py') ? [target] : [];
   for (const e of readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP.has(e.name)) continue;
+    if (e.isSymbolicLink() || SKIP.has(e.name)) continue;
     const full = join(dir, e.name);
     if (e.isDirectory()) walk(full, out);
-    else if (e.name.endsWith('.py')) out.push(full);
+    else if (e.isFile() && e.name.endsWith('.py')) out.push(full);
   }
   return out;
 }

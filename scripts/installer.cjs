@@ -446,13 +446,15 @@ function generateCodexAgents(agentsSrcDir, targetDir, stateOpts, rootDir = ROOT)
     const name = fm.name || f.replace(/\.md$/, '');
     if (!SAFE_AGENT_NAME_RE.test(name)) throw new Error(`Unsafe agent name "${name}" in ${f}`);
     const body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, '').trim();
+    const isReadOnly = fm.read_only === 'true';
     const toml = [
       CODEX_MANAGED_MARKER,
       `name = ${JSON.stringify(name)}`,
       `description = ${JSON.stringify(fm.description || '')}`,
+      isReadOnly ? 'sandbox_mode = "read-only"' : null,
       `developer_instructions = ${formatTomlMultiline(body)}`,
       '',
-    ].join('\n');
+    ].filter((x) => x !== null).join('\n');
     const dest = path.join(targetDir, `${name}.toml`);
     try {
       const st = fs.lstatSync(dest);
@@ -476,7 +478,7 @@ function mergeClaudeHooks(settingsPath, bridgePath, preloadedCfg, stateOpts) {
     ['SessionStart', 'session-start', null],
     ['UserPromptSubmit', 'user-prompt', null],
     ['PreToolUse', 'pre-tool', '*'],
-    ['PostToolUse', 'post-tool', 'Bash|Write|Edit|MultiEdit'],
+    ['PostToolUse', 'post-tool', 'Bash|Write|Edit|MultiEdit|Agent|Task|Read'],
     ['PostToolUseFailure', 'post-tool', 'Bash'],
     ['PreCompact', 'pre-compact', null],
     ['Stop', 'stop', null],

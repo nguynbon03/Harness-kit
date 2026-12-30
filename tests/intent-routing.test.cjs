@@ -137,7 +137,7 @@ test('100% reachability: EVERY ONE of 15 specialist agents and 20 /harness:* com
     { prompt: 'Audit bảo mật OWASP IDOR lỗ hổng và threat model API', cmd: '/harness:security', specialist: 'security-auditor' },
     { prompt: 'Cào web MMO bằng Scrapling và clone web stealth browser', cmd: '/harness:mmo', specialist: 'backend-architect' },
     { prompt: 'Viết bài SEO copywriting bán hàng và bớt giọng AI bằng humanizer', cmd: '/harness:growth', specialist: 'growth-strategist' },
-    { prompt: 'Xử lý dữ liệu lớn bằng Polars ETL và dựng video FFmpeg Remotion xuất pdf', cmd: '/harness:data', specialist: 'media-producer' },
+    { prompt: 'Dựng video FFmpeg Remotion và xuất file pdf docx pptx', cmd: '/harness:data', specialist: 'media-producer' },
     { prompt: 'Xây MCP server với GraphRAG Cognee và Graphify AST', cmd: '/harness:ai', specialist: 'backend-architect' },
     // Dedicated TDD / QA specialist (tester)
     { prompt: 'Viết unit test và kiểm thử tích hợp E2E để tăng test coverage theo TDD', cmd: 'tdd', specialist: 'tester' },

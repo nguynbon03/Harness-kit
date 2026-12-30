@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { auditAbsorbManifest } = require('./absorb-audit.cjs');
 const { checkReadmeDrift } = require('./inventory.cjs');
+const { ALLOWLISTED_SCRIPTS, DOMAIN_GATES } = require('./gate-runner.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const MAX_SKILL_LINES = 80;
@@ -146,8 +147,9 @@ function verifyKit(rootDir = ROOT, opts = {}) {
     }
   }
 
-  // Verify agents (Staff-grade depth & required sections guard)
+  // Verify agents (Staff-grade depth, role/read_only metadata, required sections, zero dead kit refs/scripts/gates)
   const agentsDir = path.join(rootDir, 'agents');
+  const isRealKit = path.resolve(rootDir) === ROOT;
   let agentCount = 0;
   if (fs.existsSync(agentsDir)) {
     for (const f of fs.readdirSync(agentsDir).filter((x) => x.endsWith('.md'))) {
@@ -156,6 +158,9 @@ function verifyKit(rootDir = ROOT, opts = {}) {
       const fm = parseFrontmatter(raw);
       if (!fm || !fm.name || !fm.description) {
         errors.push(`agent ${f}: missing frontmatter name or description`);
+      }
+      if (!fm || !fm.role || !['true', 'false'].includes(fm.read_only)) {
+        errors.push(`agent ${f}: frontmatter must declare explicit "role" and "read_only: true|false"`);
       }
       const lineCount = raw.split(/\r?\n/).length;
       if (lineCount < 60) {
@@ -169,6 +174,29 @@ function verifyKit(rootDir = ROOT, opts = {}) {
       }
       if (BIDI_RE.test(raw)) {
         errors.push(`agent ${f}: contains hidden Unicode bidi control characters`);
+      }
+      if (isRealKit) {
+        // Enforce zero broken kit-internal path references inside agents/*.md (no dead/stale scripts or playbooks)
+        for (const m of raw.matchAll(/`((?:skills|workflows|scripts|hooks|rules|vendor)\/[^`\s{*}<>,;)]+)`/g)) {
+          const refPath = m[1].replace(/\/+$/, '');
+          if (!fs.existsSync(path.join(rootDir, refPath))) {
+            errors.push(`agent ${f}: broken kit reference "${refPath}" does not exist on disk`);
+          }
+        }
+        // Enforce every referenced `harness script run <id>` exists in ALLOWLISTED_SCRIPTS
+        for (const m of raw.matchAll(/harness\s+script\s+run\s+([a-z0-9][a-z0-9_-]*)/gi)) {
+          const sid = m[1];
+          if (!Object.hasOwn(ALLOWLISTED_SCRIPTS, sid)) {
+            errors.push(`agent ${f}: unknown allowlisted script ID "${sid}" in harness script run`);
+          }
+        }
+        // Enforce every referenced `harness gate <dom>` exists in DOMAIN_GATES (or "all")
+        for (const m of raw.matchAll(/harness\s+gate\s+([a-z0-9_-]+)/gi)) {
+          const dom = m[1].toLowerCase();
+          if (dom !== 'all' && !Object.hasOwn(DOMAIN_GATES, dom)) {
+            errors.push(`agent ${f}: unknown gate domain "${dom}" in harness gate`);
+          }
+        }
       }
       scanStaleUnprefixedCommands(path.join(agentsDir, f), `agents/${f}`, errors);
     }
@@ -264,6 +292,11 @@ function verifyKit(rootDir = ROOT, opts = {}) {
                 errors.push(`hooks.json ${hookName}.${req.event} missing non-empty matcher`);
               } else if (req.event === 'PreToolUse' && g.matcher.trim() !== '*') {
                 errors.push(`hooks.json ${hookName}.PreToolUse matcher must be "*" to prevent security guard narrowing`);
+              } else if (req.event === 'PostToolUse' && isRealKit) {
+                const m = g.matcher.trim();
+                if (m !== '*' && (!/\binvoke_subagent\b/.test(m) || !/\bread_file\b/.test(m))) {
+                  errors.push(`hooks.json ${hookName}.PostToolUse matcher must include invoke_subagent and read_file for activation telemetry`);
+                }
               }
             }
           }

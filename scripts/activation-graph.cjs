@@ -4,9 +4,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { collectInventory } = require('./inventory.cjs');
-const { ROUTE_RULES } = require('./intent-router.cjs');
+const { ROUTE_RULES, READ_ONLY_VERIFIERS } = require('./intent-router.cjs');
 const { ALLOWLISTED_SCRIPTS, DOMAIN_GATES } = require('./gate-runner.cjs');
 const { REQUIRED_CLIS } = require('./check-clis.cjs');
+const { parseFrontmatter } = require('./verify-kit.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -62,6 +63,25 @@ function loadManifestSafe(rootDir) {
   } catch {
     return { repos: [] };
   }
+}
+
+// Fine-grained script ownership for split-role domains so each specialist only receives its own scripts (zero cross-role pollution)
+const SCRIPT_AGENT_OVERRIDE = {
+  'polars-check': ['database-optimizer'],
+  'media-memory-gate': ['media-producer'],
+  'remotion-verify': ['media-producer'],
+  'rea-reverse-gate': ['debugger'],
+  'qa-mmo-gate': ['tester'],
+  'clone-check': ['ui-qa'],
+  'agent-reach-audit': ['backend-architect', 'researcher'],
+  'property-checker-demo': ['tester'],
+};
+
+function scriptsOwnedByAgent(agentName, bucketScripts) {
+  return bucketScripts.filter((sid) => {
+    const ov = SCRIPT_AGENT_OVERRIDE[sid];
+    return !ov || ov.includes(agentName);
+  });
 }
 
 function buildRouteIndex() {
@@ -150,19 +170,21 @@ function buildActivationGraph(rootDir = ROOT) {
   for (const d of inv.domains) ensureCmd(d.command);
   for (const a of inv.agents) ensureAgent(a);
 
-  // Wire ROUTE_RULES specialists into agents & commands
+  // Wire ROUTE_RULES specialists into agents & commands (precise per-role bindings — zero cartesian pollution)
   for (const [cmd, info] of commandBindings.entries()) {
     for (const sp of info.specialists) {
       const ag = ensureAgent(sp);
       ag.commands.add(cmd);
       if (info.gateDomain) ag.gates.add(info.gateDomain);
-      for (const sid of info.allowlistedScripts) ag.scripts.add(sid);
+      for (const sid of scriptsOwnedByAgent(sp, [...info.allowlistedScripts])) ag.scripts.add(sid);
     }
   }
   for (const [csName, owner] of Object.entries(CORE_SKILL_OWNERS)) {
+    const csScripts = scriptsByBucket.get(csName) || [];
     for (const sp of owner.agents) {
       const ag = ensureAgent(sp);
       ag.coreSkills.add(csName);
+      for (const sid of scriptsOwnedByAgent(sp, csScripts)) ag.scripts.add(sid);
     }
   }
 
@@ -263,12 +285,10 @@ function buildActivationGraph(rootDir = ROOT) {
       else if (fs.existsSync(path.join(rootReal, rt))) coreScripts.add(rt);
     }
 
-    // Back-link agents -> keepRepos & scripts
+    // Back-link agents -> keepRepos ONLY (never cartesian-pollute an agent's gates/scripts across unrelated domains of a multi-domain KEEP repo!)
     for (const agName of agents) {
       const ag = ensureAgent(agName);
       ag.keepRepos.add(entry.repo);
-      for (const sid of allowlistedScripts) ag.scripts.add(sid);
-      for (const g of domainGates) ag.gates.add(g);
     }
 
     const hasReachableEntry = (commands.size + coreSkills.size) > 0 && agents.size > 0;
@@ -360,8 +380,16 @@ function auditActivationGraph(rootDir = ROOT) {
     errors.push(`ORPHAN_KEEP_REPO: #${orph.id} ${orph.repo} (missingTargets=${orph.missingTargets.length}, cmds=${orph.commands.length}, core=${orph.coreSkills.length}, agents=${orph.agents.length})`);
   }
 
-  // Every industry domain on disk MUST have a deterministic gate in DOMAIN_GATES and non-null gateDomain in ROUTE_RULES
+  // Every industry domain on disk MUST have a deterministic gate in DOMAIN_GATES, non-null gateDomain in ROUTE_RULES, >= 1 allowlisted script, and (for non-audit domains) a write-capable builder
   const routeByCmd = buildRouteIndex();
+  const { byBucket: scriptsByBucket } = buildScriptIndex();
+  const agentReadOnly = new Map();
+  for (const agName of inv.agents) {
+    const agPath = path.join(rootReal, 'agents', `${agName}.md`);
+    const fm = fs.existsSync(agPath) ? parseFrontmatter(fs.readFileSync(agPath, 'utf8')) : null;
+    agentReadOnly.set(agName, fm && fm.read_only === 'true');
+  }
+
   for (const dom of inv.domains) {
     if (!Object.hasOwn(DOMAIN_GATES, dom.name)) {
       errors.push(`MISSING_DOMAIN_GATE: domain /harness:${dom.name} has no entry in DOMAIN_GATES`);
@@ -370,9 +398,30 @@ function auditActivationGraph(rootDir = ROOT) {
     if (!r || !r.gateDomain) {
       errors.push(`UNWIRED_ROUTE_GATE: ${dom.command} in ROUTE_RULES is missing gateDomain`);
     }
+    if (!scriptsByBucket.get(dom.name) || scriptsByBucket.get(dom.name).length === 0) {
+      errors.push(`DOMAIN_WITHOUT_SCRIPTS: domain /harness:${dom.name} has 0 allowlisted scripts`);
+    }
+    if (dom.name !== 'security' && r) {
+      const hasRwBuilder = [...r.specialists].some((sp) => agentReadOnly.get(sp) === false);
+      if (!hasRwBuilder) {
+        errors.push(`DOMAIN_WITHOUT_BUILDER: domain /harness:${dom.name} has no write-capable (read_only: false) builder specialist`);
+      }
+    }
   }
 
-  // Every allowlisted script MUST exist on disk inside rootReal
+  // Every workflow on disk MUST have an explicit rule in ROUTE_RULES
+  for (const wf of inv.workflows) {
+    if (!routeByCmd.has(wf.command)) {
+      errors.push(`UNROUTABLE_WORKFLOW: ${wf.command} is missing from ROUTE_RULES`);
+    }
+  }
+
+  // Every allowlisted script MUST exist on disk inside rootReal AND map to a valid command/domain/core-skill bucket
+  const validBuckets = new Set([
+    ...inv.domains.map((d) => d.name),
+    ...inv.workflows.map((w) => w.name),
+    ...inv.coreSkills.map((c) => c.name),
+  ]);
   for (const [id, meta] of Object.entries(ALLOWLISTED_SCRIPTS)) {
     const abs = path.resolve(rootReal, meta.relPath);
     if (!fs.existsSync(abs)) {
@@ -383,12 +432,26 @@ function auditActivationGraph(rootDir = ROOT) {
         errors.push(`ESCAPED_ALLOWLISTED_SCRIPT: ${id} resolves outside repo root`);
       }
     }
+    const bucket = String(meta.domain || '').toLowerCase();
+    if (!validBuckets.has(bucket)) {
+      errors.push(`ORPHAN_ALLOWLISTED_SCRIPT: ${id} has unknown domain/workflow/skill bucket "${meta.domain}"`);
+    }
   }
 
-  // Every specialist agent on disk MUST be bound to at least one command or core skill
+  // Every specialist agent on disk MUST be live-routable in ROUTE_RULES AND match Builder != Breaker read_only boundary
+  const routedSpecialists = new Set(ROUTE_RULES.map((r) => r.specialist));
   for (const ag of graph.agents) {
-    if (ag.existsOnDisk && ag.commands.length === 0 && ag.coreSkills.length === 0) {
+    if (!ag.existsOnDisk) continue;
+    if (ag.commands.length === 0 && ag.coreSkills.length === 0) {
       errors.push(`UNREACHABLE_AGENT: agents/${ag.agent}.md has 0 command/skill bindings`);
+    }
+    if (!routedSpecialists.has(ag.agent)) {
+      errors.push(`UNROUTABLE_AGENT: agents/${ag.agent}.md is never referenced in intent-router ROUTE_RULES`);
+    }
+    const isRoDisk = agentReadOnly.get(ag.agent) === true;
+    const isRoConst = READ_ONLY_VERIFIERS.has(ag.agent);
+    if (isRoDisk !== isRoConst) {
+      errors.push(`READ_ONLY_PARITY_MISMATCH: agents/${ag.agent}.md read_only=${isRoDisk} != READ_ONLY_VERIFIERS=${isRoConst}`);
     }
   }
 

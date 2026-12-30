@@ -43,10 +43,10 @@ if (!selfCheck && targetArg) {
   function walk(dir) {
     if (statSync(dir).isFile()) { specFiles.push(dir); return; }
     for (const e of readdirSync(dir, { withFileTypes: true })) {
-      if (SKIP.has(e.name)) continue;
+      if (e.isSymbolicLink() || SKIP.has(e.name)) continue;
       const full = join(dir, e.name);
       if (e.isDirectory()) walk(full);
-      else if (/(?:e2e|playwright|spec|browser).*\.(?:ts|js|mjs|cjs|py)$/i.test(e.name)) specFiles.push(full);
+      else if (e.isFile() && /(?:e2e|playwright|spec|browser).*\.(?:ts|js|mjs|cjs|py)$/i.test(e.name)) specFiles.push(full);
     }
   }
   walk(target);

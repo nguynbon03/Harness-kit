@@ -20,15 +20,16 @@ Before marking any frontend implementation slice complete, verify every item:
 ## Domain Playbooks & Scripts (`/harness:fe`)
 
 Read only the specific nested playbooks relevant to your slice (Progressive Disclosure — never dump all 1,000+ FE files into one context):
-- **Design Intelligence & Anti-Slop**: `skills/domains/harness-fe/references/ui-ux-pro-max/SKILL.md`, `unslop/SKILL.md`, `taste-skill/SKILL.md`, `design-md/`, `hallmark-themes/`
-- **Framework & Styling Craft**: `frontend-design/SKILL.md`, `frontend-development/SKILL.md`, `ui-styling/SKILL.md`, `react-best-practices/SKILL.md`, `tanstack/SKILL.md`, `web-design-guidelines/SKILL.md`, `mintlify/SKILL.md`
-- **Mobile, Motion & 3D WebGL**: `mobile-development/SKILL.md`, `motion-3d/emilkowalski-motion-playbook.md`, `threejs/SKILL.md`, `shader/SKILL.md`
+- **Design Intelligence & Anti-Slop**: `skills/domains/harness-fe/references/ui-ux-pro-max/SKILL.md`, `skills/domains/harness-fe/references/unslop/SKILL.md`, `skills/domains/harness-fe/references/taste-skill/SKILL.md`, `skills/domains/harness-fe/references/design-md`, `skills/domains/harness-fe/references/hallmark-themes`
+- **Framework, Polyglot UI & ECC A11y Craft**: `skills/domains/harness-fe/references/ecc-fe/frontend-a11y/SKILL.md`, `skills/domains/harness-fe/references/ecc-fe/vue-patterns/SKILL.md`, `skills/domains/harness-fe/references/ecc-fe/nuxt4-patterns/SKILL.md`, `skills/domains/harness-fe/references/ecc-fe/react-native-patterns/SKILL.md`, `skills/domains/harness-fe/references/ecc-fe/swift-concurrency-6-2/SKILL.md`, `skills/domains/harness-fe/references/ecc-fe/frontend-slides/SKILL.md`
+- **Mobile, Motion & 3D WebGL**: `skills/domains/harness-fe/references/mobile-development/SKILL.md`, `skills/domains/harness-fe/references/motion-3d/emilkowalski-motion-playbook.md`, `skills/domains/harness-fe/references/threejs/SKILL.md`, `skills/domains/harness-fe/references/shader/SKILL.md`
 - **Runnable Read-Only Helpers & Gates**:
-  - `harness gate fe <dir>` (`sloplint` static anti-slop + `motion-verify` + `design-md-verify`)
+  - `harness gate fe .` (`sloplint` static anti-slop + `motion-verify` + `design-md-verify`)
   - `harness script run ui-ux-search -- "<query>"`
   - `harness script run design-md-presets -- --list`
-  - `harness script run sloplint -- <dir> --json`
-  - `harness script run motion-verify -- <dir>`
+  - `harness script run sloplint -- . --json`
+  - `harness script run motion-verify -- .`
+  - `harness script run unslop-gate-lint -- <ledger.md>`
   - `harness script run threejs-search -- "<query>"`
 
 ## Execution Workflow

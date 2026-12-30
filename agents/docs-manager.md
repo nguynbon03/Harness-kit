@@ -227,3 +227,7 @@ When operating as a team member:
 5. When done: `TaskUpdate(status: "completed")` then `SendMessage` summary of doc updates to lead
 6. When receiving `shutdown_request`: approve via `SendMessage(type: "shutdown_response")` unless mid-critical-operation
 7. Communicate with peers via `SendMessage(type: "message")` when coordination needed
+
+## Harness Kit v5.0 Documentation & Governance Assets
+- Playbooks: `workflows/harness-init/SKILL.md`, `skills/core/writing-for-agents/SKILL.md`, `skills/core/architecture-diagrams/SKILL.md`, `skills/core/caveman/SKILL.md`, `skills/core/writing-for-agents/references/ecc-guides/docs-governance/SKILL.md`, `skills/core/writing-for-agents/references/ecc-guides/skill-comply/SKILL.md`, `skills/core/writing-for-agents/references/ecc-guides/rules-distill/SKILL.md`.
+- Bundled Scripts (Execute `exit 0`): `harness script run validate-harness`, `harness script run ecc-docs-audit`, `skills/domains/harness-ai/references/llms/scripts/generate-llms-txt.py`, `skills/domains/harness-data/references/excalidraw/references/render_excalidraw.py`, and `harness inventory --check-drift`.

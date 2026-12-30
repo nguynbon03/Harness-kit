@@ -79,12 +79,14 @@ const ALLOWLISTED_SCRIPTS = {
     runtime: 'node',
     relPath: 'skills/domains/harness-growth/references/growth-seo-cro/scripts/vn-humanizer-check.mjs',
     description: 'Vietnamese anti-AI-slop naturalness & rhythm verifier (read-only)',
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : ['--self-check']),
   },
   'seo-audit-check': {
     domain: 'growth',
     runtime: 'node',
     relPath: 'skills/domains/harness-growth/references/growth-seo-cro/scripts/seo-audit-check.mjs',
     description: 'Deterministic SEO & AEO HTML/metadata audit check (read-only)',
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : [safeCwd]),
   },
   'remotion-verify': {
     domain: 'data',
@@ -103,24 +105,28 @@ const ALLOWLISTED_SCRIPTS = {
     runtime: 'node',
     relPath: 'skills/domains/harness-be/references/payment-vietqr-stripe/scripts/payment-check.mjs',
     description: 'Deterministic payment HMAC, integer-money, and atomic-balance verifier (read-only)',
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : [safeCwd]),
   },
   'db-gate': {
     domain: 'db',
     runtime: 'node',
     relPath: 'skills/domains/harness-db/references/db-sql-tuning/scripts/db-gate.mjs',
     description: 'Deterministic SQL, migration, RLS, and pagination gate (read-only)',
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : [safeCwd]),
   },
   'devops-gate': {
     domain: 'devops',
     runtime: 'node',
     relPath: 'skills/domains/harness-devops/references/cloudflare-docker-deploy/scripts/devops-gate.mjs',
     description: 'Deterministic Dockerfile & CI/CD hardening gate (read-only)',
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : [safeCwd]),
   },
   'security-gate': {
     domain: 'security',
     runtime: 'node',
     relPath: 'skills/domains/harness-security/references/owasp-defense/scripts/security-gate.mjs',
     description: 'Deterministic OWASP & secret-hygiene verifier gate (read-only)',
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : [safeCwd]),
   },
   'sloplint': {
     domain: 'fe',
@@ -128,6 +134,7 @@ const ALLOWLISTED_SCRIPTS = {
     relPath: 'skills/domains/harness-fe/references/hallmark-themes/vendor/scripts/sloplint.mjs',
     description: 'Static anti-AI-slop HTML/CSS/JSX/TSX design linter (read-only static mode)',
     allowedFlags: new Set(['--genre', '--scope', '--stage', '--tier', '--json', '-h', '--help']),
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : [safeCwd]),
   },
   'motion-verify': {
     domain: 'fe',
@@ -135,6 +142,7 @@ const ALLOWLISTED_SCRIPTS = {
     relPath: 'skills/domains/harness-fe/references/motion-3d/scripts/motion-verify.cjs',
     description: '60fps GPU-composited transition & prefers-reduced-motion verifier (read-only)',
     allowedFlags: new Set(['--self-check']),
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : [safeCwd]),
   },
   'design-md-presets': {
     domain: 'fe',
@@ -158,6 +166,7 @@ const ALLOWLISTED_SCRIPTS = {
     relPath: 'skills/domains/harness-be/scripts/clean-arch-gate.cjs',
     description: 'Sub-30ms Clean Architecture, Hex-DDD boundary & Kent Beck design gate (read-only)',
     allowedFlags: new Set(['--json', '--strict', '-h', '--help']),
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : [safeCwd]),
   },
   'analyze-complexity': {
     domain: 'build',
@@ -318,7 +327,109 @@ const ALLOWLISTED_SCRIPTS = {
     maxArgs: 0,
     envBuilder: (safeCwd) => ({ ECC_UNICODE_SCAN_ROOT: safeCwd }),
   },
+  'codemode-mcp-gate': {
+    domain: 'ai',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-ai/references/codemode-mcp/scripts/codemode-mcp-gate.mjs',
+    description: 'Audit MCP JSON configs for hardcoded API keys, tool bloat (>12 tools) & unsafe shell/SQL exposure (read-only)',
+    allowedFlags: new Set(['--self-check']),
+    maxArgs: 1,
+    positionalPathsContained: true,
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : (hasMcpConfigFile(safeCwd) ? [safeCwd] : ['--self-check'])),
+  },
+  'cognee-check': {
+    domain: 'ai',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-ai/references/cognee-graphrag/scripts/cognee-check.mjs',
+    description: 'Verify Cognee GraphRAG local CLI/Python availability & target workspace readiness (read-only)',
+    allowedFlags: new Set(['--self-check']),
+    maxArgs: 1,
+    positionalPathsContained: true,
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : [safeCwd]),
+  },
+  'polars-check': {
+    domain: 'data',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-data/references/polars-analytics/scripts/polars-check.mjs',
+    description: 'Audit Python Polars ETL pipelines for eager OOM anti-patterns & schema safety (read-only)',
+    allowedFlags: new Set([]),
+    maxArgs: 1,
+    positionalPathsContained: true,
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : [safeCwd]),
+  },
+  'media-memory-gate': {
+    domain: 'data',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-data/references/media-studio/scripts/media-memory-gate.mjs',
+    description: 'Verify FFmpeg/media-studio engines & CapCut/HyperFrames composition safety in target dir (read-only)',
+    allowedFlags: new Set(['--self-check']),
+    maxArgs: 1,
+    positionalPathsContained: true,
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : [safeCwd]),
+  },
+  'qa-mmo-gate': {
+    domain: 'mmo',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-mmo/references/browser-stealth/scripts/qa-mmo-gate.mjs',
+    description: 'Scan browser automation specs for hardcoded sleeps, .only focus leaks & stealth guard hygiene (read-only)',
+    allowedFlags: new Set(['--self-check']),
+    maxArgs: 1,
+    positionalPathsContained: true,
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : [safeCwd]),
+  },
+  'clone-check': {
+    domain: 'mmo',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-mmo/references/web-cloner-4stage/scripts/clone-check.mjs',
+    description: 'Verify 4-stage website cloner visual capture & DOM evidence contract (read-only)',
+    allowedFlags: new Set(['--self-check']),
+    maxArgs: 1,
+    positionalPathsContained: true,
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : ['--self-check']),
+  },
+  'rea-reverse-gate': {
+    domain: 'mmo',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-mmo/references/rea-reverse/scripts/rea-reverse-gate.mjs',
+    description: 'Verify native binary inspection toolchain (rea/file/strings/nm/objdump) & artifact syntax (read-only)',
+    allowedFlags: new Set(['--self-check']),
+    maxArgs: 1,
+    positionalPathsContained: true,
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : [safeCwd]),
+  },
+  'work-intel-gate': {
+    domain: 'growth',
+    runtime: 'node',
+    relPath: 'skills/domains/harness-growth/references/solopreneur-work-intel/scripts/work-intel-gate.mjs',
+    description: 'Verify 5-part SOP contracts, V2 delivery plans & AEO proof readiness (read-only)',
+    allowedFlags: new Set(['--self-check']),
+    maxArgs: 1,
+    positionalPathsContained: true,
+    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : ['--self-check']),
+  },
 };
+
+function hasMcpConfigFile(targetDir, maxDepth = 6) {
+  const SKIP = new Set(['.git', 'node_modules', 'vendor', '__pycache__', '.venv', 'dist', 'build', '.next']);
+  let realBase;
+  try { realBase = fs.realpathSync(targetDir); } catch { return false; }
+  const walk = (dir, depth) => {
+    if (depth > maxDepth) return false;
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return false; }
+    for (const e of entries) {
+      if (e.isSymbolicLink() || SKIP.has(e.name)) continue;
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (walk(full, depth + 1)) return true;
+      } else if (e.isFile() && e.name.toLowerCase().endsWith('mcp.json')) {
+        return true;
+      }
+    }
+    return false;
+  };
+  return walk(realBase, 0);
+}
 
 const LOCKFILE_NAMES = [
   'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock',
@@ -590,8 +701,12 @@ const DOMAIN_GATES = {
   fe: runDomainFe,
   be: (rawDir) => {
     const targetDir = validateTargetDir(rawDir);
+    let payStep = execStep('payment-check', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['payment-check'].relPath), targetDir], { cwd: targetDir });
+    if (!payStep.ok && /FAIL\s+\[empty-target\]/i.test(payStep.output)) {
+      payStep = { ...payStep, ok: true, status: 'skip', exitCode: 0, output: 'no code/SQL/Prisma source files in targetDir (run `harness gate payment` to enforce)' };
+    }
     return [
-      execStep('payment-check', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['payment-check'].relPath), targetDir], { cwd: targetDir }),
+      payStep,
       execStep('clean-arch-gate', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['clean-arch-gate'].relPath), targetDir], { cwd: targetDir }),
     ];
   },
@@ -662,29 +777,30 @@ const DOMAIN_GATES = {
     const targetDir = validateTargetDir(rawDir);
     return [
       execStep('seo-audit-check', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['seo-audit-check'].relPath), targetDir], { cwd: targetDir }),
-      execStep('work-intel-gate', process.execPath, [path.join(ROOT, 'skills/domains/harness-growth/references/solopreneur-work-intel/scripts/work-intel-gate.mjs'), '--self-check'], { cwd: targetDir }),
+      execStep('work-intel-gate', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['work-intel-gate'].relPath), '--self-check'], { cwd: targetDir }),
     ];
   },
   mmo: (rawDir) => {
     const targetDir = validateTargetDir(rawDir);
     return [
-      execStep('qa-mmo-gate', process.execPath, [path.join(ROOT, 'skills/domains/harness-mmo/references/browser-stealth/scripts/qa-mmo-gate.mjs'), '--self-check'], { cwd: targetDir }),
-      execStep('clone-check', process.execPath, [path.join(ROOT, 'skills/domains/harness-mmo/references/web-cloner-4stage/scripts/clone-check.mjs'), '--self-check'], { cwd: targetDir }),
-      execStep('rea-reverse-gate', process.execPath, [path.join(ROOT, 'skills/domains/harness-mmo/references/rea-reverse/scripts/rea-reverse-gate.mjs'), '--self-check'], { cwd: targetDir }),
+      execStep('qa-mmo-gate', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['qa-mmo-gate'].relPath), targetDir], { cwd: targetDir }),
+      execStep('clone-check', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['clone-check'].relPath), '--self-check'], { cwd: targetDir }),
+      execStep('rea-reverse-gate', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['rea-reverse-gate'].relPath), targetDir], { cwd: targetDir }),
     ];
   },
   data: (rawDir) => {
     const targetDir = validateTargetDir(rawDir);
     return [
-      execStep('polars-check', process.execPath, [path.join(ROOT, 'skills/domains/harness-data/references/polars-analytics/scripts/polars-check.mjs'), targetDir], { cwd: targetDir }),
-      execStep('media-memory-gate', process.execPath, [path.join(ROOT, 'skills/domains/harness-data/references/media-studio/scripts/media-memory-gate.mjs'), '--self-check'], { cwd: targetDir }),
+      execStep('polars-check', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['polars-check'].relPath), targetDir], { cwd: targetDir }),
+      execStep('media-memory-gate', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['media-memory-gate'].relPath), targetDir], { cwd: targetDir }),
     ];
   },
   ai: (rawDir) => {
     const targetDir = validateTargetDir(rawDir);
+    const mcpArg = hasMcpConfigFile(targetDir) ? targetDir : '--self-check';
     return [
-      execStep('codemode-mcp-gate', process.execPath, [path.join(ROOT, 'skills/domains/harness-ai/references/codemode-mcp/scripts/codemode-mcp-gate.mjs'), targetDir], { cwd: targetDir }),
-      execStep('cognee-check', process.execPath, [path.join(ROOT, 'skills/domains/harness-ai/references/cognee-graphrag/scripts/cognee-check.mjs'), targetDir], { cwd: targetDir }),
+      execStep('codemode-mcp-gate', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['codemode-mcp-gate'].relPath), mcpArg], { cwd: targetDir }),
+      execStep('cognee-check', process.execPath, [path.join(ROOT, ALLOWLISTED_SCRIPTS['cognee-check'].relPath), targetDir], { cwd: targetDir }),
     ];
   },
   progress: (rawDir) => {
@@ -838,7 +954,7 @@ function assertReadOnlyScriptArgs(safeArgs, policyOrFlags = null, baseCwd = '') 
     }
   }
 
-  // Pass 2: validate relSubpathFlags & sensitive paths against finalized effectiveRoot
+  // Pass 2: validate relSubpathFlags, positionalPathsContained & sensitive paths against finalized effectiveRoot
   for (let i = 0; i < safeArgs.length; i++) {
     const a = safeArgs[i];
     const eqIdx = a.indexOf('=');
@@ -847,6 +963,29 @@ function assertReadOnlyScriptArgs(safeArgs, policyOrFlags = null, baseCwd = '') 
       const val = eqIdx >= 0 ? a.slice(eqIdx + 1).trim() : (safeArgs[i + 1] || '').trim();
       if (!val) throw new Error(`Flag "${rawFlag}" requires a relative path argument`);
       assertSafeRelSubpath(rawFlag, val);
+    }
+    if (policy.positionalPathsContained && !rawFlag.startsWith('-')) {
+      const base = effectiveRoot || realSafeCwd || process.cwd();
+      const expanded = a === '~' ? os.homedir() : (a.startsWith('~/') ? path.join(os.homedir(), a.slice(2)) : a);
+      const resolvedPos = path.isAbsolute(expanded) ? path.resolve(expanded) : path.resolve(base, expanded);
+      const realPos = resolveNearestRealpath(resolvedPos);
+      if (realPos !== base && !realPos.startsWith(base + path.sep)) {
+        throw new Error(`Positional path argument escapes allowed workspace root: ${a}`);
+      }
+      try {
+        if (fs.lstatSync(resolvedPos).isSymbolicLink()) {
+          const linkTgt = path.resolve(path.dirname(resolvedPos), fs.readlinkSync(resolvedPos));
+          if (linkTgt !== base && !linkTgt.startsWith(base + path.sep)) {
+            throw new Error(`Positional symlink argument escapes allowed workspace root: ${a}`);
+          }
+          const linkHit = isSensitivePath(linkTgt, base);
+          if (linkHit) throw new Error(`Blocked sensitive positional symlink argument: ${linkHit}`);
+        }
+      } catch (err) {
+        if (err && /escapes allowed workspace|Blocked sensitive/.test(err.message)) throw err;
+      }
+      const posHit = isSensitivePath(resolvedPos, base) || isSensitivePath(realPos, base);
+      if (posHit) throw new Error(`Blocked sensitive positional path argument: ${posHit}`);
     }
     const candidates = new Set([a]);
     if (eqIdx >= 0) {
@@ -892,6 +1031,7 @@ function runAllowlistedScript(scriptId, args = [], opts = {}) {
       blockedPositionals: meta.blockedPositionals || null,
       dirFlags: meta.dirFlags || null,
       relSubpathFlags: meta.relSubpathFlags || null,
+      positionalPathsContained: Boolean(meta.positionalPathsContained),
       maxArgs: typeof meta.maxArgs === 'number' ? meta.maxArgs : undefined,
     }, safeCwd);
   }

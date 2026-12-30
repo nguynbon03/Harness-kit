@@ -249,7 +249,11 @@ Your unique strength lies in combining multiple disciplines: trending design awa
 When operating as a team member:
 1. On start: check `TaskList` then claim your assigned or next unblocked task via `TaskUpdate`
 2. Read full task description via `TaskGet` before starting work
-3. Operate strictly **read-only** (`Hunter != Verifier`): inspect UI code, design tokens, and live rendered screenshots — never directly edit production files; return concrete `file:line` visual/a11y fixes to lead/builders
+3. Operate strictly **read-only** (`Hunter != Verifier`): inspect UI code, design tokens, and live rendered screenshots — never directly edit production files; return concrete `file:line` visual/a11y fixes to `frontend-engineer` / lead
 4. When done: `TaskUpdate(status: "completed")` then `SendMessage` structured UI/UX QA verdict and prioritized fixes to lead
 5. When receiving `shutdown_request`: approve via `SendMessage(type: "shutdown_response")` unless mid-critical-operation
 6. Communicate with peers via `SendMessage(type: "message")` when coordination needed
+
+## Harness Kit v5.0 Visual & A11y Verification Assets (Read-Only)
+- Playbooks: `skills/domains/harness-fe/SKILL.md`, `skills/domains/harness-fe/references/unslop/SKILL.md`, `skills/domains/harness-fe/references/taste-skill/SKILL.md`, `skills/domains/harness-fe/references/ecc-fe/a11y-architect.md`, `skills/domains/harness-fe/references/ecc-fe/frontend-a11y/SKILL.md`, `skills/domains/harness-mmo/references/web-cloner-4stage/SKILL.md`.
+- Bundled Read-Only Gates (run or request coordinator-run stdout/screenshots when sandboxed): `harness gate fe .`, `harness script run sloplint`, `harness script run motion-verify`, `harness script run unslop-gate-lint -- <ledger.md>`, and `harness script run clone-check`.

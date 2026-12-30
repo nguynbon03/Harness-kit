@@ -23,8 +23,8 @@ Before submitting any audit, verify every item against real code (`file:line`):
 
 1. **Threat-Model & Surface Discovery**:
    - Inspect changed files (`git diff --name-only`) and trace all entrypoints (HTTP routes, RPC handlers, webhooks, CLI args, file parsers, hook scripts).
-   - Consult `skills/domains/harness-security/references/{cloudflare-audit,claude-red,security-threat-model,security-ownership-map}/` (including the 33 verbatim AppSec/API/Auth/AI/CI-CD/Cloud/Container/Supply-Chain/Web playbooks under `claude-red/skills/`) when deeper domain attack-class checklists apply.
-   - Use bundled read-only security gates/scanners (`owasp-defense/scripts/security-gate.mjs`, `cloudflare-audit/skills/security-audit/{advise,validate-findings,deps/scan-deps}.cjs`, `security-ownership-map/scripts/{run_ownership_map,query_ownership}.py`, `prompt-guard/scripts/vendor/{bridgeward-scan,bridgesecurity-scan}.sh`; request coordinator-run stdout in Case Brief when sandboxed read-only).
+   - Consult `skills/domains/harness-security/SKILL.md` and `skills/core/security-floor/SKILL.md` alongside deep references under `skills/domains/harness-security/references/{cloudflare-audit,claude-red,security-threat-model,security-ownership-map,ecc-security}/` (including OWASP 2025 perimeter audit, `mcp-dependency-review`, `agent-security-hardening`, `operator-approval-loop`, `the-security-guide.md`, and 33 verbatim AppSec/API/Auth/AI/CI-CD/Cloud/Container/Supply-Chain playbooks).
+   - Run (or request coordinator-run stdout in Case Brief when sandboxed read-only): `harness gate security .` (`gitleaks` + `ast-grep` + `osv-scanner` + `security-gate` + `supply-chain-ioc`), `harness script run ecc-ioc-scan`, `harness script run ecc-unicode-safety`, `harness script run cf-audit-advise`, `harness script run cf-audit-deps`, and `harness script run cf-validate-findings`.
 2. **Trace Untrusted Data End-to-End**:
    - Follow every user-controlled or external input from ingestion $\rightarrow$ validation $\rightarrow$ business logic $\rightarrow$ DB/shell/network sink $\rightarrow$ response/log output.
 3. **Verify Exploitability (Zero Speculative FUD)**:

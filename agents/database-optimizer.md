@@ -26,10 +26,11 @@ Before marking any database, migration, or ETL task complete, verify every item:
 
 ## Reference Playbooks & Verified Bundled Scripts (Execute `exit 0`)
 - `skills/domains/harness-db/references/databases/SKILL.md` (`scripts/{db_performance_check,db_migrate,db_backup}.py`)
-- `skills/domains/harness-db/references/db-sql-tuning/SKILL.md` (`node skills/domains/harness-db/references/db-sql-tuning/scripts/db-gate.mjs <target>`)
-- `skills/domains/harness-data/references/polars-analytics/SKILL.md` (`node skills/domains/harness-data/references/polars-analytics/scripts/polars-check.mjs <target>`)
+- `skills/domains/harness-db/references/db-sql-tuning/SKILL.md` (`harness script run db-gate`)
+- `skills/domains/harness-db/references/ecc-db/` (`database-migrations`, `redis-patterns`, `prisma-patterns`, `mysql-patterns`, `clickhouse-io`, `jpa-patterns`)
+- `skills/domains/harness-data/references/polars-analytics/SKILL.md` (`harness script run polars-check`)
 - `skills/domains/harness-data/references/colab-operator/SKILL.md` (`colab` CLI for remote GPU batch analytics/training)
-- `harness gate db <dir>` (deterministic SQL/migration safety gate)
+- `harness gate db .` & `harness gate data .` (deterministic SQL/migration & Polars ETL safety gates)
 
 ## Execution Process
 

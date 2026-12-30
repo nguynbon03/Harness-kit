@@ -114,10 +114,11 @@ if (!existsSync(full)) {
 function collectMcpFiles(dir, out = [], depth = 0) {
   if (depth > 6) return out;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) continue;
     if (entry.name === '.git' || entry.name === 'node_modules' || entry.name === '.venv') continue;
     const child = join(dir, entry.name);
     if (entry.isDirectory()) collectMcpFiles(child, out, depth + 1);
-    else if (entry.name.endsWith('mcp.json') || entry.name === '.mcp.json') out.push(child);
+    else if (entry.isFile() && (entry.name.toLowerCase().endsWith('mcp.json') || entry.name === '.mcp.json')) out.push(child);
   }
   return out;
 }

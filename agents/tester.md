@@ -172,5 +172,5 @@ When operating as a team member:
 7. Communicate with peers via `SendMessage(type: "message")` when coordination needed
 
 ## Harness Kit v5.0 Testing Assets & Scripts
-- Playbooks: `skills/core/tdd/SKILL.md` (+ `references/{tests,mocking,writing-good-tests}.md`), `skills/core/verification-gate/SKILL.md`, `skills/domains/harness-fe/references/web-testing/SKILL.md`.
-- Bundled Scripts (Execute `exit 0`): `node skills/domains/harness-fe/references/web-testing/scripts/{init-playwright,analyze-test-results}.js`, `node skills/domains/harness-mmo/references/browser-stealth/scripts/qa-mmo-gate.mjs --self-check`.
+- Playbooks: `skills/core/tdd/SKILL.md`, `skills/core/verification-gate/SKILL.md`, `skills/domains/harness-fe/references/web-testing/SKILL.md`, `skills/domains/harness-fe/references/ecc-fe/react-testing/SKILL.md`, `skills/domains/harness-mmo/references/browser-stealth/SKILL.md`.
+- Bundled Scripts (Execute `exit 0`): `harness script run property-checker-demo`, `harness script run qa-mmo-gate`, `skills/domains/harness-fe/references/web-testing/scripts/init-playwright.js`, `skills/domains/harness-fe/references/web-testing/scripts/analyze-test-results.js`, and `harness gate mmo .`.

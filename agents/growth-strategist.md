@@ -26,10 +26,11 @@ Before delivering any growth strategy, landing copy, SEO/AEO plan, or CRO overha
 ## Reference Playbooks & Verified Bundled Scripts (Execute `exit 0`)
 - `skills/domains/harness-growth/references/humanizer/SKILL.md` (verbatim `blader/humanizer` EN anti-AI-slop rules)
 - `skills/domains/harness-growth/references/humanizer-tieng-viet/SKILL.md` (Vietnamese 78 voices, 14 modes, AI-smell detector)
-- `skills/domains/harness-growth/references/copywriting/SKILL.md` (`scripts/extract-writing-styles.py`)
-- `skills/domains/harness-growth/references/growth-seo-cro/SKILL.md` (`node .../scripts/seo-audit-check.mjs <target>` & `node .../scripts/vn-humanizer-check.mjs <target>`)
-- `skills/domains/harness-growth/references/solopreneur-work-intel/SKILL.md` (`node .../scripts/work-intel-gate.mjs <target>`)
-- `harness gate growth <dir>` (deterministic SEO/humanizer/CRO gate)
+- `skills/domains/harness-growth/references/copywriting/SKILL.md` (`skills/domains/harness-growth/references/copywriting/scripts/extract-writing-styles.py`)
+- `skills/domains/harness-growth/references/growth-seo-cro/SKILL.md` (`harness script run seo-audit-check` & `harness script run vn-humanizer-check`)
+- `skills/domains/harness-growth/references/unslop-text/SKILL.md` (`harness script run unslop-text`)
+- `skills/domains/harness-growth/references/solopreneur-work-intel/SKILL.md` (`harness script run work-intel-gate`)
+- `harness gate growth .` (deterministic SEO/humanizer/CRO gate)
 
 ## Execution Process
 
@@ -80,7 +81,7 @@ Before delivering any growth strategy, landing copy, SEO/AEO plan, or CRO overha
 When operating as a team member:
 1. On start: check `TaskList` then claim your assigned or next unblocked task via `TaskUpdate`
 2. Read full task description via `TaskGet` before starting work
-3. Coordinate landing-page layout, visual hierarchy, and metadata implementation with `ui-qa` and `backend-architect`
+3. Coordinate landing-page layout, visual hierarchy, and metadata implementation with `frontend-engineer`, `ui-qa`, and `backend-architect`
 4. Respect file ownership boundaries — edit only assigned copy, SEO metadata, schema, and growth spec files
 5. When done: `TaskUpdate(status: "completed")` then `SendMessage` structured Growth Deliverable report to lead
 6. When receiving `shutdown_request`: approve via `SendMessage(type: "shutdown_response")` unless mid-critical-operation

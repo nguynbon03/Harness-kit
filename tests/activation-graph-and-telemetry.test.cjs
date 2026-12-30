@@ -38,7 +38,7 @@ test('Active 7-Layer Execution Graph verifies 31/31 KEEP repos (0 orphans), all 
   assert.equal(audit.totals.keepRepos, 31);
   assert.equal(audit.totals.orphans, 0);
   assert.equal(audit.totals.agents, 15);
-  assert.equal(audit.totals.allowlistedScripts, 36);
+  assert.equal(audit.totals.allowlistedScripts, 44);
   assert.ok(audit.totals.activeRuntime >= 15, `Expected >=15 ACTIVE_RUNTIME repos, got ${audit.totals.activeRuntime}`);
   assert.equal(audit.totals.activeRuntime + audit.totals.activePlaybook, 31);
 

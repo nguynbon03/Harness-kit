@@ -26,10 +26,11 @@ Before marking any infrastructure, container, CI/CD, or deployment task complete
 ## Reference Playbooks & Verified Bundled Scripts (Execute `exit 0`)
 - `skills/domains/harness-devops/references/devops/SKILL.md` (`scripts/{cloudflare_deploy,docker_optimize}.py`)
 - `skills/domains/harness-devops/references/deploy/SKILL.md`
-- `skills/domains/harness-devops/references/cloudflare-docker-deploy/SKILL.md` (`node .../scripts/devops-gate.mjs <target>`)
-- `skills/domains/harness-devops/references/gh-fix-ci/SKILL.md` (`python3 skills/domains/harness-devops/references/gh-fix-ci/scripts/inspect_pr_checks.py --repo .`)
+- `skills/domains/harness-devops/references/ecc-devops/` (`kubernetes-patterns`, `terraform-patterns`, `docker-compose-patterns`, `deployment-patterns`, `harness script run ecc-workflow-security`)
+- `skills/domains/harness-devops/references/cloudflare-docker-deploy/SKILL.md` (`harness script run devops-gate`)
+- `skills/domains/harness-devops/references/gh-fix-ci/SKILL.md` (`harness script run inspect-pr-checks`)
 - `skills/domains/harness-devops/scripts/resolve_env.py` (7-tier env precedence auditor)
-- `harness gate devops <dir>` & `harness gate security <dir>` (`gitleaks`, `ast-grep`, `osv-scanner`)
+- `harness gate devops .` (`devops-gate` + `gha-workflow-security`) & `harness gate security .` (`gitleaks`, `ast-grep`, `osv-scanner`, `supply-chain-ioc`)
 
 ## Execution Process
 

@@ -113,11 +113,44 @@ const ROUTE_RULES = [
   {
     command: '/harness:mmo',
     domain: 'mmo',
+    specialist: 'debugger',
+    gateDomain: 'mmo',
+    patterns: [
+      /\b(?:reverse[- ]?engineer|decompile|rea[- ]?reverse|ghidra|frida|binary[- ]?analysis|disassembl)\b/i,
+      /(?:dịch ngược|phân tích binary|gỡ rối binary)/i,
+    ],
+    weight: 4,
+  },
+  {
+    command: '/harness:mmo',
+    domain: 'mmo',
+    specialist: 'tester',
+    gateDomain: 'mmo',
+    patterns: [
+      /\b(?:browser[- ]?stealth|qa[- ]?mmo[- ]?gate|anti[- ]?detect[- ]?qa|stealth[- ]?qa|bot[- ]?detection[- ]?test)\b/i,
+      /(?:test chống phát hiện|kiểm thử stealth|kiểm thử trình duyệt ẩn danh)/i,
+    ],
+    weight: 4,
+  },
+  {
+    command: '/harness:mmo',
+    domain: 'mmo',
+    specialist: 'ui-qa',
+    gateDomain: 'mmo',
+    patterns: [
+      /\b(?:clone[- ]?check|web[- ]?cloner[- ]?4stage|visual[- ]?parity|pixel[- ]?parity)\b/i,
+      /(?:so sánh giao diện clone|kiểm tra giống mẫu web)/i,
+    ],
+    weight: 4,
+  },
+  {
+    command: '/harness:mmo',
+    domain: 'mmo',
     specialist: 'backend-architect',
     gateDomain: 'mmo',
     patterns: [
-      /\b(?:mmo|scrapling|scrape|scraping|crawler|crawl|clone web|website cloner|stealth browser|chrome[- ]?profile|cli[- ]?anything|reverse[- ]?engineer|decompile)\b/i,
-      /(?:cào dữ liệu|cào web|nhân bản web|dịch ngược)/i,
+      /\b(?:mmo|scrapling|scrape|scraping|crawler|crawl|clone web|website cloner|stealth browser|chrome[- ]?profile|cli[- ]?anything)\b/i,
+      /(?:cào dữ liệu|cào web|nhân bản web)/i,
     ],
     weight: 3,
   },
@@ -135,11 +168,22 @@ const ROUTE_RULES = [
   {
     command: '/harness:data',
     domain: 'data',
+    specialist: 'database-optimizer',
+    gateDomain: 'data',
+    patterns: [
+      /\b(?:polars|etl|parquet|duckdb|colab|data[- ]?pipeline|arrow[- ]?table|out[- ]?of[- ]?core)\b/i,
+      /(?:xử lý dữ liệu lớn|phân tích dữ liệu lớn|pipeline dữ liệu)/i,
+    ],
+    weight: 4,
+  },
+  {
+    command: '/harness:data',
+    domain: 'data',
     specialist: 'media-producer',
     gateDomain: 'data',
     patterns: [
-      /\b(?:polars|etl|parquet|ffmpeg|remotion|capcut|hyperframes|docx|pptx|xlsx|pdf form|obsidian|colab|mermaid|excalidraw)\b/i,
-      /(?:dựng video|xuất file pdf|xuất excel|xử lý dữ liệu lớn|vẽ sơ đồ)/i,
+      /\b(?:ffmpeg|remotion|capcut|hyperframes|docx|pptx|xlsx|pdf form|obsidian|mermaid|excalidraw)\b/i,
+      /(?:dựng video|xuất file pdf|xuất excel|vẽ sơ đồ|xuất slide)/i,
     ],
     weight: 3,
   },
@@ -300,17 +344,25 @@ const BUILD_PHASE_ORDER = [
   'git-manager',
 ];
 
+function getScriptsForRules(rules) {
+  const seen = new Set();
+  for (const rule of (Array.isArray(rules) ? rules : [rules])) {
+    if (!rule) continue;
+    const key = rule.domain || String(rule.command || '').replace(/^\/harness:/, '');
+    if (!key) continue;
+    for (const s of listScripts(key)) seen.add(s.id);
+  }
+  return [...seen];
+}
+
 function getScriptsForRule(rule) {
-  if (!rule) return [];
-  const key = rule.domain || String(rule.command || '').replace(/^\/harness:/, '');
-  if (!key) return [];
-  return listScripts(key).map((s) => s.id);
+  return getScriptsForRules([rule]);
 }
 
 /**
  * Thresholded Multi-Role Wave Blueprint (Chair 2 + Chair 4 anti-bloat discipline):
- * Fires ONLY when >= 2 distinct domains/roles are matched so single-domain or trivial tasks
- * avoid the 7-15x multi-agent token tax.
+ * Fires ONLY when work spans >= 2 distinct execution builders (e.g. FE+BE, FE+Tester, DB+Media, Fix+Tester)
+ * OR >= 2 domains pairing Builder + Verifier (e.g. BE+Security). Single-role tasks stay single-agent (0 token tax).
  */
 function buildWavePlan(scored) {
   if (!Array.isArray(scored) || scored.length < 2) return null;
@@ -332,13 +384,26 @@ function buildWavePlan(scored) {
     }
   }
 
-  // Trigger multi-role wave ONLY when >= 2 distinct industry domains match (e.g. FE+BE, BE+DB, FE+BE+DB+DevOps)
-  if (matchedDomains.size < 2 || builderSet.size < 2) return null;
+  const hasMultiBuilders = builderSet.size >= 2;
+  const hasCrossDomainBuilderVerifier = matchedDomains.size >= 2 && builderSet.size >= 1 && verifierSet.size >= 1;
+  if (!hasMultiBuilders && !hasCrossDomainBuilderVerifier) return null;
 
-  // Always enforce independent Builder != Breaker verification on multi-domain builds
-  verifierSet.add('code-reviewer');
-  verifierSet.add('security-auditor');
-  if (matchedDomains.has('fe')) verifierSet.add('ui-qa');
+  const isTier2 =
+    matchedDomains.size >= 2 ||
+    builderSet.size >= 3 ||
+    matchedDomains.has('security') ||
+    matchedDomains.has('db') ||
+    matchedDomains.has('be');
+
+  // Always enforce independent Builder != Breaker verification scaled by risk tier
+  if (isTier2) {
+    verifierSet.add('code-reviewer');
+    verifierSet.add('security-auditor');
+    if (matchedDomains.has('fe')) verifierSet.add('ui-qa');
+  } else {
+    verifierSet.add('code-reviewer');
+    if (matchedDomains.has('fe')) verifierSet.add('ui-qa');
+  }
 
   const builders = [...builderSet].sort((a, b) => {
     const ia = BUILD_PHASE_ORDER.indexOf(a);
@@ -348,12 +413,32 @@ function buildWavePlan(scored) {
   const verifiers = ['code-reviewer', 'security-auditor', 'ui-qa', 'researcher'].filter((v) => verifierSet.has(v));
 
   return {
-    auditTier: 'tier-2',
+    auditTier: isTier2 ? 'tier-2' : 'tier-1',
     domains: [...matchedDomains].sort(),
     builders,
     verifiers,
     gates: [...gateSet].sort(),
   };
+}
+
+function resolveBestRuleForCommand(cmd, sample) {
+  const matchingRules = ROUTE_RULES.filter((r) => r.command === cmd);
+  if (matchingRules.length === 0) return null;
+  // Default to the last rule (primary write-capable builder for split commands like /harness:fe, /harness:data, /harness:mmo)
+  let foundRule = matchingRules[matchingRules.length - 1];
+  let bestHits = 0;
+  for (const r of matchingRules) {
+    let h = 0;
+    for (const re of r.patterns) if (re.test(sample)) h += r.weight;
+    if (Array.isArray(r.allOfGroups)) {
+      for (const grp of r.allOfGroups) if (grp.every((re) => re.test(sample))) h += r.weight;
+    }
+    if (h > bestHits) {
+      bestHits = h;
+      foundRule = r;
+    }
+  }
+  return foundRule;
 }
 
 function routePrompt(prompt, opts = {}) {
@@ -363,35 +448,38 @@ function routePrompt(prompt, opts = {}) {
   }
   const sample = raw.slice(0, MAX_ROUTE_INPUT_CHARS);
 
-  const explicitMatch = sample.match(/(?:^|[\s(`"'[])\/harness:([a-z0-9-]+)\b/i);
-  if (explicitMatch) {
-    const cmd = `/harness:${explicitMatch[1].toLowerCase()}`;
-    const matchingRules = ROUTE_RULES.filter((r) => r.command === cmd);
-    if (matchingRules.length > 0) {
-      // If multiple rules share a command (e.g. /harness:fe -> frontend-engineer vs ui-qa), pick highest-scoring rule or default to builder
-      let foundRule = matchingRules[matchingRules.length - 1];
-      let bestHits = 0;
-      for (const r of matchingRules) {
-        let h = 0;
-        for (const re of r.patterns) if (re.test(sample)) h += r.weight;
-        if (h > bestHits) {
-          bestHits = h;
-          foundRule = r;
-        }
-      }
+  // Support single OR multiple explicit `/harness:<cmd>` invocations in one prompt
+  const explicitCmds = [];
+  for (const m of sample.matchAll(/(?:^|[\s(`"'[])\/harness:([a-z0-9-]+)\b/gi)) {
+    const cmd = `/harness:${m[1].toLowerCase()}`;
+    if (!explicitCmds.includes(cmd)) explicitCmds.push(cmd);
+  }
+  if (explicitCmds.length > 0) {
+    const resolvedRules = explicitCmds
+      .map((cmd) => resolveBestRuleForCommand(cmd, sample))
+      .filter(Boolean);
+    if (resolvedRules.length > 0) {
+      const top = resolvedRules[0];
+      const wavePlan = resolvedRules.length >= 2 ? buildWavePlan(resolvedRules) : null;
+      const secondary = resolvedRules.slice(1).map((r) => r.command).filter((c) => c !== top.command).slice(0, 4);
+      const specialists = wavePlan
+        ? [...new Set([top.specialist, ...wavePlan.builders, ...wavePlan.verifiers])]
+        : [...new Set(resolvedRules.map((r) => r.specialist))];
+      const allGates = [...new Set(resolvedRules.map((r) => r.gateDomain).filter(Boolean))];
+      const topGate = top.gateDomain || allGates[0] || null;
       return enrichRoute({
         matched: true,
         explicit: true,
         confidence: 10,
-        command: cmd,
-        domain: foundRule.domain,
-        specialist: foundRule.specialist,
-        specialists: [foundRule.specialist],
-        gateDomain: foundRule.gateDomain || null,
-        gateCmd: foundRule.gateDomain ? `harness gate ${foundRule.gateDomain} .` : null,
-        scripts: getScriptsForRule(foundRule),
-        secondary: [],
-        wavePlan: null,
+        command: top.command,
+        domain: top.domain,
+        specialist: top.specialist,
+        specialists,
+        gateDomain: topGate,
+        gateCmd: topGate ? `harness gate ${topGate} .` : null,
+        scripts: getScriptsForRules(resolvedRules),
+        secondary,
+        wavePlan,
       }, sample, opts);
     }
   }
@@ -418,11 +506,12 @@ function routePrompt(prompt, opts = {}) {
 
   scored.sort((a, b) => b.score - a.score);
   const top = scored[0];
-  const secondary = [...new Set(scored.slice(1).map((s) => s.command).filter((c) => c !== top.command))].slice(0, 2);
+  const secondary = [...new Set(scored.slice(1).map((s) => s.command).filter((c) => c !== top.command))].slice(0, 3);
   const wavePlan = buildWavePlan(scored);
   const specialists = wavePlan
     ? [...new Set([top.specialist, ...wavePlan.builders, ...wavePlan.verifiers])]
     : [top.specialist];
+  const activeRules = wavePlan ? scored : [top];
 
   return enrichRoute({
     matched: true,
@@ -432,9 +521,9 @@ function routePrompt(prompt, opts = {}) {
     domain: top.domain,
     specialist: top.specialist,
     specialists,
-    gateDomain: top.gateDomain || null,
-    gateCmd: top.gateDomain ? `harness gate ${top.gateDomain} .` : null,
-    scripts: getScriptsForRule(top),
+    gateDomain: top.gateDomain || (wavePlan && wavePlan.gates[0]) || null,
+    gateCmd: (top.gateDomain || (wavePlan && wavePlan.gates[0])) ? `harness gate ${top.gateDomain || wavePlan.gates[0]} .` : null,
+    scripts: getScriptsForRules(activeRules),
     secondary,
     wavePlan,
   }, sample, opts);
@@ -498,9 +587,9 @@ function formatCompactRouteHint(route) {
     parts.push(`scripts: ${route.scripts.slice(0, 4).join(', ')}`);
   }
   const lines = [parts.join(' | ')];
-  if (route.wavePlan && route.wavePlan.builders.length >= 2) {
+  if (route.wavePlan && route.wavePlan.builders.length >= 1 && (route.wavePlan.builders.length >= 2 || route.wavePlan.verifiers.length >= 1)) {
     lines.push(
-      `[Multi-Role Wave] build: ${route.wavePlan.builders.join(' + ')} -> verify: ${route.wavePlan.verifiers.join(' + ')}` +
+      `[Multi-Role Wave] (${route.wavePlan.auditTier}) build: ${route.wavePlan.builders.join(' + ')} -> verify: ${route.wavePlan.verifiers.join(' + ')}` +
       (route.wavePlan.gates.length > 0 ? ` | gates: ${route.wavePlan.gates.join(',')}` : '')
     );
   }
@@ -552,6 +641,7 @@ function detectPromptDirectives(prompt) {
 
 module.exports = {
   ROUTE_RULES,
+  READ_ONLY_VERIFIERS,
   routePrompt,
   formatCompactRouteHint,
   detectPromptDirectives,

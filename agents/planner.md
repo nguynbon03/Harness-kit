@@ -151,3 +151,7 @@ When operating as a team member:
 5. When done: `TaskUpdate(status: "completed")` then `SendMessage` plan summary to lead
 6. When receiving `shutdown_request`: approve via `SendMessage(type: "shutdown_response")` unless mid-critical-operation
 7. Communicate with peers via `SendMessage(type: "message")` when coordination needed
+
+## Harness Kit v5.0 Planning, Spec & Retro Assets
+- Playbooks: `workflows/harness-grill/SKILL.md`, `workflows/harness-spec/SKILL.md`, `workflows/harness-spec/references/ecc-spec-miner.md`, `workflows/harness-plan/SKILL.md`, `workflows/harness-build/references/ecc-build/gan-style-harness/SKILL.md`, `workflows/harness-retro/SKILL.md`, `skills/core/domain-modeling/SKILL.md`, `skills/core/ponytail/SKILL.md`.
+- Bundled Scripts (Execute `exit 0`): `workflows/harness-plan/scripts/set-active-plan.cjs`, `harness script run validate-harness`, `harness script run session-metrics-read`, `harness script run harness2-provenance`, `harness telemetry`, and `harness explain --orphans`.

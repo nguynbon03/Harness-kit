@@ -32,8 +32,10 @@ Before executing any commit, merge, PR, or push, verify every item:
   - `vendor/gstack/bin/gstack-base-branch` (resolve canonical base branch)
   - `vendor/gstack/bin/gstack-slug` (derive clean branch/PR slug)
   - `vendor/gstack/bin/gstack-ship-release` (release metadata & readiness helper)
-  - `harness progress check [dir]` (verify WBS/plan/spec trackers stay synced with changed code)
+  - `harness script run ship-check` (pre-ship release hygiene & PR-body verifier)
+  - `harness progress check` (verify WBS/plan/spec trackers stay synced with changed code)
   - `harness gate security .` (catch secrets/leaks before staging or push)
+  - PreToolUse Guard Awareness: `hooks/lib/ecc-guards.cjs` strictly blocks `--no-verify` / `core.hooksPath` bypasses — always fix failing hooks instead of bypassing.
 
 ## Execution Process
 

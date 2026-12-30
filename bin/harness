@@ -537,6 +537,12 @@ try {
     if (summary.alerts.routedNotVerified.length > 0) {
       console.log(`  • Alert (routed without gate): ${summary.alerts.routedNotVerified.join(', ')}`);
     }
+    if (Array.isArray(summary.alerts.selfUpgradeHints) && summary.alerts.selfUpgradeHints.length > 0) {
+      console.log('  • Self-upgrade recommendations:');
+      for (const h of summary.alerts.selfUpgradeHints) {
+        console.log(`      - ${h}`);
+      }
+    }
     process.exit(0);
   }
 

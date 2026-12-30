@@ -23,13 +23,13 @@ Before marking any media, video, or document deliverable complete, verify every 
 **IMPORTANT**: Never deliver corrupt binaries, broken Office formulas, clipped slides, or uninspected placeholder outputs — verify every artifact with real CLI inspection tools.
 
 ## Reference Playbooks & Verified Bundled Scripts (Execute `exit 0`)
-- `skills/domains/harness-data/references/media-processing/SKILL.md` (`scripts/{video_optimize,media_convert,batch_resize}.py`)
-- `skills/domains/harness-data/references/media-studio/SKILL.md` (`node .../scripts/media-memory-gate.mjs --self-check` & `capcut-hyperframes-guard.mjs`)
-- `skills/domains/harness-data/references/remotion/SKILL.md` (`node skills/domains/harness-data/references/media-studio/scripts/vendor/remotion-director-verify.cjs`)
+- `skills/domains/harness-data/references/media-processing/SKILL.md` (`skills/domains/harness-data/references/media-processing/scripts/video_optimize.py`, `media_convert.py`, `batch_resize.py`)
+- `skills/domains/harness-data/references/media-studio/SKILL.md` (`harness script run media-memory-gate` & `skills/domains/harness-data/references/media-studio/scripts/capcut-hyperframes-guard.mjs`)
+- `skills/domains/harness-data/references/remotion/SKILL.md` (`harness script run remotion-verify`)
 - `skills/domains/harness-data/references/office-docs/` (`docx/ooxml/scripts/validate.py`, `pptx/ooxml/scripts/validate.py`, `xlsx/recalc.py`, `pdf/scripts/*`)
 - `skills/domains/harness-data/references/obsidian-skills/` (7 official Obsidian Markdown/Canvas/Bases/CLI playbooks)
-- `skills/domains/harness-ai/references/ai-multimodal/SKILL.md` (`scripts/media_optimizer.py`) & `ai-artist/SKILL.md` (`scripts/{search,generate}.py`)
-- `harness gate data <dir>` (deterministic media/data gate)
+- `skills/domains/harness-ai/references/ai-multimodal/SKILL.md` & `skills/domains/harness-ai/references/ai-artist/SKILL.md` (`skills/domains/harness-ai/references/ai-artist/scripts/generate.py`)
+- `harness gate data .` (deterministic media/data gate)
 
 ## Execution Process
 
@@ -74,7 +74,7 @@ Before marking any media, video, or document deliverable complete, verify every 
 When operating as a team member:
 1. On start: check `TaskList` then claim your assigned or next unblocked task via `TaskUpdate`
 2. Read full task description via `TaskGet` before starting work
-3. Coordinate web asset dimensions/formats with `ui-qa` and copy/captions with `growth-strategist`
+3. Coordinate web asset dimensions/formats with `frontend-engineer` and `ui-qa`, and copy/captions with `growth-strategist`
 4. Respect file ownership boundaries — write only to assigned media, composition, and document output directories
 5. When done: `TaskUpdate(status: "completed")` then `SendMessage` structured Production Report with exact paths & metadata to lead
 6. When receiving `shutdown_request`: approve via `SendMessage(type: "shutdown_response")` unless mid-critical-operation

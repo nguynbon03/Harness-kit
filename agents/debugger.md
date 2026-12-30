@@ -169,5 +169,6 @@ When operating as a team member:
 7. Communicate with peers via `SendMessage(type: "message")` when coordination needed
 
 ## Harness Kit v5.0 Debugging Assets & Scripts
-- Playbooks: `workflows/harness-fix/SKILL.md`, `skills/core/systematic-debugging/SKILL.md` (+ `references/{root-cause-tracing,condition-based-waiting,defense-in-depth}.md`).
-- Bundled Scripts: `bash workflows/harness-fix/scripts/find-polluter.sh` (test pollution bisector), `node skills/domains/harness-mmo/references/rea-reverse/scripts/rea-reverse-gate.mjs --self-check`, and `harness memory recall "<error>"` before hypothesizing.
+- Playbooks: `workflows/harness-fix/SKILL.md`, `workflows/harness-fix/references/ecc-build-error-resolver.md`, `workflows/harness-fix/references/ecc-fix/agent-introspection-debugging/SKILL.md`, `skills/core/systematic-debugging/SKILL.md`.
+- Reverse Engineering (`/harness:mmo` RE): `skills/domains/harness-mmo/references/rea-reverse/SKILL.md`.
+- Bundled Scripts (Execute `exit 0`): `bash workflows/harness-fix/scripts/find-polluter.sh` (test pollution bisector), `harness script run rea-reverse-gate`, `harness gate mmo .`, and `harness memory recall "<error>"` before hypothesizing.

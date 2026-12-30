@@ -4,7 +4,7 @@
  * In clone target projects (containing UI code), enforces presence of real captured evidence
  * (screenshots, DOM spec, or visual artifacts) before declaring clone completion.
  */
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -42,18 +42,20 @@ if (!hasUiProject) {
   process.exit(0);
 }
 
-function dirHasRealEvidence(dirPath) {
-  if (!existsSync(dirPath)) return false;
-  const st = statSync(dirPath);
-  if (st.isFile()) return st.size > 10;
-  const entries = readdirSync(dirPath);
+function dirHasRealEvidence(dirPath, depth = 0) {
+  if (depth > 4 || !existsSync(dirPath)) return false;
+  let lst;
+  try { lst = lstatSync(dirPath); } catch { return false; }
+  if (lst.isSymbolicLink()) return false;
+  if (lst.isFile()) return lst.size > 10;
+  if (!lst.isDirectory()) return false;
+  const entries = readdirSync(dirPath, { withFileTypes: true });
   for (const e of entries) {
-    if (e.startsWith('.')) continue;
-    const full = join(dirPath, e);
+    if (e.isSymbolicLink() || e.name.startsWith('.')) continue;
+    const full = join(dirPath, e.name);
     try {
-      const est = statSync(full);
-      if (est.isFile() && /\.(png|jpe?g|webp|json|md)$/i.test(e) && est.size > 10) return true;
-      if (est.isDirectory() && dirHasRealEvidence(full)) return true;
+      if (e.isFile() && /\.(png|jpe?g|webp|json|md)$/i.test(e.name) && statSync(full).size > 10) return true;
+      if (e.isDirectory() && dirHasRealEvidence(full, depth + 1)) return true;
     } catch { /* ignore */ }
   }
   return false;
@@ -64,13 +66,13 @@ const hasEvidenceDir = evidenceMarkers.some((m) => dirHasRealEvidence(join(targe
 
 function findImageEvidence(dir, depth = 0) {
   if (!existsSync(dir) || depth > 3) return false;
-  for (const entry of readdirSync(dir)) {
-    if (entry === 'node_modules' || entry === '.git' || entry === '.next') continue;
-    const full = join(dir, entry);
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) continue;
+    if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === '.next') continue;
+    const full = join(dir, entry.name);
     try {
-      const st = statSync(full);
-      if (st.isDirectory() && findImageEvidence(full, depth + 1)) return true;
-      if (st.isFile() && /\.(png|jpe?g|webp)$/i.test(entry) && /(source|reference|evidence|capture|screen|desktop|mobile)/i.test(full)) {
+      if (entry.isDirectory() && findImageEvidence(full, depth + 1)) return true;
+      if (entry.isFile() && /\.(png|jpe?g|webp)$/i.test(entry.name) && /(source|reference|evidence|capture|screen|desktop|mobile)/i.test(full)) {
         return true;
       }
     } catch (_err) {
