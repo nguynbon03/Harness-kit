@@ -11,7 +11,7 @@ const {
   assertNotSymlink,
   sanitizeAndRedact,
 } = require('../../scripts/memory-engine.cjs');
-const { isSensitivePath, decodeQuotedString } = require('./security.cjs');
+const { isSensitivePath, decodeQuotedString, splitShellSegmentsPreservingQuotes } = require('./security.cjs');
 
 const KIT_ROOT = (() => {
   const raw = path.resolve(__dirname, '..', '..');
@@ -188,9 +188,13 @@ function isHarnessRuntimeName(name) {
   return HARNESS_RUNTIME_RE.test(String(name || '').trim());
 }
 
+const SHELL_TOOL_RE = /^(?:run_command|bash|exec_command|shell|terminal)$/i;
+const ANCHORED_ORCA_CMD_RE = /^\s*(?:(?:[A-Za-z_]\w*=\S*|timeout\s+\S+|rtk|env)\s+)*(?:\S*\/)?orca\s+(?:agent\s+launch|worktree\s+create)\b(.*)$/i;
+const ORCA_NON_EXEC_HELP_RE = /(?:^|\s)(?:-h|-V|--help|--version|--dry-run)(?=\s|$)/i;
+
 /**
  * Extract specialist dispatch metadata from `invoke_subagent`/`Agent`/`Task`/`spawn_agent`
- * or `orca agent launch`/`orca worktree create --agent <id>` shell commands (zero prompt/arg leakage).
+ * or anchored `orca agent launch`/`orca worktree create --agent <id>` shell commands (zero prompt/arg leakage).
  * Decodes Antigravity JSON-quoted args (e.g. `"\"researcher\""`) so dispatches are never dropped.
  */
 function extractAgentDispatch(toolName, args, command) {
@@ -212,10 +216,18 @@ function extractAgentDispatch(toolName, args, command) {
     };
   }
 
-  if (typeof command === 'string' && /\borca\b/i.test(command)) {
-    const m = command.match(/\borca\b[^\n;|&]*\b(?:agent\s+launch|worktree\s+create)\b[^\n;|&]*--agent(?:=|\s+)(['"]?)([a-zA-Z0-9_-]{2,40})\1/i);
-    if (m) {
-      return { agent: m[2].toLowerCase(), via: 'orca', role: '' };
+  if (SHELL_TOOL_RE.test(tn) && typeof command === 'string' && /\borca\b/i.test(command)) {
+    for (const seg of splitShellSegmentsPreservingQuotes(command)) {
+      const trimmed = seg.trim();
+      if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('!')) continue;
+      const head = trimmed.match(ANCHORED_ORCA_CMD_RE);
+      if (!head) continue;
+      const tail = head[1] || '';
+      if (ORCA_NON_EXEC_HELP_RE.test(tail)) continue;
+      const m = tail.match(/(?:^|\s)--agent(?:=|\s+)(['"]?)([a-zA-Z0-9_-]{2,40})\1(?=\s|$)/i);
+      if (m) {
+        return { agent: m[2].toLowerCase(), via: 'orca', role: '' };
+      }
     }
   }
   return null;

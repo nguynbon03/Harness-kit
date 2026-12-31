@@ -4,7 +4,7 @@
 const { readStdinSync } = require('./lib/stdin.cjs');
 const { saveHandoff, loadHandoff } = require('../scripts/memory-engine.cjs');
 const { resolvePending } = require('./lib/exit-code.cjs');
-const { checkStopVerificationGate } = require('./lib/turn-state.cjs');
+const { checkStopVerificationGate, checkStopTier2VerifierGate, isChildSubagentPayload } = require('./lib/turn-state.cjs');
 const {
   resolveEffectiveCwd,
   isBroadOrSensitiveDir,
@@ -39,17 +39,33 @@ function main() {
     resolvePending();
   }
 
-  // Deterministic Stop Verification Gate (reuses HMAC receipt ledger; bounded max 2 blocks, honors stop_hook_active)
+  // Deterministic Stop Verification Gate + Tier-2 Builder!=Breaker Verifier Gate (bounded max 2 blocks, honors stop_hook_active & continuationActive)
   const isStop = /^stop$/i.test(String(event || ''));
   const isPreCompact = /^pre[-_]?compact$/i.test(String(event || ''));
   let unverifiedSummary = '';
   let verifiedCleanStop = false;
-  const stopHookActive = payload.stop_hook_active === true || payload.stopHookActive === true;
+  const stopHookActive = payload.stop_hook_active === true || payload.stopHookActive === true || payload.continuationActive === true;
+  const isChildSubagent = isChildSubagentPayload(payload);
   if (isStop && !stopHookActive) {
+    // On Antigravity, check Tier-2 Verifier Gate FIRST so early return does not prematurely consume stopBlocks on checkStopVerificationGate
+    const termReason = String(payload.terminationReason || 'NO_TOOL_CALL').toUpperCase();
+    if (isAgy && !isChildSubagent && termReason === 'NO_TOOL_CALL') {
+      const verifierGate = checkStopTier2VerifierGate(cwd, { sessionId });
+      if (verifierGate.shouldBlock) {
+        if (!isBroadOrSensitiveDir(cwd)) {
+          saveHandoff({ cwd, event, summary: `[BLOCKED_STOP] Missing Tier-2 verifiers: ${(verifierGate.missingVerifiers || []).join(', ')}` });
+        }
+        process.stdout.write(JSON.stringify({ decision: 'continue', reason: verifierGate.reason }) + '\n');
+        return;
+      }
+    }
+
     const gate = checkStopVerificationGate(cwd, { sessionId });
     if (gate.shouldBlock) {
       if (!isAgy) {
-        saveHandoff({ cwd, event, summary: `[BLOCKED_STOP] Unverified edits: ${(gate.editedFiles || []).join(', ')}` });
+        if (!isBroadOrSensitiveDir(cwd)) {
+          saveHandoff({ cwd, event, summary: `[BLOCKED_STOP] Unverified edits: ${(gate.editedFiles || []).join(', ')}` });
+        }
         process.stdout.write(JSON.stringify({ decision: 'block', reason: gate.reason }) + '\n');
         return;
       }
@@ -58,6 +74,18 @@ function main() {
       unverifiedSummary = `[UNVERIFIED_CODE_EDIT] Edited ${(gate.editedFiles || []).join(', ')} without fresh exit-0 receipt (stop-block cap reached)`;
     } else if (gate.clean || gate.verified || gate.expired) {
       verifiedCleanStop = true;
+    }
+
+    // On Claude/Codex, enforce Tier-2 Builder!=Breaker Verifier Gate after test verification passes (skipped inside child subagents)
+    if (!isAgy && !isChildSubagent) {
+      const verifierGate = checkStopTier2VerifierGate(cwd, { sessionId });
+      if (verifierGate.shouldBlock) {
+        if (!isBroadOrSensitiveDir(cwd)) {
+          saveHandoff({ cwd, event, summary: `[BLOCKED_STOP] Missing Tier-2 verifiers: ${(verifierGate.missingVerifiers || []).join(', ')}` });
+        }
+        process.stdout.write(JSON.stringify({ decision: 'block', reason: verifierGate.reason }) + '\n');
+        return;
+      }
     }
   }
 

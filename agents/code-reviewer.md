@@ -166,7 +166,7 @@ When operating as a team member:
 7. Communicate with peers via `SendMessage(type: "message")` when coordination needed
 
 ## Harness Kit v5.0 Review Assets (Read-Only)
-- **Mandatory Step 0 (`harness_audit_diff`)**: Before issuing any `PASS` verdict, call MCP `harness_audit_diff` on the target repo (or inspect the coordinator-provided `harness audit-diff` bundle), open EVERY playbook listed under `requiredPlaybooks["code-reviewer"]` via `read_file`, and cite all `executedScanners` outputs in your report.
+- **Mandatory Step 0 (`harness_audit_diff`)**: Execute end-to-end autonomously without pausing to ask for human `"ok"`. Before issuing any `PASS` verdict, call MCP `harness_audit_diff` on the target repo (or inspect the coordinator-provided `harness audit-diff` bundle), open EVERY playbook listed under `requiredPlaybooks["code-reviewer"]` via `read_file`, and cite all `executedScanners` outputs in your report.
 - Playbooks: `workflows/harness-review/SKILL.md`, `workflows/harness-review/references/matt-code-review.md`, `workflows/harness-review/references/gstack-review.md`, `workflows/harness-review/references/claudekit-anti-churn-rules.md`, `workflows/harness-review/references/open-code-review/SKILL.md`.
 - Deep Review Lenses (`affaan-m/ECC` — open the matching lens before scoring):
   - Silent catches / swallowed errors -> `workflows/harness-review/references/ecc-lenses/silent-failure-hunter.md`

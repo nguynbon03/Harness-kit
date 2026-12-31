@@ -22,7 +22,7 @@ Full-stack, zero-happy-path, autonomous multi-harness AI engineering system comb
 
 ## Cross-Harness Rendering & Autonomous Law
 - **Antigravity**: `/harness:<cmd>` natively in `~/.gemini/config/skills/harness-*` + plugin `~/.gemini/config/plugins/HarnessKit` + protojson hooks
-- **Claude Code**: `/harness:<cmd>` natively via `~/.claude/commands/harness/<cmd>.md` (all relative reference links auto-rewritten to verified absolute paths) + 15 native agents (`~/.claude/agents/*.md`, read-only strictly `Read, Grep, Glob`) + 7 hooks (incl. `UserPromptSubmit` router & `Stop` HMAC Verification Gate)
+- **Claude Code**: `/harness:<cmd>` natively via `~/.claude/commands/harness/<cmd>.md` (all relative reference links auto-rewritten to verified absolute paths) + 15 native agents (`~/.claude/agents/*.md`, read-only agents strictly `Read, Grep, Glob` + read-only `mcp__harness__*` tools, zero write/Bash) + 7 hooks (incl. `UserPromptSubmit` router, mid-turn Specialist-Dispatch enforcer & `Stop` HMAC + Tier-2 Verifier Gate)
 - **Codex CLI**: Spec-compliant `$harness-<cmd>` skills (`^[a-z0-9-]{1,64}$`, symlinked `references/` & `scripts/`) in `~/.codex/skills/harness-*` + 15 `.toml` agents + 5 hooks (incl. `UserPromptSubmit` router & `Stop` HMAC Gate)
 - **PreToolUse Guards (`hooks/pre-tool-guard.cjs`)**: Blocks secret reads, destructive shell ops, Orca `--surface chat`, git hook bypasses (`--no-verify`, `core.hooksPath`), and edits to existing linter/formatter configs (human operator escape hatches: `HARNESS_ALLOW_CONFIG_EDIT=1`, `HARNESS_ALLOW_NO_VERIFY=1`, `HARNESS_ALLOW_ORCA_CHAT=1`)
 - **Orca**: Synced `CLAUDE.md` & `config/{CLAUDE,GEMINI}.md` mirror + autonomous multi-model review (`claude-opus-5-5`, `gemini-4-neon`, `gemini-4-carbon`, `gemini-helium`, `gemini-4-hydrogen` — zero idle `"ok"` loops)
@@ -43,11 +43,12 @@ harness inventory [--json|--md|--check-drift]# Live disk inventory (workflows, d
 harness explain [<target>|--all|--orphans]  # Trace Active 7-Layer Execution Graph (command/KEEP repo/agent) & verify zero orphan KEEP repos
 harness telemetry [--days N] [--repo] [--json]# Inspect secret-free activation telemetry (gate compliance, specialist dispatches, unused roles)
 harness audit-diff [dir] [--base <ref>]     # Diff-driven audit: auto-run matching scanners + verified playbooks/lenses + Case Brief
+harness agents [--json]                     # Audit all 15 specialist agents: role, sandbox, live routing, cross-harness MCP parity & telemetry
 harness improve [dir] [--apply-dream]       # Daily Continuous Improvement: hygiene gate + 2x+ lesson-to-enforcement ladder + Dream audit
 harness mcp                                 # Start zero-dep Harness Kit MCP stdio server (13 typed tools)
 harness script list|run <id> [-- args...]   # List or safely execute allowlisted bundled operational scripts
 harness progress summary|check [dir]        # Check WBS/plan/spec progress sync against changed code files
-harness doctor                              # 20/20 full health, zero-404 link audit, ABSORB_MANIFEST, zero-orphan graph, zero-drift inventory, 5 Core MCPs, Always-On Modes, Scanners, Vault & 19-CLI check
+harness doctor                              # 21/21 full health, zero-404 link audit, ABSORB_MANIFEST, zero-orphan graph, 15-agent parity, zero-drift inventory, 5 Core MCPs, Always-On Modes, Scanners, Vault & 19-CLI check
 harness domain list                         # List all 9 /harness:<domain> commands
 harness memory status|digest|learn|recall   # Always-on cross-harness Auto-Memory & Cognee-Mac GraphRAG (--graph)
 harness vault status|search|topics|pull     # Live connector to 317+ YouTube/GitHub lessons in lesson-everyday

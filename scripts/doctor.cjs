@@ -9,6 +9,7 @@ const { verifySkillLinks, verifyDeepReferences } = require('./verify-refs.cjs');
 const { auditAbsorbManifest } = require('./absorb-audit.cjs');
 const { collectInventory, checkReadmeDrift } = require('./inventory.cjs');
 const { auditActivationGraph } = require('./activation-graph.cjs');
+const { auditAllAgents } = require('./agent-parity.cjs');
 const { checkAllClis, checkScanners } = require('./check-clis.cjs');
 const { resolveMemoryDir, recallMemory } = require('./memory-engine.cjs');
 const { loadVaultIndex } = require('./lesson-vault.cjs');
@@ -473,6 +474,15 @@ function runDoctor(opts = {}) {
     detail: actAudit.ok
       ? `${actAudit.totals.activeRuntime} ACTIVE_RUNTIME + ${actAudit.totals.activePlaybook} ACTIVE_PLAYBOOK = ${actAudit.totals.keepRepos}/${actAudit.totals.keepRepos} KEEP repos (0 orphans), ${actAudit.totals.domainGates} gates, ${actAudit.totals.allowlistedScripts} scripts, ${actAudit.totals.agents} agents`
       : actAudit.errors.slice(0, 4).join('; '),
+  });
+
+  const agentAudit = auditAllAgents(root, { home });
+  checks.push({
+    name: '15-Agent Role Readiness, Sandbox & Cross-Harness MCP Parity',
+    ok: agentAudit.ok,
+    detail: agentAudit.ok
+      ? `${agentAudit.total}/15 agents verified (${agentAudit.executionCount} execution · ${agentAudit.readOnlyCount} read-only), 100% live-routable, Claude MCP + Codex sandbox parity ok`
+      : agentAudit.errors.slice(0, 4).join('; '),
   });
 
   const expectedDoctorChecks = !opts.home ? checks.length + 1 : undefined;

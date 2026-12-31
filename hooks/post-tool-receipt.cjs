@@ -19,10 +19,17 @@ const {
   isGateSegmentAuthoritative,
   extractScriptRunFromCommand,
   evaluateVerifyScope,
+  isChildSubagentPayload,
   recordCodeEdit,
+  recordSpecialistDispatch,
+  consumePendingSpecialistNudge,
   recordVerifyOutcome,
   runFastEditSensors,
 } = require('./lib/turn-state.cjs');
+const {
+  resolveEffectiveCwd,
+  isBroadOrSensitiveDir,
+} = require('./lib/compact-handoff.cjs');
 const {
   extractAssetRef,
   extractAgentDispatch,
@@ -59,17 +66,22 @@ function main() {
   if (!ok || !raw) return;
 
   const payload = JSON.parse(raw);
-  const call = extractCall(payload);
-  const isAgy = call.agy || IS_AGY_ENV;
+  const call = extractCall(payload, TARGET);
+  const isAgy = TARGET ? TARGET === 'antigravity' : (call.agy || IS_AGY_ENV);
+  const hasPayloadError = typeof payload.error === 'string' && Boolean(payload.error.trim());
   const eventName =
     payload.hook_event_name ||
     payload.hookEventName ||
-    (typeof payload.error === 'string' && payload.error.trim() ? 'PostToolUseFailure' : 'PostToolUse');
+    (hasPayloadError ? 'PostToolUseFailure' : 'PostToolUse');
+  const isFailureEvent = eventName === 'PostToolUseFailure' || hasPayloadError;
   const sessionId = String(payload.session_id || payload.conversationId || '');
-  const cwd =
+  const rawCwdFallback =
     (typeof payload.cwd === 'string' && payload.cwd) ||
     (payload.toolCall && typeof payload.toolCall.cwd === 'string' && payload.toolCall.cwd) ||
     process.cwd();
+  const cwd = resolveEffectiveCwd({ ...payload, cwd: rawCwdFallback });
+  const safeStateCwd = !isBroadOrSensitiveDir(cwd);
+  const isChildSubagent = isChildSubagentPayload(payload);
 
   const harness = TARGET || (isAgy ? 'antigravity' : 'unknown');
   const repoScope = deriveProjectScope(cwd);
@@ -79,10 +91,23 @@ function main() {
     resolvePending();
   }
 
-  // 0a. Lightweight secret-free Activation Telemetry for specialist dispatches & playbook reads (<5ms, fail-open)
+  // 0a. Lightweight secret-free Activation Telemetry + Session Specialist Dispatch Tracking (<5ms, fail-open)
+  // Only successful native subagent tool calls (`invoke_subagent`/`Agent`/`Task`/`spawn_agent`) satisfy the verifier gate
   const dispatch = extractAgentDispatch(call.toolName, call.args, call.command);
-  if (dispatch) {
-    recordActivation({ op: 'agent_dispatch', harness, repo: repoScope, sessionId, attrs: dispatch });
+  if (dispatch && !isFailureEvent) {
+    let orcaFailed = false;
+    if (dispatch.via === 'orca') {
+      const oInf = inferExit(payload, call, TARGET);
+      if (oInf && typeof oInf.exitCode === 'number' && oInf.exitCode !== 0) orcaFailed = true;
+    }
+    if (!orcaFailed) {
+      recordActivation({ op: 'agent_dispatch', harness, repo: repoScope, sessionId, attrs: dispatch });
+      if (safeStateCwd && dispatch.via !== 'orca') {
+        try {
+          recordSpecialistDispatch(cwd, dispatch.agent, { sessionId });
+        } catch {}
+      }
+    }
   }
   if (READ_TOOL_RE.test(String(call.toolName || '').trim())) {
     const assetRef = extractAssetRef(extractReadFilePath(call.args));
@@ -99,10 +124,12 @@ function main() {
       const warnings = [];
       const nudges = [];
       for (const editedPath of editedPaths) {
-        const editTrack = recordCodeEdit(cwd, editedPath, { sessionId });
-        if (editTrack.doomLoopWarning) warnings.push(editTrack.doomLoopWarning);
-        if (editTrack.domainGateWarning) warnings.push(editTrack.domainGateWarning);
-        if (editTrack.shiftLeftNudge) nudges.push(editTrack.shiftLeftNudge);
+        if (safeStateCwd) {
+          const editTrack = recordCodeEdit(cwd, editedPath, { sessionId });
+          if (editTrack.doomLoopWarning) warnings.push(editTrack.doomLoopWarning);
+          if (editTrack.domainGateWarning) warnings.push(editTrack.domainGateWarning);
+          if (editTrack.shiftLeftNudge) nudges.push(editTrack.shiftLeftNudge);
+        }
         const sensor = runFastEditSensors(editedPath);
         if (sensor.warnings.length > 0) warnings.push(...sensor.warnings);
       }
@@ -115,6 +142,12 @@ function main() {
           sessionId,
           attrs: { domain: n.domain, fileCount: n.fileCount, specialist: n.specialist, emitted: !isAgy },
         });
+      }
+      if (!isAgy && safeStateCwd && !isChildSubagent) {
+        try {
+          const spNudge = consumePendingSpecialistNudge(cwd, { sessionId });
+          if (spNudge) warnings.push(spNudge);
+        } catch {}
       }
       emitFeedback(isAgy, warnings, eventName);
     }

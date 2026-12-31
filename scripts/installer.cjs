@@ -383,9 +383,14 @@ function generateClaudeAgents(agentsSrcDir, targetDir, stateOpts, rootDir = ROOT
     if (!SAFE_AGENT_NAME_RE.test(name)) throw new Error(`Unsafe agent name "${name}" in ${f}`);
     const body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, '');
     const isReadOnly = fm.read_only === 'true';
-    const tools = isReadOnly
-      ? 'Read, Grep, Glob'
-      : 'Read, Edit, MultiEdit, Write, Grep, Glob, Bash';
+    let tools;
+    if (isReadOnly && name === 'researcher') {
+      tools = 'Read, Grep, Glob, WebSearch, WebFetch, mcp__harness__harness_vault_search, mcp__harness__harness_memory_recall, mcp__harness__harness_route, mcp__harness__harness_absorb_check, mcp__harness__harness_explain, mcp__harness__harness_inventory';
+    } else if (isReadOnly) {
+      tools = 'Read, Grep, Glob, mcp__harness__harness_audit_diff, mcp__harness__harness_gate, mcp__harness__harness_script_list, mcp__harness__harness_script_run, mcp__harness__harness_receipt_status, mcp__harness__harness_memory_recall, mcp__harness__harness_inventory, mcp__harness__harness_explain';
+    } else {
+      tools = 'Read, Edit, MultiEdit, Write, Grep, Glob, Bash, mcp__harness__harness_route, mcp__harness__harness_gate, mcp__harness__harness_vault_search, mcp__harness__harness_memory_recall, mcp__harness__harness_memory_learn, mcp__harness__harness_script_list, mcp__harness__harness_script_run, mcp__harness__harness_receipt_status, mcp__harness__harness_audit_diff, mcp__harness__harness_inventory, mcp__harness__harness_explain';
+    }
     const out = [
       '---',
       `name: ${name}`,

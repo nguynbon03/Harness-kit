@@ -40,6 +40,7 @@ const { runInventoryCli } = require('../scripts/inventory.cjs');
 const { runExplainCli } = require('../scripts/activation-graph.cjs');
 const { runDailyImproveCli, runDailyImprove } = require('../scripts/daily-improve.cjs');
 const { runAuditDiffCli } = require('../scripts/audit-diff.cjs');
+const { runAgentsCli } = require('../scripts/agent-parity.cjs');
 const { summarizeTelemetry } = require('../hooks/lib/activation-telemetry.cjs');
 const { summarizeTrackers, checkCommitProgressSync, installGitPreCommitHook } = require('../hooks/lib/progress-sync.cjs');
 
@@ -65,6 +66,7 @@ Usage:
   harness telemetry [--days N] [--repo] [--json]        Inspect local secret-free activation ledger (gate compliance, specialist dispatches, unused roles)
   harness improve [dir] [--json] [--apply-dream] [--strict] Daily Continuous Improvement: hygiene gate + 2x+ lesson-to-enforcement ladder + Dream audit
   harness audit-diff [dir] [--base <ref>] [--plan-only] [--json] [--strict] Deterministic diff-driven audit: auto-run matching scanners + exact playbooks/lenses + verifier Case Brief
+  harness agents [--json]                               Audit all 15 specialist agents: role, read-only sandbox, live routing, cross-harness MCP parity & dispatch telemetry
   harness mcp                                           Start zero-dep Harness Kit MCP stdio server (13 typed tools)
   harness script list [domain] | run <id> [-- args...]  List or run allowlisted bundled operational scripts safely
   harness progress summary|check|install-hook [dir]     Check WBS/plan/spec progress sync against changed code files
@@ -609,6 +611,10 @@ try {
 
   if (cmd === 'audit-diff') {
     process.exit(runAuditDiffCli(argv.slice(1)));
+  }
+
+  if (cmd === 'agents') {
+    process.exit(runAgentsCli(argv.slice(1)));
   }
 
   if (cmd === 'telemetry') {

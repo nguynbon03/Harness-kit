@@ -14,7 +14,7 @@ const {
 } = require('../scripts/intent-router.cjs');
 const { precheckAbsorbInput, formatAbsorbHookContext } = require('../scripts/absorb-precheck.cjs');
 const { deriveProjectScope, saveHandoff, loadHandoff, writeFileAtomic } = require('../scripts/memory-engine.cjs');
-const { getDirtyDomains } = require('./lib/turn-state.cjs');
+const { getDirtyDomains, consumePendingSpecialistNudge, isChildSubagentPayload } = require('./lib/turn-state.cjs');
 const { recordActivation } = require('./lib/activation-telemetry.cjs');
 const {
   PRE_COMPACT_PRESSURE_BYTES,
@@ -245,10 +245,18 @@ function main() {
       }
     }
 
-    // Mid-turn follow-up calls (invocationNum > 0): emit ONLY fresh post-compact handoff recovery, else silent {}
+    // 0b. Mid-turn Monolith Breaker & Missing-Specialist Nudge (fires ONCE per threshold crossing; skipped for child subagents & Tier 0)
+    let specialistNudge = '';
+    if (convId && !isChildSubagentPayload(payload)) {
+      try {
+        specialistNudge = consumePendingSpecialistNudge(cwd, { sessionId: convId });
+      } catch {}
+    }
+
+    // Mid-turn follow-up calls (invocationNum > 0): emit ONLY fresh post-compact handoff or 1-time specialist nudge, else silent {}
     if (invNum !== 0) {
       if (stateDirty && statePath) writePreInvStateAtomic(statePath, state);
-      emitAgyPreInvocation(compactRecovery);
+      emitAgyPreInvocation([compactRecovery, specialistNudge].filter(Boolean).join('\n\n'));
       return;
     }
 
@@ -256,7 +264,7 @@ function main() {
     const prompt = extractStringPrompt(payload, ['lastUserInput', 'prompt']);
     if (!prompt) {
       if (stateDirty && statePath) writePreInvStateAtomic(statePath, state);
-      emitAgyPreInvocation(compactRecovery);
+      emitAgyPreInvocation([compactRecovery, specialistNudge].filter(Boolean).join('\n\n'));
       return;
     }
 
@@ -275,7 +283,7 @@ function main() {
 
     if (turnKey && state.lastTurnKey === turnKey) {
       if (stateDirty && statePath) writePreInvStateAtomic(statePath, state);
-      emitAgyPreInvocation(compactRecovery);
+      emitAgyPreInvocation([compactRecovery, specialistNudge].filter(Boolean).join('\n\n'));
       return;
     }
 
@@ -293,7 +301,7 @@ function main() {
       writePreInvStateAtomic(statePath, state);
     }
 
-    emitAgyPreInvocation([compactRecovery, turnMessage].filter(Boolean).join('\n\n'));
+    emitAgyPreInvocation([compactRecovery, specialistNudge, turnMessage].filter(Boolean).join('\n\n'));
     return;
   }
 

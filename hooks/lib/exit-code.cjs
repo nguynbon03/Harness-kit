@@ -29,9 +29,9 @@ function decodeQuotedString(v) {
   return v;
 }
 
-function extractCall(payload) {
+function extractCall(payload, target = '') {
   const p = payload && typeof payload === 'object' ? payload : {};
-  const tc = p.toolCall && typeof p.toolCall === 'object' ? p.toolCall : null;
+  const tc = (target !== 'claude' && target !== 'codex' && p.toolCall && typeof p.toolCall === 'object') ? p.toolCall : null;
   let args = tc ? (tc.args ?? tc.arguments ?? tc.input) : (p.tool_input ?? p.toolInput ?? p.input);
   if (typeof args === 'string') {
     try {
