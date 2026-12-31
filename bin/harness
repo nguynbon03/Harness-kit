@@ -39,6 +39,7 @@ const { runAbsorbAuditCli } = require('../scripts/absorb-audit.cjs');
 const { runInventoryCli } = require('../scripts/inventory.cjs');
 const { runExplainCli } = require('../scripts/activation-graph.cjs');
 const { runDailyImproveCli, runDailyImprove } = require('../scripts/daily-improve.cjs');
+const { runAuditDiffCli } = require('../scripts/audit-diff.cjs');
 const { summarizeTelemetry } = require('../hooks/lib/activation-telemetry.cjs');
 const { summarizeTrackers, checkCommitProgressSync, installGitPreCommitHook } = require('../hooks/lib/progress-sync.cjs');
 
@@ -63,7 +64,8 @@ Usage:
   harness explain [<target>|--all|--orphans] [--json]   Trace Active 7-Layer Execution Graph (command/KEEP repo/agent) & verify zero orphan KEEP repos
   harness telemetry [--days N] [--repo] [--json]        Inspect local secret-free activation ledger (gate compliance, specialist dispatches, unused roles)
   harness improve [dir] [--json] [--apply-dream] [--strict] Daily Continuous Improvement: hygiene gate + 2x+ lesson-to-enforcement ladder + Dream audit
-  harness mcp                                           Start zero-dep Harness Kit MCP stdio server (12 typed tools)
+  harness audit-diff [dir] [--base <ref>] [--plan-only] [--json] [--strict] Deterministic diff-driven audit: auto-run matching scanners + exact playbooks/lenses + verifier Case Brief
+  harness mcp                                           Start zero-dep Harness Kit MCP stdio server (13 typed tools)
   harness script list [domain] | run <id> [-- args...]  List or run allowlisted bundled operational scripts safely
   harness progress summary|check|install-hook [dir]     Check WBS/plan/spec progress sync against changed code files
   harness memory status|digest|learn|exp|recall|handoff|dream Always-on Auto-Memory, offline Dreaming consolidation & Cognee-Mac (--graph)
@@ -603,6 +605,10 @@ try {
 
   if (cmd === 'improve') {
     process.exit(runDailyImproveCli(argv.slice(1)));
+  }
+
+  if (cmd === 'audit-diff') {
+    process.exit(runAuditDiffCli(argv.slice(1)));
   }
 
   if (cmd === 'telemetry') {

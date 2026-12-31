@@ -67,6 +67,8 @@ const ALLOWLISTED_SCRIPTS = {
     runtime: 'node',
     relPath: 'skills/domains/harness-security/references/cloudflare-audit/skills/security-audit/advise.cjs',
     description: 'Cloudflare Security Audit attack-class & framework advisor (read-only)',
+    allowedFlags: new Set(['--skip-symlinks', '--repo', '--json', '-h', '--help']),
+    dirFlags: new Set(['--repo']),
   },
   'cf-audit-deps': {
     domain: 'security',
@@ -134,7 +136,17 @@ const ALLOWLISTED_SCRIPTS = {
     relPath: 'skills/domains/harness-fe/references/hallmark-themes/vendor/scripts/sloplint.mjs',
     description: 'Static anti-AI-slop HTML/CSS/JSX/TSX design linter (read-only static mode)',
     allowedFlags: new Set(['--genre', '--scope', '--stage', '--tier', '--json', '-h', '--help']),
-    defaultArgs: (safeCwd, safeArgs) => (safeArgs.length ? safeArgs : [safeCwd]),
+    valueFlags: new Set(['--genre', '--scope', '--stage', '--tier']),
+    defaultArgs: (safeCwd, safeArgs) => {
+      if (safeArgs.some((a) => a === '-h' || a === '--help')) return safeArgs;
+      const valFlags = new Set(['--genre', '--scope', '--stage', '--tier']);
+      let hasPos = false;
+      for (let i = 0; i < safeArgs.length; i++) {
+        if (valFlags.has(safeArgs[i])) { i++; continue; }
+        if (!safeArgs[i].startsWith('-')) { hasPos = true; break; }
+      }
+      return hasPos ? safeArgs : [safeCwd, ...safeArgs];
+    },
   },
   'motion-verify': {
     domain: 'fe',
@@ -1078,6 +1090,8 @@ function runAllowlistedScript(scriptId, args = [], opts = {}) {
     cwd: safeCwd,
     env: buildSafeChildEnv(extraEnv),
     timeout: opts.timeout || 45_000,
+    ...(opts.maxBuffer ? { maxBuffer: opts.maxBuffer } : {}),
+    ...(opts.captureStdout ? { captureStdout: true } : {}),
   });
 }
 

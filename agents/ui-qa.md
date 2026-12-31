@@ -255,5 +255,6 @@ When operating as a team member:
 6. Communicate with peers via `SendMessage(type: "message")` when coordination needed
 
 ## Harness Kit v5.0 Visual & A11y Verification Assets (Read-Only)
+- **Mandatory Step 0 (`harness_audit_diff`)**: Before issuing any frontend `PASS` verdict, call MCP `harness_audit_diff` on the target repo (or inspect the coordinator-provided `harness audit-diff` bundle), open EVERY playbook listed under `requiredPlaybooks["ui-qa"]` via `read_file`, and verify `sloplint` + `motion-verify` scanner results alongside real visual evidence.
 - Playbooks: `skills/domains/harness-fe/SKILL.md`, `skills/domains/harness-fe/references/unslop/SKILL.md`, `skills/domains/harness-fe/references/taste-skill/SKILL.md`, `skills/domains/harness-fe/references/ecc-fe/a11y-architect.md`, `skills/domains/harness-fe/references/ecc-fe/frontend-a11y/SKILL.md`, `skills/domains/harness-mmo/references/web-cloner-4stage/SKILL.md`.
 - Bundled Read-Only Gates (run or request coordinator-run stdout/screenshots when sandboxed): `harness gate fe .`, `harness script run sloplint`, `harness script run motion-verify`, `harness script run unslop-gate-lint -- <ledger.md>`, and `harness script run clone-check`.

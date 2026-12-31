@@ -2,7 +2,7 @@
 /**
  * Harness Kit Zero-Dependency Stdio MCP Server (`harness mcp`)
  *
- * Exposes 12 coarse-grained typed tools over newline-delimited JSON-RPC 2.0 stdio:
+ * Exposes 13 coarse-grained typed tools over newline-delimited JSON-RPC 2.0 stdio:
  *   1. harness_route          — deterministic prompt -> /harness:* + specialist + Vault matches
  *   2. harness_gate           — execute real deterministic domain gates (gitleaks, ast-grep, osv-scanner, sloplint, etc.)
  *   3. harness_vault_search   — search 317+ curated YouTube/GitHub lessons & instincts in lesson-everyday
@@ -15,6 +15,7 @@
  *  10. harness_absorb_audit   — verify 100% verbatim completeness against ABSORB_MANIFEST.json (or diff cloned upstream repo)
  *  11. harness_inventory      — compute 100% live disk inventory (workflows/domains/skills/agents/MCP/CLIs/KEEP repos) & zero-drift check
  *  12. harness_explain        — inspect the live Active 7-Layer Execution Graph (command / KEEP repo / specialist / zero-orphan audit)
+ *  13. harness_audit_diff     — diff-driven audit orchestrator: auto-run matching read-only scanners + verified playbooks/lenses + Case Brief
  *
  * Security invariants:
  * - stdout is strictly pure JSON-RPC 2.0 frames (zero stray console.log).
@@ -32,6 +33,7 @@ const { precheckAbsorbInput } = require('./absorb-precheck.cjs');
 const { auditAbsorbManifest, auditUpstreamRepo } = require('./absorb-audit.cjs');
 const { collectInventory, checkReadmeDrift } = require('./inventory.cjs');
 const { auditActivationGraph, resolveExplainTarget } = require('./activation-graph.cjs');
+const { runAuditDiff } = require('./audit-diff.cjs');
 const { runGate, listScripts, runAllowlistedScript } = require('./gate-runner.cjs');
 const { searchVault } = require('./lesson-vault.cjs');
 const { recallMemory, recordLesson, deriveProjectScope } = require('./memory-engine.cjs');
@@ -205,6 +207,20 @@ const TOOLS = [
       properties: {
         target: { type: 'string', description: 'Optional /harness:* command, KEEP repo slug/id, or specialist agent name.' },
         kind: { type: 'string', enum: ['auto', 'command', 'repo', 'agent', 'summary', 'orphans'], description: 'Lookup mode (default auto).' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'harness_audit_diff',
+    description: 'Deterministic diff-driven audit orchestrator: inspects git diff/working tree, executes all matching allowlisted read-only scanners, selects verified-on-disk playbooks/lenses per verifier (code-reviewer, security-auditor, ui-qa), and emits a ready Case Brief.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        target_dir: { type: 'string', description: 'Target repository directory (defaults to cwd).' },
+        base: { type: 'string', description: 'Optional git base ref (e.g. HEAD~1, main) to diff against.' },
+        files: { type: 'array', items: { type: 'string' }, description: 'Optional explicit relative file list to audit instead of git diff.' },
+        plan_only: { type: 'boolean', description: 'When true, compute risk tier, scanners & playbooks without executing scanner subprocesses.' },
       },
       additionalProperties: false,
     },
@@ -484,6 +500,43 @@ function handleToolCall(name, args = {}) {
         return { ok: audit.ok, kind: 'orphans', errors: audit.errors, orphans: audit.graph.orphans, totals: audit.totals };
       }
       return resolveExplainTarget(args.target || '', audit.graph, kind);
+    }
+    case 'harness_audit_diff': {
+      const allowedKeys = new Set(['target_dir', 'base', 'files', 'plan_only']);
+      for (const k of Object.keys(args)) {
+        if (!allowedKeys.has(k)) {
+          throw Object.assign(new Error(`Unknown argument "${k}" for harness_audit_diff`), { rpcCode: -32602 });
+        }
+      }
+      assertSafePathArg(args.target_dir, 'target_dir');
+      if (args.base !== undefined && typeof args.base !== 'string') {
+        throw Object.assign(new Error('base must be a string'), { rpcCode: -32602 });
+      }
+      if (args.plan_only !== undefined && typeof args.plan_only !== 'boolean') {
+        throw Object.assign(new Error('plan_only must be a boolean'), { rpcCode: -32602 });
+      }
+      let filesArg;
+      if (args.files !== undefined) {
+        if (!Array.isArray(args.files) || args.files.length > 500 || !args.files.every((f) => typeof f === 'string')) {
+          throw Object.assign(new Error('files must be an array of at most 500 strings'), { rpcCode: -32602 });
+        }
+        for (const f of args.files) assertSafePathArg(f, 'files', args.target_dir || process.cwd());
+        filesArg = args.files;
+      }
+      try {
+        return runAuditDiff(args.target_dir || process.cwd(), {
+          base: args.base,
+          files: filesArg,
+          planOnly: Boolean(args.plan_only),
+          strict: false,
+          harness: 'harness-mcp',
+        });
+      } catch (err) {
+        if (err && /(?:Invalid|unsafe|escaping|Blocked sensitive|Refusing broad|Symlink escapes)/i.test(String(err.message || ''))) {
+          throw Object.assign(new Error(err.message), { rpcCode: -32602 });
+        }
+        throw err;
+      }
     }
     default:
       throw Object.assign(new Error(`Unknown tool: ${name}`), { rpcCode: -32602 });

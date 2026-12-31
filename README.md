@@ -1,6 +1,6 @@
 # Harness Kit (`v5.0.0` — Deterministic Executable Runtime)
 
-Full-stack, zero-happy-path, autonomous multi-harness AI engineering system combining **executable runtime enforcement** (zero-dep 12-tool `harness` MCP stdio server, **5 Core MCPs** `harness`/`graphify`/`serena`/`gitnexus`/`context-mode`, Always-On Accelerators `rtk` auto-rewrite/`ponytail`/`caveman`/`cognee-mac`, `harness gate` + `gitleaks`/`ast-grep`/`osv-scanner`/`sloplint`, `PreInvocation`/`UserPromptSubmit` Universal Absorb + Multi-Role Wave + Orca TUI + Evidence + Shift-Left directives, `PreToolUse` Security & Orca TUI Guard, `harness absorb-audit`, `harness inventory --check-drift`, `harness explain` & `harness telemetry`, `PostToolUse` edit/drift/Shift-Left sensors + Doom-Loop Breaker, `Stop` HMAC Verification Gate) with **20 `/harness:*` commands**, **5-Angle Product Consulting**, and **15 Role-Matched Specialists** across **Antigravity**, **Claude Code**, **Codex CLI**, and **Orca**.
+Full-stack, zero-happy-path, autonomous multi-harness AI engineering system combining **executable runtime enforcement** (zero-dep 13-tool `harness` MCP stdio server, **5 Core MCPs** `harness`/`graphify`/`serena`/`gitnexus`/`context-mode`, Always-On Accelerators `rtk` auto-rewrite/`ponytail`/`caveman`/`cognee-mac`, `harness gate` + `gitleaks`/`ast-grep`/`osv-scanner`/`sloplint`, `PreInvocation`/`UserPromptSubmit` Universal Absorb + Multi-Role Wave + Orca TUI + Evidence + Shift-Left directives, `PreToolUse` Security & Orca TUI Guard, `harness audit-diff`, `harness improve`, `harness absorb-audit`, `harness inventory --check-drift`, `harness explain` & `harness telemetry`, `PostToolUse` edit/drift/Shift-Left sensors + Doom-Loop Breaker, `Stop` HMAC Verification Gate) with **20 `/harness:*` commands**, **5-Angle Product Consulting**, and **15 Role-Matched Specialists** across **Antigravity**, **Claude Code**, **Codex CLI**, and **Orca**.
 
 ## 20 First-Class `/harness:*` Commands
 
@@ -42,7 +42,9 @@ harness absorb-audit [--upstream <d> --repo]# Enforce 100% verbatim completeness
 harness inventory [--json|--md|--check-drift]# Live disk inventory (workflows, domains, skills, agents, KEEP repos) & zero-drift metric gate
 harness explain [<target>|--all|--orphans]  # Trace Active 7-Layer Execution Graph (command/KEEP repo/agent) & verify zero orphan KEEP repos
 harness telemetry [--days N] [--repo] [--json]# Inspect secret-free activation telemetry (gate compliance, specialist dispatches, unused roles)
-harness mcp                                 # Start zero-dep Harness Kit MCP stdio server (12 typed tools)
+harness audit-diff [dir] [--base <ref>]     # Diff-driven audit: auto-run matching scanners + verified playbooks/lenses + Case Brief
+harness improve [dir] [--apply-dream]       # Daily Continuous Improvement: hygiene gate + 2x+ lesson-to-enforcement ladder + Dream audit
+harness mcp                                 # Start zero-dep Harness Kit MCP stdio server (13 typed tools)
 harness script list|run <id> [-- args...]   # List or safely execute allowlisted bundled operational scripts
 harness progress summary|check [dir]        # Check WBS/plan/spec progress sync against changed code files
 harness doctor                              # 20/20 full health, zero-404 link audit, ABSORB_MANIFEST, zero-orphan graph, zero-drift inventory, 5 Core MCPs, Always-On Modes, Scanners, Vault & 19-CLI check

@@ -21,6 +21,8 @@ Before submitting any audit, verify every item against real code (`file:line`):
 
 ## Audit Process
 
+0. **Mandatory Diff-Driven Evidence Gate (`harness_audit_diff`)**:
+   - Call MCP `harness_audit_diff` on the target repo FIRST (or inspect the coordinator-provided `harness audit-diff` bundle), open EVERY playbook listed under `requiredPlaybooks["security-auditor"]` via `read_file`, and verify all `executedScanners` (`pstack-hygiene-gate`, `ecc-unicode-safety`, `ecc-ioc-scan`, `cf-audit-*`, `ecc-workflow-security`, `security-gate`, etc.) before issuing any `PASS` verdict.
 1. **Threat-Model & Surface Discovery**:
    - Inspect changed files (`git diff --name-only`) and trace all entrypoints (HTTP routes, RPC handlers, webhooks, CLI args, file parsers, hook scripts).
    - Consult `skills/domains/harness-security/SKILL.md` and `skills/core/security-floor/SKILL.md` alongside deep references under `skills/domains/harness-security/references/{cloudflare-audit,claude-red,security-threat-model,security-ownership-map,ecc-security}/` (including OWASP 2025 perimeter audit, `mcp-dependency-review`, `agent-security-hardening`, `operator-approval-loop`, `the-security-guide.md`, and 33 verbatim AppSec/API/Auth/AI/CI-CD/Cloud/Container/Supply-Chain playbooks).

@@ -204,8 +204,8 @@ const ROUTE_RULES = [
     specialist: 'code-reviewer',
     gateDomain: 'security',
     patterns: [
-      /\b(?:code[- ]?review|diff audit|review pr|anti[- ]?churn|pr comments)\b/i,
-      /(?:kiểm duyệt code|review giúp|nghiệm thu code)/i,
+      /\b(?:code[- ]?review|diff audit|audit[- ]?diff|review pr|anti[- ]?churn|pr comments)\b/i,
+      /(?:kiểm duyệt code|review giúp|nghiệm thu code|kiểm toán diff|soi diff|quét thay đổi)/i,
       /(?<!trình\s)\bduyệt\s+(?:code|pr|diff|bản sửa)\b/i,
     ],
     weight: 3,
@@ -650,12 +650,16 @@ function formatAutoPipelineDirective(route) {
     return '[Auto-Pipeline] Zero-slash autonomous flow: Scout primary sources/benchmarks -> lock spec, 4 edge flows & architecture plan -> dispatch builders only after blueprint is locked.';
   }
   if (route.command === '/harness:review' || route.command === '/harness:security') {
-    return '[Auto-Pipeline] Zero-slash autonomous flow: run deterministic gates/scripts first -> read-only multi-axis audit (file:line evidence) -> emit verdict; never edit production code from read-only review.';
+    return '[Auto-Pipeline] Zero-slash autonomous flow: run `harness audit-diff` (or MCP `harness_audit_diff`) FIRST -> read every listed playbook -> read-only multi-axis audit (file:line evidence) -> emit verdict.';
   }
   if (route.command === '/harness:ship') {
-    return '[Auto-Pipeline] Zero-slash autonomous flow: verify fresh exit 0 tests/gates -> atomic commit -> save cross-harness handoff (push only when explicitly requested).';
+    return '[Auto-Pipeline] Zero-slash autonomous flow: run `harness audit-diff` + verify fresh exit 0 tests/gates -> atomic commit -> save cross-harness handoff (push only when explicitly requested).';
   }
-  return '[Auto-Pipeline] Zero-slash autonomous flow: Scout/Plan -> Implement real code (0 mock) -> Run gate/tests (exit 0) -> Builder!=Breaker audit (auto-fix until PASS) -> Save handoff & encode 2x+ lessons as code/hook. Never wait for slash commands or "ok".';
+  if (route.wavePlan && route.wavePlan.builders.length >= 2) {
+    return `[Auto-Pipeline] Zero-slash multi-specialist flow: dispatch ${route.wavePlan.builders.join(' + ')} (do NOT run as single-agent monolith) -> run \`harness audit-diff\` -> dispatch ${route.wavePlan.verifiers.join(' + ')} -> auto-fix until PASS & exit 0.`;
+  }
+  const sp = route.specialist ? ` (delegate non-trivial >=3-file work to \`${route.specialist}\`)` : '';
+  return `[Auto-Pipeline] Zero-slash autonomous flow${sp}: Scout/Plan -> Implement real code (0 mock) -> Run \`harness audit-diff\` + tests (exit 0) -> Builder!=Breaker audit (auto-fix until PASS) -> Save handoff. Never wait for slash commands or "ok".`;
 }
 
 function detectPromptDirectives(prompt) {
