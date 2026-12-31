@@ -271,8 +271,8 @@ const ROUTE_RULES = [
     specialist: 'planner',
     gateDomain: null,
     patterns: [
-      /\b(?:retrospective|session retro|contrastive refinement|keep_base|audit[- ]?session[- ]?metrics)\b/i,
-      /(?:tổng kết phiên|rút kinh nghiệm|cải tiến harness|đánh giá sau phiên)/i,
+      /\b(?:retrospective|session retro|contrastive refinement|keep_base|audit[- ]?session[- ]?metrics|daily[- ]?improv(?:e|ement)|codebase[- ]?hygiene|hygiene[- ]?gate|pstack[- ]?hygiene|lesson[- ]?enforcement|encode[- ]?lessons?|self[- ]?improv(?:e|ement))\b/i,
+      /(?:tổng kết phiên|rút kinh nghiệm|cải tiến harness|đánh giá sau phiên|cải tiến h[ằà]ng ngày|vệ sinh codebase|dọn rác codebase|dọn code thừa|lỗi lặp lại|biến bài học thành (?:code|hook|lint|quy tắc)|tự động cải tiến|kiểm tra vệ sinh)/i,
     ],
     weight: 3,
   },
@@ -617,6 +617,9 @@ const ORCA_TUI_TRIGGER_RE =
 const SILENT_RECON_TRIGGER_RE =
   /(?:(?:^|[\s(`"'[<])(?:https?:\/\/)?(?:www\.|m\.|mbasic\.|mobile\.|web\.|l\.|vm\.|vt\.)?(?:facebook\.com|fb\.watch|instagram\.com|threads\.(?:net|com)|x\.com|twitter\.com|tiktok\.com|linkedin\.com|xiaohongshu\.com|xhslink\.com)(?:\/|[\s)\]"',;!?<>]|$)|quét\s+ngầm|tránh\s+checkpoint|đỡ\s+dính\s+checkpoint|không\s+mở\s+(?:hẳn\s+)?site|silent\s+recon|zero\s+browser[- ]?checkpoint)/i;
 
+const HANDOFF_COMPACT_TRIGGER_RE =
+  /(?:\b(?:auto[- ]?compact|pre[- ]?compact|post[- ]?compact|cross[- ]?harness\s+handoff|save\s+handoff|resume\s+handoff)\b|(?:truyền\s+lại\s+handoff|lưu\s+handoff|bàn\s+giao\s+phiên|nén\s+ngữ\s+cảnh|chế\s+độ\s+auto\s*compact))/i;
+
 const EVIDENCE_LAW_EN_RE =
   /\b(?:inventory|audit(?:ing)?|scorecard|line[- ]?counts?|file[- ]?counts?|word[- ]?counts?|how\s+many\s+[a-z0-9_-]+|counts?\s+of|total\s+(?:skills?|agents?|workflows?|domains?|hooks?|tests?|files?|lines?|scripts?|refs?|mcps?)|metrics?|benchmarks?\s+score|ratings?|(?:rate|score)\s+(?:this|the|our|my|harness(?:[- ]?kit)?|repo(?:sitory)?|project|codebase)|out\s+of\s+10|\d+\s*\/\s*10)\b/i;
 
@@ -632,19 +635,44 @@ const EVIDENCE_LAW_DIRECTIVE =
 const SILENT_RECON_DIRECTIVE =
   '[Silent-Recon-Law] MANDATORY (Zero Browser-Checkpoint Dependency): NEVER open checkpoint-risk social platforms (Facebook/IG/X/TikTok/Threads/LinkedIn/Xiaohongshu) in an interactive browser or ask to log in. ALWAYS run silent 4-tier CLI recon FIRST (`node workflows/harness-research/scripts/url-fetch-cascade.mjs "<url>"` -> agent-reach/yt-dlp/defuddle/OpenGraph SSR) + passive `search_web`/OSINT; if all 4 CLI tiers hit a login wall, report exact CLI output and ask the user for specific post URLs/text unless they explicitly command opening the browser.';
 
+const HANDOFF_COMPACT_DIRECTIVE =
+  '[Handoff-Continuity] Cross-harness handoff (`~/.harness-kit/memory/handoffs/`) + Auto-Compact recovery (`PreCompact` on Claude, `SYSTEM CHECKPOINT` tail-detection on Antigravity `PreInvocation`, `Stop` on all targets) are active. Run `harness memory recall` to inspect current handoff/lessons or `harness improve` to audit enforcement.';
+
+function formatAutoPipelineDirective(route) {
+  if (!route || !route.matched) return '';
+  if (route.command === '/harness:retro') {
+    return '[Auto-Pipeline] Zero-slash autonomous flow: run `harness improve` -> inspect hygiene, 2x+ unenforced lessons & Failure DNA -> encode gaps into code/lint/hook/test -> verify exit 0.';
+  }
+  if (route.command === '/harness:research') {
+    return '[Auto-Pipeline] Zero-slash autonomous flow: scout primary sources & silent CLI recon (zero social login) -> report clickable URLs & concrete recommendations without waiting for slash commands.';
+  }
+  if (route.command === '/harness:grill' || route.command === '/harness:spec' || route.command === '/harness:plan' || route.command === '/harness:init') {
+    return '[Auto-Pipeline] Zero-slash autonomous flow: Scout primary sources/benchmarks -> lock spec, 4 edge flows & architecture plan -> dispatch builders only after blueprint is locked.';
+  }
+  if (route.command === '/harness:review' || route.command === '/harness:security') {
+    return '[Auto-Pipeline] Zero-slash autonomous flow: run deterministic gates/scripts first -> read-only multi-axis audit (file:line evidence) -> emit verdict; never edit production code from read-only review.';
+  }
+  if (route.command === '/harness:ship') {
+    return '[Auto-Pipeline] Zero-slash autonomous flow: verify fresh exit 0 tests/gates -> atomic commit -> save cross-harness handoff (push only when explicitly requested).';
+  }
+  return '[Auto-Pipeline] Zero-slash autonomous flow: Scout/Plan -> Implement real code (0 mock) -> Run gate/tests (exit 0) -> Builder!=Breaker audit (auto-fix until PASS) -> Save handoff & encode 2x+ lessons as code/hook. Never wait for slash commands or "ok".';
+}
+
 function detectPromptDirectives(prompt) {
   const sample = String(prompt || '').slice(0, MAX_ROUTE_INPUT_CHARS).normalize('NFC').trim();
   if (!sample || sample.length < 4) {
-    return { orcaTui: false, evidence: false, silentRecon: false, lines: [] };
+    return { orcaTui: false, evidence: false, silentRecon: false, handoffCompact: false, lines: [] };
   }
   const orcaTui = ORCA_TUI_TRIGGER_RE.test(sample);
   const evidence = EVIDENCE_LAW_EN_RE.test(sample) || EVIDENCE_LAW_VI_RE.test(sample);
   const silentRecon = SILENT_RECON_TRIGGER_RE.test(sample);
+  const handoffCompact = HANDOFF_COMPACT_TRIGGER_RE.test(sample);
   const lines = [];
   if (orcaTui) lines.push(ORCA_TUI_DIRECTIVE);
   if (evidence) lines.push(EVIDENCE_LAW_DIRECTIVE);
   if (silentRecon) lines.push(SILENT_RECON_DIRECTIVE);
-  return { orcaTui, evidence, silentRecon, lines };
+  if (handoffCompact) lines.push(HANDOFF_COMPACT_DIRECTIVE);
+  return { orcaTui, evidence, silentRecon, handoffCompact, lines };
 }
 
 module.exports = {
@@ -652,8 +680,10 @@ module.exports = {
   READ_ONLY_VERIFIERS,
   routePrompt,
   formatCompactRouteHint,
+  formatAutoPipelineDirective,
   detectPromptDirectives,
   ORCA_TUI_DIRECTIVE,
   EVIDENCE_LAW_DIRECTIVE,
   SILENT_RECON_DIRECTIVE,
+  HANDOFF_COMPACT_DIRECTIVE,
 };

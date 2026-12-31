@@ -30,24 +30,15 @@ const {
   redactSecrets,
 } = require('./memory-engine.cjs');
 
+const {
+  readJsonlSafe,
+  inferEnforcement,
+  stampDailyImprove,
+} = require('../hooks/lib/compact-handoff.cjs');
+
 const ROOT = path.resolve(__dirname, '..');
 const HYGIENE_GATE = path.join(ROOT, 'skills', 'core', 'verification-gate', 'scripts', 'pstack-hygiene-gate.mjs');
 const SECRET_ENV_RE = /(?:API_KEY|TOKEN|SECRET|PASSWORD|PRIVATE_KEY|COOKIE|SESSION|^AWS_|^GITHUB_|^GH_|^OPENAI_|^ANTHROPIC_|^GEMINI_|^GOOGLE_API|^NODE_OPTIONS$|^BASH_ENV$|^ENV$|^LD_PRELOAD$|^DYLD_)/i;
-
-// Known live Harness Kit enforcement mechanisms referenced in lessons (detected even on legacy lessons lacking explicit enforcedBy)
-const KNOWN_RUNTIME_ENFORCERS = [
-  { re: /\b(?:poteto-guards|block-sleep)\b/i, id: 'hook:poteto-guards' },
-  { re: /\b(?:pstack-hygiene-gate)\b/i, id: 'gate:pstack-hygiene-gate' },
-  { re: /\b(?:url-fetch-cascade|Silent-Recon-Law)\b/i, id: 'hook:silent-recon-law' },
-  { re: /\b(?:orca-tui-guard|--surface\s+terminal)\b/i, id: 'hook:orca-tui-guard' },
-  { re: /\b(?:harness\s+inventory|check-drift)\b/i, id: 'gate:inventory-drift' },
-  { re: /\b(?:harness\s+absorb-audit|absorb-check|ABSORB_MANIFEST)\b/i, id: 'gate:absorb-audit' },
-  { re: /\b(?:verify-refs\.cjs|verify-kit\.cjs)\b/i, id: 'gate:verify-refs' },
-  { re: /\b(?:pre-tool-guard|block-no-verify|config-protection)\b/i, id: 'hook:pre-tool-guard' },
-  { re: /\b(?:stop-handoff|HMAC|receipts\.cjs)\b/i, id: 'hook:stop-hmac-gate' },
-  { re: /\b(?:harness\s+gate\s+(?:fe|be|db|devops|security|mmo|growth|data|ai|all))\b/i, id: 'gate:domain-gates' },
-  { re: /\b(?:harness\s+memory\s+learn|memory-engine\.cjs)\b/i, id: 'script:memory-engine' },
-];
 
 function sanitizeOut(text, maxLen = 220) {
   return redactSecrets(String(text || ''))
@@ -91,39 +82,6 @@ function assertSafeTargetDir(rawDir) {
     throw new Error(`Blocked sensitive target directory: ${sanitizeOut(sensHit, 120)}`);
   }
   return real;
-}
-
-function readJsonlSafe(filePath) {
-  if (!fs.existsSync(filePath)) return [];
-  try {
-    if (fs.lstatSync(filePath).isSymbolicLink()) return [];
-    const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
-    const out = [];
-    for (const line of lines) {
-      const t = line.trim();
-      if (!t) continue;
-      try {
-        const parsed = JSON.parse(t);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          out.push(parsed);
-        }
-      } catch {}
-    }
-    return out;
-  } catch {
-    return [];
-  }
-}
-
-function inferEnforcement(lesson) {
-  if (lesson && typeof lesson.enforcedBy === 'string' && lesson.enforcedBy.trim()) {
-    return sanitizeOut(lesson.enforcedBy, 120);
-  }
-  const combined = `${lesson?.trigger || ''} ${lesson?.rule || ''}`;
-  for (const m of KNOWN_RUNTIME_ENFORCERS) {
-    if (m.re.test(combined)) return m.id;
-  }
-  return '';
 }
 
 function classifyTrustLadder(text) {
@@ -377,6 +335,10 @@ function runDailyImprove(rawTargetDir, opts = {}) {
     (hygiene.totalFindings || 0) > 0 ||
     repeatedUnenforced.length > 0 ||
     recurringFailures.length > 0;
+
+  if (!opts.skipStamp && !hygiene.error && !(dream && dream.error) && (!opts.memoryDir || opts.stateDir)) {
+    stampDailyImprove(targetDir, { actionCount: actions.length }, opts.stateDir ? { stateDir: opts.stateDir } : {});
+  }
 
   return {
     ok: !opts.strict || !hasBlockingGaps,

@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 'use strict';
 
-const path = require('node:path');
 const { readStdinSync } = require('./lib/stdin.cjs');
-const { resolveStateDir } = require('../scripts/pack-manager.cjs');
-const { saveHandoff, isEphemeralCwd, writeFileAtomic } = require('../scripts/memory-engine.cjs');
+const { saveHandoff, loadHandoff } = require('../scripts/memory-engine.cjs');
 const { resolvePending } = require('./lib/exit-code.cjs');
 const { checkStopVerificationGate } = require('./lib/turn-state.cjs');
+const {
+  resolveEffectiveCwd,
+  isBroadOrSensitiveDir,
+  isNonRepoEphemeral,
+  writeLastCompactMarker,
+  buildActiveTaskSnippet,
+} = require('./lib/compact-handoff.cjs');
 
 const TARGET = process.env.HARNESS_BRIDGE_TARGET || '';
 const IS_AGY_ENV = TARGET === 'antigravity' || (!TARGET && Boolean(process.env.PLUGIN_ROOT));
@@ -25,9 +30,9 @@ function readPayload() {
 function main() {
   const payload = readPayload();
   const event = payload.hookEventName || payload.hook_event_name || process.env.HARNESS_HOOK_EVENT || 'Stop';
-  const cwd = (typeof payload.cwd === 'string' && payload.cwd) ? payload.cwd : process.cwd();
+  const cwd = resolveEffectiveCwd(payload);
   const sessionId = String(payload.session_id || payload.conversationId || '');
-  const isAgy = IS_AGY_ENV || Boolean(payload.conversationId);
+  const isAgy = TARGET ? TARGET === 'antigravity' : (IS_AGY_ENV || Boolean(payload.conversationId));
 
   // Flush any deferred Antigravity verification receipts at end of turn
   if (isAgy) {
@@ -56,19 +61,38 @@ function main() {
     }
   }
 
-  // Persist cross-harness handoff snapshot on Stop/PreCompact (clear stale [BLOCKED_STOP] ONLY on verified clean Stop)
-  saveHandoff(
-    { cwd, event, summary: unverifiedSummary },
-    { clearGateSummary: verifiedCleanStop }
-  );
+  // Capture concise [ActiveTask] fallback summary on real repos ONLY when no manual handoff summary exists
+  const canPersistRepoMeta = !isNonRepoEphemeral(cwd) && !isBroadOrSensitiveDir(cwd);
+  let summaryToSave = unverifiedSummary;
+  if (!summaryToSave && canPersistRepoMeta) {
+    const rawPrompt = (typeof payload.lastUserInput === 'string' && payload.lastUserInput)
+      || (typeof payload.prompt === 'string' && payload.prompt)
+      || '';
+    if (rawPrompt) {
+      const existing = loadHandoff(cwd);
+      const prevSum = existing && typeof existing.summary === 'string' ? existing.summary : '';
+      const isGateOrAuto = !prevSum
+        || prevSum.startsWith('[ActiveTask]')
+        || (verifiedCleanStop && /^\[(?:BLOCKED_STOP|UNVERIFIED_CODE_EDIT)\]/.test(prevSum));
+      if (isGateOrAuto) {
+        summaryToSave = buildActiveTaskSnippet(rawPrompt);
+      }
+    }
+  }
 
-  if (isPreCompact && !isEphemeralCwd(cwd)) {
-    const stateDir = resolveStateDir();
-    const snapPath = path.join(stateDir, 'last-compact.json');
-    writeFileAtomic(snapPath, JSON.stringify({
-      ts: new Date().toISOString(),
-      cwd: path.resolve(cwd),
-    }, null, 2) + '\n', 0o600);
+  // Persist cross-harness handoff snapshot on Stop/PreCompact (clear stale [BLOCKED_STOP] ONLY on verified clean Stop)
+  if (!isBroadOrSensitiveDir(cwd)) {
+    saveHandoff(
+      { cwd, event, summary: summaryToSave },
+      { clearGateSummary: verifiedCleanStop }
+    );
+  }
+
+  const hitTokenBudget = String(payload.terminationReason || '').toUpperCase() === 'MAX_TOKEN_BUDGET_EXCEEDED';
+  if ((isPreCompact || hitTokenBudget) && canPersistRepoMeta) {
+    writeLastCompactMarker(cwd, {
+      source: isPreCompact ? 'claude-pre-compact' : 'stop-token-budget',
+    });
   }
 
   if (isAgy) {

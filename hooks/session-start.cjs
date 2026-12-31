@@ -5,9 +5,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { getEnabledDomains, getModes } = require('../scripts/pack-manager.cjs');
-const { buildSessionMemoryDigest } = require('../scripts/memory-engine.cjs');
+const { buildSessionMemoryDigest, sanitizeScope } = require('../scripts/memory-engine.cjs');
 const { getCoreMcpSpecs } = require('../scripts/mcp-sync.cjs');
 const { readStdinSync } = require('./lib/stdin.cjs');
+const {
+  resolveEffectiveCwd,
+  readLastCompactMarker,
+  buildDailyAutoImprovePulse,
+} = require('./lib/compact-handoff.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -60,14 +65,14 @@ function loadBootstrapSkill() {
   return '';
 }
 
-function readPayloadCwd() {
+function readSessionPayload() {
   const { ok, raw } = readStdinSync();
-  if (!ok || !raw) return process.cwd();
+  if (!ok || !raw) return {};
   try {
     const parsed = JSON.parse(raw);
-    return (parsed && typeof parsed.cwd === 'string' && parsed.cwd) ? parsed.cwd : process.cwd();
+    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
   } catch {
-    return process.cwd();
+    return {};
   }
 }
 
@@ -138,7 +143,8 @@ function emitOutput(msg) {
 }
 
 function main() {
-  const cwd = readPayloadCwd();
+  const payload = readSessionPayload();
+  const cwd = resolveEffectiveCwd(payload);
   const target = process.env.HARNESS_BRIDGE_TARGET || 'antigravity';
   const domains = getEnabledDomains();
   const modes = getModes();
@@ -161,11 +167,23 @@ function main() {
   const mcpLine = `Auto-Active MCPs: ${mcpSummary}.${projHints.length ? ' Detected in workspace: ' + projHints.join(' | ') + '.' : ' Use serena/graphify/gitnexus/context-mode automatically on unfamiliar repos without waiting to be asked.'}`;
   const modesLine = buildAlwaysOnModesLine(modes, tools);
 
-  const header = `[HarnessKit v5.0] Executable Runtime (harness MCP, PreInvocation Absorb Hook, RTK Auto-Rewrite, gate/ast-grep/gitleaks/osv-scanner, Stop HMAC Gate, Doom-Loop Breaker), Zero-Mock/Exit-0 Proof, Auto Builder!=Breaker Audit Loop, 5-Angle Consultant, Deep-Ref Fan-Out, Auto-Memory & Vault Active | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
+  const header = `[HarnessKit v5.0] Zero-Slash Auto-Pipeline & Auto-Compact Handoff Active (harness MCP, PreInvocation Absorb+Route Hook, RTK Auto-Rewrite, gate/ast-grep/gitleaks/osv-scanner, Stop HMAC Gate, Doom-Loop Breaker), Zero-Mock/Exit-0 Proof, Auto Builder!=Breaker Audit, 5-Angle Consultant, Deep-Ref Fan-Out, Auto-Memory & Vault | Workflows: /harness:init /harness:research /harness:grill /harness:spec /harness:plan /harness:build /harness:fix /harness:review /harness:ship /harness:retro /harness:absorb | Domains: ${domainLabel} | Tools: ${toolsLabel}`;
+
+  // Surface fresh post-compact resume cue & fast (<15ms) Daily Auto-Improve pulse without slash commands
+  const lastCompact = readLastCompactMarker({ cwd });
+  const isPostCompact = String(payload.source || '').toLowerCase() === 'compact' || Boolean(lastCompact);
+  const compactSource = lastCompact ? sanitizeScope(lastCompact.source, 'compact') : 'context-compaction';
+  const compactTs = lastCompact && typeof lastCompact.ts === 'string' ? lastCompact.ts.slice(0, 16) : '';
+  const compactLine = isPostCompact
+    ? `[Post-Compact Handoff Active] Resumed after ${compactSource}${compactTs ? ` (${compactTs})` : ''} — continue from cross-harness handoff below without waiting for slash commands.`
+    : '';
+  const dailyPulse = buildDailyAutoImprovePulse(cwd);
+  const dailyLine = dailyPulse.line || '';
 
   // Guarantee total SessionStart payload ALWAYS stays strictly <= 9,500 chars across all targets
   const MAX_SESSION_START_CHARS = 9500;
-  const fixedChars = header.length + mcpLine.length + modesLine.length + bootstrap.length + 10;
+  const extraChars = (compactLine ? compactLine.length + 2 : 0) + (dailyLine ? dailyLine.length + 2 : 0);
+  const fixedChars = header.length + mcpLine.length + modesLine.length + bootstrap.length + extraChars + 12;
   const availForDigest = Math.max(0, MAX_SESSION_START_CHARS - fixedChars);
   let memoryDigest = availForDigest >= 80
     ? loadAutoMemoryDigest(cwd, Math.min(2800, availForDigest))
@@ -175,7 +193,7 @@ function main() {
       ? memoryDigest.slice(0, availForDigest - 18).trimEnd() + '\n...(truncated)'
       : '';
   }
-  let msg = [header, mcpLine, modesLine, memoryDigest, bootstrap].filter(Boolean).join('\n\n');
+  let msg = [header, mcpLine, modesLine, compactLine, dailyLine, memoryDigest, bootstrap].filter(Boolean).join('\n\n');
   if (msg.length > MAX_SESSION_START_CHARS) {
     msg = msg.slice(0, MAX_SESSION_START_CHARS - 18).trimEnd() + '\n...(truncated)';
   }

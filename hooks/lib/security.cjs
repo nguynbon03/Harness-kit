@@ -36,7 +36,7 @@ const SENSITIVE_PATH_PATTERNS = [
   /(?:^|[\\/])\.codex[\\/]auth\.json$/i,
   /(?:^|[\\/])\.mykit[\\/]personal(?:[\\/]|$)/i,
   /(?:^|[\\/])\.mykit[\\/]vault\.env$/i,
-  /(?:^|[\\/])\.harness-kit[\\/](?:\.hmac-key|receipts\.jsonl|pending-receipts\.json|turn-state-[^\\/]+\.json|preinv-state-[^\\/]+\.json)$/i,
+  /(?:^|[\\/])\.harness-kit[\\/](?:state[\\/])?(?:\.hmac-key|receipts\.jsonl|pending-receipts\.json|turn-state-[^\\/]+\.json|preinv-state-[^\\/]+\.json|last-compact(?:-[^\\/]+)?\.json|last-daily-improve(?:-[^\\/]+)?\.json)$/i,
   new RegExp(`^${HOME_ESCAPED}\\/\\.npmrc$`, 'i'),
   new RegExp(`^${HOME_ESCAPED}\\/\\.docker(?:\\/|$)`, 'i'),
   new RegExp(`^${HOME_ESCAPED}\\/\\.kube(?:\\/|$)`, 'i'),

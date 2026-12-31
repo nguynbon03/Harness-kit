@@ -6,11 +6,27 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { readStdinSync } = require('./lib/stdin.cjs');
 const { resolveStateDir } = require('../scripts/pack-manager.cjs');
-const { routePrompt, formatCompactRouteHint, detectPromptDirectives } = require('../scripts/intent-router.cjs');
+const {
+  routePrompt,
+  formatCompactRouteHint,
+  formatAutoPipelineDirective,
+  detectPromptDirectives,
+} = require('../scripts/intent-router.cjs');
 const { precheckAbsorbInput, formatAbsorbHookContext } = require('../scripts/absorb-precheck.cjs');
-const { deriveProjectScope } = require('../scripts/memory-engine.cjs');
+const { deriveProjectScope, saveHandoff, loadHandoff, writeFileAtomic } = require('../scripts/memory-engine.cjs');
 const { getDirtyDomains } = require('./lib/turn-state.cjs');
 const { recordActivation } = require('./lib/activation-telemetry.cjs');
+const {
+  PRE_COMPACT_PRESSURE_BYTES,
+  PRE_COMPACT_PRESSURE_COOLDOWN_MS,
+  isBroadOrSensitiveDir,
+  isNonRepoEphemeral,
+  resolveEffectiveCwd,
+  inspectTranscriptCompact,
+  writeLastCompactMarker,
+  buildActiveTaskSnippet,
+  buildPostCompactRecoveryMessage,
+} = require('./lib/compact-handoff.cjs');
 
 const TARGET = process.env.HARNESS_BRIDGE_TARGET || '';
 const HOOK_EVENT = process.env.HARNESS_HOOK_EVENT || '';
@@ -42,38 +58,50 @@ function resolvePreInvStatePath(convId) {
   return path.join(stateDir, `preinv-state-${hash}.json`);
 }
 
-function readPreInvTurnKey(statePath) {
+function readPreInvState(statePath) {
+  const defaults = { lastTurnKey: '', lastCheckpointStep: -1, lastPressureSnapTs: 0 };
+  if (!statePath) return defaults;
   try {
     const st = fs.lstatSync(statePath);
-    if (!st.isFile() || st.isSymbolicLink() || st.size > MAX_STATE_BYTES) return '';
+    if (!st.isFile() || st.isSymbolicLink() || st.size > MAX_STATE_BYTES) return defaults;
     const prev = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-    return prev && typeof prev.lastTurnKey === 'string' ? prev.lastTurnKey : '';
+    if (!prev || typeof prev !== 'object' || Array.isArray(prev)) return defaults;
+    return {
+      lastTurnKey: typeof prev.lastTurnKey === 'string' ? prev.lastTurnKey : '',
+      lastCheckpointStep: Number.isInteger(prev.lastCheckpointStep) && prev.lastCheckpointStep >= 0
+        ? prev.lastCheckpointStep
+        : -1,
+      lastPressureSnapTs: Number.isFinite(prev.lastPressureSnapTs) && prev.lastPressureSnapTs >= 0
+        ? prev.lastPressureSnapTs
+        : 0,
+    };
   } catch {
-    return '';
+    return defaults;
   }
 }
 
-function writePreInvTurnKeyAtomic(statePath, turnKey) {
+function writePreInvStateAtomic(statePath, stateObj) {
+  if (!statePath) return;
   try {
-    // Refuse to overwrite if an unexpected symlink exists at the target path
-    try {
-      if (fs.lstatSync(statePath).isSymbolicLink()) return;
-    } catch {}
-    const tmp = `${statePath}.tmp.${process.pid}.${crypto.randomBytes(4).toString('hex')}`;
-    fs.writeFileSync(tmp, JSON.stringify({ lastTurnKey: turnKey, ts: Date.now() }), { flag: 'wx', mode: 0o600 });
-    fs.renameSync(tmp, statePath);
+    const payload = {
+      lastTurnKey: typeof stateObj.lastTurnKey === 'string' ? stateObj.lastTurnKey : '',
+      lastCheckpointStep: Number.isInteger(stateObj.lastCheckpointStep) ? stateObj.lastCheckpointStep : -1,
+      lastPressureSnapTs: Number.isFinite(stateObj.lastPressureSnapTs) ? stateObj.lastPressureSnapTs : 0,
+      ts: Date.now(),
+    };
+    writeFileAtomic(statePath, JSON.stringify(payload), 0o600);
   } catch {}
 }
 
-function extractTurnKey(payload) {
+function extractConvMeta(payload) {
   const convId = typeof payload.conversationId === 'string' ? payload.conversationId.trim() : '';
-  if (!convId || convId.length > 128) return null;
-  if (typeof payload.initialNumSteps !== 'number' || !Number.isInteger(payload.initialNumSteps) || payload.initialNumSteps < 0) {
-    return null;
-  }
+  if (!convId || convId.length > 128) return { convId: '', turnKey: '' };
+  const validSteps = typeof payload.initialNumSteps === 'number'
+    && Number.isInteger(payload.initialNumSteps)
+    && payload.initialNumSteps >= 0;
   return {
     convId,
-    turnKey: `${convId}:${payload.initialNumSteps}`,
+    turnKey: validSteps ? `${convId}:${payload.initialNumSteps}` : '',
   };
 }
 
@@ -84,6 +112,17 @@ function extractStringPrompt(payload, fields) {
     }
   }
   return '';
+}
+
+function savePressureSnapshotIfSafe(cwd, prompt, event = 'PreCompact') {
+  if (!cwd || isNonRepoEphemeral(cwd) || isBroadOrSensitiveDir(cwd)) return;
+  try {
+    const existing = loadHandoff(cwd);
+    const existingSummary = existing && typeof existing.summary === 'string' ? existing.summary : '';
+    const canAutoFill = !existingSummary || existingSummary.startsWith('[ActiveTask]');
+    const taskSnippet = canAutoFill ? buildActiveTaskSnippet(prompt) : '';
+    saveHandoff({ cwd, event, summary: taskSnippet });
+  } catch {}
 }
 
 function buildContextForPrompt(prompt, cwd, opts = {}) {
@@ -101,6 +140,7 @@ function buildContextForPrompt(prompt, cwd, opts = {}) {
   );
 
   let baseContext = '';
+  let pipelineLine = '';
 
   // 2. Universal Absorb Auto-Precheck FIRST unless user explicitly invoked a non-absorb workflow
   if (!isExplicitNonAbsorbWorkflow) {
@@ -110,11 +150,12 @@ function buildContextForPrompt(prompt, cwd, opts = {}) {
     }
   }
 
-  // 3. General VI/EN intent router + Vault lesson hint (+ secret-free activation telemetry)
+  // 3. General VI/EN intent router + Vault lesson hint + Zero-Slash Auto-Pipeline (+ secret-free activation telemetry)
   if (!baseContext) {
     const routed = routePrompt(prompt, { cwd, vaultLimit: 2 });
     if (routed.matched) {
       baseContext = formatCompactRouteHint(routed);
+      pipelineLine = formatAutoPipelineDirective(routed);
       try {
         recordActivation({
           op: 'route',
@@ -147,7 +188,7 @@ function buildContextForPrompt(prompt, cwd, opts = {}) {
     } catch {}
   }
 
-  return [baseContext, shiftLeftLine, ...directives.lines].filter(Boolean).join('\n');
+  return [baseContext, pipelineLine, shiftLeftLine, ...directives.lines].filter(Boolean).join('\n');
 }
 
 function main() {
@@ -175,43 +216,84 @@ function main() {
       return;
     }
 
-    // Strict Turn-0 gate: proto3 protojson omits scalar 0, so treat undefined as 0; skip invocationNum > 0
     const invNum = payload.invocationNum === undefined ? 0 : payload.invocationNum;
-    if (typeof invNum !== 'number' || invNum !== 0) {
+    if (!Number.isInteger(invNum) || invNum < 0) {
       process.stdout.write('{}\n');
+      return;
+    }
+
+    const cwd = resolveEffectiveCwd(payload);
+    const { convId, turnKey } = extractConvMeta(payload);
+    const statePath = convId ? resolvePreInvStatePath(convId) : '';
+    const state = readPreInvState(statePath);
+    let stateDirty = false;
+    let compactRecovery = '';
+
+    // 0. Antigravity Auto-Compact Continuity (detects SYSTEM CHECKPOINT in transcript tail on BOTH Turn 0 & mid-turn!)
+    let compactInfo = { ok: false, fileSize: 0, checkpointStep: null };
+    if (convId && typeof payload.transcriptPath === 'string' && payload.transcriptPath.trim()) {
+      compactInfo = inspectTranscriptCompact(payload.transcriptPath);
+      if (compactInfo.checkpointStep !== null && compactInfo.checkpointStep > state.lastCheckpointStep) {
+        state.lastCheckpointStep = compactInfo.checkpointStep;
+        stateDirty = true;
+        savePressureSnapshotIfSafe(cwd, extractStringPrompt(payload, ['lastUserInput', 'prompt']), 'AutoCompact');
+        writeLastCompactMarker(cwd, {
+          source: 'antigravity-auto-compact',
+          stepIndex: compactInfo.checkpointStep,
+        });
+        compactRecovery = buildPostCompactRecoveryMessage(cwd, { sessionId: convId });
+      }
+    }
+
+    // Mid-turn follow-up calls (invocationNum > 0): emit ONLY fresh post-compact handoff recovery, else silent {}
+    if (invNum !== 0) {
+      if (stateDirty && statePath) writePreInvStateAtomic(statePath, state);
+      emitAgyPreInvocation(compactRecovery);
       return;
     }
 
     // Validate prompt BEFORE touching turn-debounce state (prevents empty warmup calls from poisoning turn 0)
     const prompt = extractStringPrompt(payload, ['lastUserInput', 'prompt']);
     if (!prompt) {
-      process.stdout.write('{}\n');
+      if (stateDirty && statePath) writePreInvStateAtomic(statePath, state);
+      emitAgyPreInvocation(compactRecovery);
       return;
     }
 
-    const turnMeta = extractTurnKey(payload);
-    let statePath = '';
-    if (turnMeta) {
-      statePath = resolvePreInvStatePath(turnMeta.convId);
-      if (readPreInvTurnKey(statePath) === turnMeta.turnKey) {
-        process.stdout.write('{}\n');
-        return;
-      }
+    // Proactive Pre-Compact pressure snapshot when transcript grows large (Turn 0, 5-min cooldown)
+    const nowMs = Date.now();
+    if (
+      convId &&
+      compactInfo.ok &&
+      compactInfo.fileSize >= PRE_COMPACT_PRESSURE_BYTES &&
+      nowMs - state.lastPressureSnapTs >= PRE_COMPACT_PRESSURE_COOLDOWN_MS
+    ) {
+      savePressureSnapshotIfSafe(cwd, prompt);
+      state.lastPressureSnapTs = nowMs;
+      stateDirty = true;
     }
 
-    const cwd = (typeof payload.cwd === 'string' && payload.cwd) ? payload.cwd : process.cwd();
-    const convSessionId = (turnMeta && turnMeta.convId) || (typeof payload.conversationId === 'string' ? payload.conversationId.trim() : '');
-    const message = buildContextForPrompt(prompt, cwd, {
+    if (turnKey && state.lastTurnKey === turnKey) {
+      if (stateDirty && statePath) writePreInvStateAtomic(statePath, state);
+      emitAgyPreInvocation(compactRecovery);
+      return;
+    }
+
+    const turnMessage = buildContextForPrompt(prompt, cwd, {
       harness: 'antigravity',
-      sessionId: convSessionId,
-      includeShiftLeft: Boolean(convSessionId),
+      sessionId: convId,
+      includeShiftLeft: Boolean(convId) && !compactRecovery,
     });
 
-    if (turnMeta && statePath) {
-      writePreInvTurnKeyAtomic(statePath, turnMeta.turnKey);
+    if (turnKey) {
+      state.lastTurnKey = turnKey;
+      stateDirty = true;
+    }
+    if (stateDirty && statePath) {
+      writePreInvStateAtomic(statePath, state);
     }
 
-    emitAgyPreInvocation(message);
+    emitAgyPreInvocation([compactRecovery, turnMessage].filter(Boolean).join('\n\n'));
     return;
   }
 
@@ -228,7 +310,7 @@ function main() {
   const prompt = extractStringPrompt(payload, ['prompt', 'user_prompt', 'userPrompt', 'message']);
   if (!prompt) return;
 
-  const cwd = (typeof payload.cwd === 'string' && payload.cwd) ? payload.cwd : process.cwd();
+  const cwd = resolveEffectiveCwd(payload);
   const sessionId = String(payload.session_id || payload.conversationId || '');
   const hint = buildContextForPrompt(prompt, cwd, {
     harness: TARGET || 'claude',
