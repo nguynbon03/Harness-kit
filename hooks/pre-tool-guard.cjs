@@ -4,6 +4,7 @@
 const { evaluateToolCall } = require('./lib/security.cjs');
 const { evaluateOrcaTuiToolCall } = require('./lib/orca-tui-guard.cjs');
 const { evaluateEccGuards } = require('./lib/ecc-guards.cjs');
+const { evaluatePotetoGuards } = require('./lib/poteto-guards.cjs');
 const { tryRtkRewrite } = require('./lib/rtk-rewrite.cjs');
 const { readStdinSync } = require('./lib/stdin.cjs');
 
@@ -15,6 +16,7 @@ const IS_AGY_ENV =
 let detectedAntigravityMode = IS_AGY_ENV;
 
 function isAntigravityPayload(payload) {
+  if (TARGET) return TARGET === 'antigravity';
   return IS_AGY_ENV || Boolean(payload && typeof payload === 'object' && payload.toolCall);
 }
 
@@ -69,6 +71,10 @@ function main() {
   const eccVerdict = evaluateEccGuards(payload);
   if (!eccVerdict.allow) {
     return deny(eccVerdict.reason, antigravityMode);
+  }
+  const potetoVerdict = evaluatePotetoGuards(payload);
+  if (!potetoVerdict.allow) {
+    return deny(potetoVerdict.reason, antigravityMode);
   }
 
   // Always-On RTK Auto-Rewrite (ONLY after Security Guard allows, strictly for pure local read-only commands, AGY/Claude only)

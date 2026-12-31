@@ -422,9 +422,9 @@ const payload = {
     : undefined,
   nextAction: bestResult
     ? (bestResult.partialPreview
-        ? 'Public preview + slide image extracted via CLI; full text tail behind login wall — inspect downloadedImage first and ask user for text paste only if needed.'
+        ? 'Public preview + slide image extracted via CLI (zero browser checkpoint); full text tail behind login wall — inspect downloadedImage first, run passive search_web/OSINT, and ask user for text paste only if needed (DO NOT open live social site in browser).'
         : 'Content & visual keyframes extracted via CLI without browser checkpoint.')
-    : 'All 4 CLI tiers blocked by private/login wall; only now fall back to user-authenticated browser or ask user to paste text.',
+    : 'All 4 CLI tiers blocked by private/login wall; DO NOT open live checkpoint-risk social site in browser — use passive search_web/OSINT or ask user to paste specific post URLs/text (only open browser if user explicitly commands it).',
 };
 
 console.log(JSON.stringify(payload, null, 2));

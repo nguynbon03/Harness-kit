@@ -88,3 +88,7 @@ When operating as a team member:
 5. When done: `TaskUpdate(status: "completed")` then `SendMessage` structured Git Operations Report to lead
 6. When receiving `shutdown_request`: approve via `SendMessage(type: "shutdown_response")` unless mid-critical-operation
 7. Communicate with peers via `SendMessage(type: "message")` when branch/rebase coordination is needed
+
+## Harness Kit v5.0 Git, Ship & Worktree Assets
+- Playbooks: `workflows/harness-ship/SKILL.md`, `skills/core/git-worktree/SKILL.md`, `workflows/harness-build/references/pstack/poteto-mode/playbooks/{worktree-cleanup,opening-a-pr,shipping}.md`.
+- Bundled Scripts (Execute `exit 0`): `harness script run ship-check`, `workflows/harness-build/references/pstack/poteto-mode/scripts/worktree-audit.sh`, `harness progress check`, and `vendor/gstack/bin/{gstack-base-branch,gstack-slug,gstack-ship-release}`.

@@ -614,6 +614,9 @@ function formatCompactRouteHint(route) {
 const ORCA_TUI_TRIGGER_RE =
   /(?:\borca(?:\b|[-_](?:cli|tui|ide|dev|ctl|ai)\b|\.app\b)|(?:^|[\s(`"'[])(?:\$orca-cli|\/orchestration)\b|(?:chạy|mở|dùng|bật)\s+orca\b)/i;
 
+const SILENT_RECON_TRIGGER_RE =
+  /(?:(?:^|[\s(`"'[<])(?:https?:\/\/)?(?:www\.|m\.|mbasic\.|mobile\.|web\.|l\.|vm\.|vt\.)?(?:facebook\.com|fb\.watch|instagram\.com|threads\.(?:net|com)|x\.com|twitter\.com|tiktok\.com|linkedin\.com|xiaohongshu\.com|xhslink\.com)(?:\/|[\s)\]"',;!?<>]|$)|quét\s+ngầm|tránh\s+checkpoint|đỡ\s+dính\s+checkpoint|không\s+mở\s+(?:hẳn\s+)?site|silent\s+recon|zero\s+browser[- ]?checkpoint)/i;
+
 const EVIDENCE_LAW_EN_RE =
   /\b(?:inventory|audit(?:ing)?|scorecard|line[- ]?counts?|file[- ]?counts?|word[- ]?counts?|how\s+many\s+[a-z0-9_-]+|counts?\s+of|total\s+(?:skills?|agents?|workflows?|domains?|hooks?|tests?|files?|lines?|scripts?|refs?|mcps?)|metrics?|benchmarks?\s+score|ratings?|(?:rate|score)\s+(?:this|the|our|my|harness(?:[- ]?kit)?|repo(?:sitory)?|project|codebase)|out\s+of\s+10|\d+\s*\/\s*10)\b/i;
 
@@ -626,17 +629,22 @@ const ORCA_TUI_DIRECTIVE =
 const EVIDENCE_LAW_DIRECTIVE =
   '[Evidence-Law] MANDATORY: Run `harness inventory` (or live `harness verify`/`harness doctor`/`npm test`) in THIS turn before stating any counts, metrics, audit totals, or ratings. NEVER quote hardcoded, memorized, or fabricated numbers.';
 
+const SILENT_RECON_DIRECTIVE =
+  '[Silent-Recon-Law] MANDATORY (Zero Browser-Checkpoint Dependency): NEVER open checkpoint-risk social platforms (Facebook/IG/X/TikTok/Threads/LinkedIn/Xiaohongshu) in an interactive browser or ask to log in. ALWAYS run silent 4-tier CLI recon FIRST (`node workflows/harness-research/scripts/url-fetch-cascade.mjs "<url>"` -> agent-reach/yt-dlp/defuddle/OpenGraph SSR) + passive `search_web`/OSINT; if all 4 CLI tiers hit a login wall, report exact CLI output and ask the user for specific post URLs/text unless they explicitly command opening the browser.';
+
 function detectPromptDirectives(prompt) {
   const sample = String(prompt || '').slice(0, MAX_ROUTE_INPUT_CHARS).normalize('NFC').trim();
   if (!sample || sample.length < 4) {
-    return { orcaTui: false, evidence: false, lines: [] };
+    return { orcaTui: false, evidence: false, silentRecon: false, lines: [] };
   }
   const orcaTui = ORCA_TUI_TRIGGER_RE.test(sample);
   const evidence = EVIDENCE_LAW_EN_RE.test(sample) || EVIDENCE_LAW_VI_RE.test(sample);
+  const silentRecon = SILENT_RECON_TRIGGER_RE.test(sample);
   const lines = [];
   if (orcaTui) lines.push(ORCA_TUI_DIRECTIVE);
   if (evidence) lines.push(EVIDENCE_LAW_DIRECTIVE);
-  return { orcaTui, evidence, lines };
+  if (silentRecon) lines.push(SILENT_RECON_DIRECTIVE);
+  return { orcaTui, evidence, silentRecon, lines };
 }
 
 module.exports = {
@@ -647,4 +655,5 @@ module.exports = {
   detectPromptDirectives,
   ORCA_TUI_DIRECTIVE,
   EVIDENCE_LAW_DIRECTIVE,
+  SILENT_RECON_DIRECTIVE,
 };

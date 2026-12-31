@@ -10,16 +10,18 @@ argument-hint: "<question, market, repo, or URL>"
 Use before designing, choosing tools/repos, or validating a market/monetization idea. Never guess when live primary sources, real benchmark sites, or bundled deep references exist.
 
 ## Bound Toolbelt (Use Every Applicable Layer)
-1. **Live Web Search, Benchmark Sites & GitHub MCP**: Inspect 3–5 live top websites/apps in the target category (UX, onboarding, pricing, ops/admin, trust cues), plus official docs, GitHub repo trees, issues, npm/PyPI, HN, Dev.to.
-2. **Agent-Reach (`~/.local/bin/agent-reach`) — Multi-Platform Deep Extraction**:
+1. **Silent 4-Tier CLI Recon FIRST (Zero Browser-Checkpoint Law)**: For social/checkpoint-risk URLs (`facebook.com`, `instagram.com`, `x.com`, `tiktok.com`, `threads.net`, `linkedin.com`, `xiaohongshu.com`), **ALWAYS run `node workflows/harness-research/scripts/url-fetch-cascade.mjs "<url>"`** (`agent-reach` -> `yt-dlp`+`ffmpeg` keyframes -> `defuddle` -> OpenGraph SSR) + passive `search_web`/OSINT FIRST — **NEVER launch an interactive browser or ask for social login** unless the user explicitly commands opening the browser.
+2. **Live Web Search, Benchmark Sites & GitHub MCP**: Inspect 3–5 live top websites/apps in the target category (UX, onboarding, pricing, ops/admin, trust cues), plus official docs, GitHub repo trees, issues, npm/PyPI, HN, Dev.to.
+3. **Agent-Reach (`~/.local/bin/agent-reach`) — Multi-Platform Deep Extraction**:
    - Run `agent-reach channels` and `agent-reach read <url>` or `agent-reach <channel> search "<query>" --limit 10` for YouTube transcripts, Reddit, X/Twitter, GitHub, Xiaohongshu, Bilibili, V2EX, LinkedIn, podcasts.
    - Never fabricate body text from snippets; obey `agent-reach` read-only & login red lines.
-3. **Lesson-Everyday Vault & Local Codebase Accelerators**:
+4. **Lesson-Everyday Vault & Local Codebase Accelerators**:
    - Run `harness vault search "<topic>"` + `harness memory recall "<topic>"` for curated YouTube production lessons & Failure DNA.
    - Use `graphify` (AST code graph), `serena` (LSP symbols), and `context-mode` (FTS5 compression) automatically.
 
 ## Deep Playbook References
-- [`references/matt-research.md`](references/matt-research.md) — primary-source synthesis format | [`references/matt-wayfinder.md`](references/matt-wayfinder.md) — fog-clearing exploratory research | [`references/ecc-research/benchmark-methodology/SKILL.md`](references/ecc-research/benchmark-methodology/SKILL.md) — 9-dim competitor scoring | [`references/ecc-research/osint-investigation/SKILL.md`](references/ecc-research/osint-investigation/SKILL.md) — sparse-clue OSINT.
+- [`references/matt-research.md`](references/matt-research.md) — primary-source synthesis format | [`references/matt-wayfinder.md`](references/matt-wayfinder.md) — fog-clearing exploratory research | [`references/ecc-research/benchmark-methodology/SKILL.md`](references/ecc-research/benchmark-methodology/SKILL.md) — 9-dim competitor scoring | [`references/ecc-research/osint-investigation/SKILL.md`](references/ecc-research/osint-investigation/SKILL.md) — sparse-clue OSINT | [`../harness-spec/references/spec-discovery/battle-scars/fetch-and-access.md`](../harness-spec/references/spec-discovery/battle-scars/fetch-and-access.md) — zero-checkpoint fetch cascade.
+- **Architecture walkthroughs & multi-source archaeology (`cursor/plugins` `pstack`)**: [`references/pstack/how/SKILL.md`](references/pstack/how/SKILL.md) | [`references/pstack/why/SKILL.md`](references/pstack/why/SKILL.md) | [`references/pstack/teach/SKILL.md`](references/pstack/teach/SKILL.md) | [`references/pstack/recall/SKILL.md`](references/pstack/recall/SKILL.md)
 - [`../../skills/core/using-harness/references/deep-fanout-dispatch.md`](../../skills/core/using-harness/references/deep-fanout-dispatch.md) — parallel scout fan-out -> Case Brief protocol.
 
 ## Steps

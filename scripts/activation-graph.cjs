@@ -16,7 +16,7 @@ const CORE_SKILL_OWNERS = {
   'using-harness': { agents: ['planner', 'backend-architect'], runtime: ['hooks/session-start.cjs'] },
   'tdd': { agents: ['tester'], runtime: ['skills/core/tdd/scripts/property-checker.mjs'] },
   'systematic-debugging': { agents: ['debugger'], workflow: '/harness:fix', runtime: ['workflows/harness-fix/scripts/find-polluter.sh'] },
-  'verification-gate': { agents: ['tester'], runtime: ['hooks/lib/receipts.cjs', 'hooks/stop-handoff.cjs'] },
+  'verification-gate': { agents: ['tester'], runtime: ['hooks/lib/receipts.cjs', 'hooks/stop-handoff.cjs', 'skills/core/verification-gate/scripts/pstack-hygiene-gate.mjs'] },
   'security-floor': { agents: ['security-auditor'], domain: '/harness:security', runtime: ['hooks/pre-tool-guard.cjs'] },
   'git-worktree': { agents: ['git-manager'], workflow: '/harness:ship', runtime: [] },
   'domain-modeling': { agents: ['planner'], workflow: '/harness:plan', runtime: [] },
@@ -48,6 +48,16 @@ const REPO_EXTRA_RUNTIME = {
   'github.com/alibaba/open-code-review': ['workflows/harness-review/references/open-code-review/scripts/review_pr.py'],
   'github.com/hkuds/cli-anything': ['skills/domains/harness-mmo/references/cli-anything/verify-plugin.sh'],
   'github.com/jcodesmore/ai-website-cloner-template': ['harness gate mmo'],
+  'github.com/cursor/plugins': [
+    'hooks/lib/poteto-guards.cjs',
+    'hooks/pre-tool-guard.cjs',
+    'workflows/harness-build/references/pstack/poteto-mode/scripts/worktree-audit.sh',
+    'workflows/harness-build/references/pstack/show-me-your-work/scripts/log.sh',
+  ],
+  'github.com/poteto/brainmaxxing': [
+    'skills/core/video-and-memory/references/brainmaxxing/skills/meditate/scripts/snapshot.sh',
+    'skills/core/video-and-memory/references/brainmaxxing/skills/ruminate/scripts/extract-conversations.py',
+  ],
 };
 
 function normRel(p) {
@@ -75,6 +85,7 @@ const SCRIPT_AGENT_OVERRIDE = {
   'clone-check': ['ui-qa'],
   'agent-reach-audit': ['backend-architect', 'researcher'],
   'property-checker-demo': ['tester'],
+  'pstack-hygiene-gate': ['tester', 'code-reviewer', 'planner', 'docs-manager'],
 };
 
 function scriptsOwnedByAgent(agentName, bucketScripts) {
@@ -185,6 +196,13 @@ function buildActivationGraph(rootDir = ROOT) {
       const ag = ensureAgent(sp);
       ag.coreSkills.add(csName);
       for (const sid of scriptsOwnedByAgent(sp, csScripts)) ag.scripts.add(sid);
+    }
+  }
+  // Reverse-wire explicit SCRIPT_AGENT_OVERRIDE owners so cross-role read-only scripts bind to every listed specialist
+  for (const [sid, owners] of Object.entries(SCRIPT_AGENT_OVERRIDE)) {
+    if (!Object.hasOwn(ALLOWLISTED_SCRIPTS, sid)) continue;
+    for (const sp of owners) {
+      if (diskAgents.has(sp)) ensureAgent(sp).scripts.add(sid);
     }
   }
 

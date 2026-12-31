@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30",
-  "description": "Machine-readable verbatim absorption ledger for all 31 KEEP repositories in docs/CHERRY_PICK_MATRIX.md. Enforced deterministically by scripts/absorb-audit.cjs, harness doctor, and npm test.",
+  "updatedAt": "2026-12-31",
+  "description": "Machine-readable verbatim absorption ledger for all 34 KEEP repositories in docs/CHERRY_PICK_MATRIX.md. Enforced deterministically by scripts/absorb-audit.cjs, harness doctor, and npm test.",
   "repos": [
     {
       "id": 1,
@@ -3931,6 +3931,523 @@
         {
           "pattern": "agents/vue-reviewer.md",
           "reason": "Superseded by Harness Kit 15 Staff specialists (avoiding 72-agent bloat & language-reviewer clones)"
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "repo": "cursor/plugins",
+      "sourceUrl": "https://github.com/cursor/plugins",
+      "canonicalKey": "github.com/cursor/plugins",
+      "localTargets": [
+        "workflows/harness-retro/references/pstack",
+        "skills/core/writing-for-agents/references/pstack",
+        "workflows/harness-grill/references/pstack",
+        "workflows/harness-research/references/pstack",
+        "workflows/harness-plan/references/pstack",
+        "workflows/harness-build/references/pstack",
+        "skills/core/verification-gate/references/pstack",
+        "skills/core/verification-gate/scripts/pstack-hygiene-gate.mjs",
+        "workflows/harness-review/references/pstack"
+      ],
+      "requiredFiles": [
+        {
+          "path": "workflows/harness-retro/references/pstack/correct/SKILL.md",
+          "minLines": 32
+        },
+        {
+          "path": "workflows/harness-retro/references/pstack/principles/principle-encode-lessons-in-structure/SKILL.md",
+          "minLines": 11
+        },
+        {
+          "path": "workflows/harness-retro/references/pstack/principles/principle-migrate-callers-then-delete-legacy-apis/SKILL.md",
+          "minLines": 14
+        },
+        {
+          "path": "workflows/harness-retro/references/pstack/principles/principle-subtract-before-you-add/SKILL.md",
+          "minLines": 18
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/pstack/no-prose/SKILL.md",
+          "minLines": 46
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/pstack/technical-writing/SKILL.md",
+          "minLines": 70
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/pstack/poteto-help/references/prompting.md",
+          "minLines": 51
+        },
+        {
+          "path": "skills/core/writing-for-agents/references/pstack/poteto-help/references/recipes.md",
+          "minLines": 53
+        },
+        {
+          "path": "workflows/harness-grill/references/pstack/in-your-own-words/SKILL.md",
+          "minLines": 7
+        },
+        {
+          "path": "workflows/harness-grill/references/pstack/reframe/SKILL.md",
+          "minLines": 16
+        },
+        {
+          "path": "workflows/harness-grill/references/pstack/sharpen/SKILL.md",
+          "minLines": 16
+        },
+        {
+          "path": "workflows/harness-research/references/pstack/how/SKILL.md",
+          "minLines": 21
+        },
+        {
+          "path": "workflows/harness-research/references/pstack/why/SKILL.md",
+          "minLines": 9
+        },
+        {
+          "path": "workflows/harness-plan/references/pstack/architect/SKILL.md",
+          "minLines": 11
+        },
+        {
+          "path": "workflows/harness-plan/references/pstack/arena/SKILL.md",
+          "minLines": 48
+        },
+        {
+          "path": "workflows/harness-plan/references/pstack/figure-it-out/SKILL.md",
+          "minLines": 52
+        },
+        {
+          "path": "workflows/harness-build/references/pstack/poteto-mode/SKILL.md",
+          "minLines": 110
+        },
+        {
+          "path": "workflows/harness-build/references/pstack/poteto-mode/scripts/worktree-audit.sh",
+          "minLines": 134
+        },
+        {
+          "path": "workflows/harness-build/references/pstack/show-me-your-work/SKILL.md",
+          "minLines": 82
+        },
+        {
+          "path": "workflows/harness-build/references/pstack/show-me-your-work/scripts/log.sh",
+          "minLines": 42
+        },
+        {
+          "path": "skills/core/verification-gate/references/pstack/create-verification-skill/SKILL.md",
+          "minLines": 44
+        },
+        {
+          "path": "skills/core/verification-gate/references/pstack/maintain-verification-skill/SKILL.md",
+          "minLines": 39
+        },
+        {
+          "path": "skills/core/verification-gate/references/pstack/create-formal-verification-skill/SKILL.md",
+          "minLines": 43
+        },
+        {
+          "path": "skills/core/verification-gate/references/pstack/maintain-formal-verification-skill/SKILL.md",
+          "minLines": 58
+        },
+        {
+          "path": "skills/core/verification-gate/references/pstack/benchmark-checklist/SKILL.md",
+          "minLines": 39
+        },
+        {
+          "path": "skills/core/verification-gate/scripts/pstack-hygiene-gate.mjs",
+          "minLines": 289
+        },
+        {
+          "path": "workflows/harness-review/references/pstack/blast-radius/SKILL.md",
+          "minLines": 50
+        },
+        {
+          "path": "workflows/harness-review/references/pstack/interrogate/SKILL.md",
+          "minLines": 31
+        },
+        {
+          "path": "workflows/harness-review/references/pstack/no-comments/SKILL.md",
+          "minLines": 24
+        },
+        {
+          "path": "workflows/harness-review/references/pstack/agents/comment-sicko.md",
+          "minLines": 32
+        }
+      ],
+      "upstreamMap": {
+        "pstack/skills/correct/SKILL.md": "workflows/harness-retro/references/pstack/correct/SKILL.md",
+        "pstack/skills/principle-attack-the-premise/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-attack-the-premise/SKILL.md",
+        "pstack/skills/principle-boundary-discipline/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-boundary-discipline/SKILL.md",
+        "pstack/skills/principle-build-the-lever/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-build-the-lever/SKILL.md",
+        "pstack/skills/principle-encode-lessons-in-structure/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-encode-lessons-in-structure/SKILL.md",
+        "pstack/skills/principle-exhaust-the-design-space/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-exhaust-the-design-space/SKILL.md",
+        "pstack/skills/principle-experience-first/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-experience-first/SKILL.md",
+        "pstack/skills/principle-explain-the-number/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-explain-the-number/SKILL.md",
+        "pstack/skills/principle-fix-root-causes/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-fix-root-causes/SKILL.md",
+        "pstack/skills/principle-foundational-thinking/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-foundational-thinking/SKILL.md",
+        "pstack/skills/principle-guard-the-context-window/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-guard-the-context-window/SKILL.md",
+        "pstack/skills/principle-laziness-protocol/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-laziness-protocol/SKILL.md",
+        "pstack/skills/principle-make-operations-idempotent/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-make-operations-idempotent/SKILL.md",
+        "pstack/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-migrate-callers-then-delete-legacy-apis/SKILL.md",
+        "pstack/skills/principle-minimize-reader-load/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-minimize-reader-load/SKILL.md",
+        "pstack/skills/principle-model-the-domain/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-model-the-domain/SKILL.md",
+        "pstack/skills/principle-never-block-on-the-human/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-never-block-on-the-human/SKILL.md",
+        "pstack/skills/principle-outcome-oriented-execution/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-outcome-oriented-execution/SKILL.md",
+        "pstack/skills/principle-prove-it-works/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-prove-it-works/SKILL.md",
+        "pstack/skills/principle-redesign-from-first-principles/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-redesign-from-first-principles/SKILL.md",
+        "pstack/skills/principle-separate-before-serializing-shared-state/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-separate-before-serializing-shared-state/SKILL.md",
+        "pstack/skills/principle-sequence-verifiable-units/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-sequence-verifiable-units/SKILL.md",
+        "pstack/skills/principle-subtract-before-you-add/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-subtract-before-you-add/SKILL.md",
+        "pstack/skills/principle-test-behavior-not-implementation/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-test-behavior-not-implementation/SKILL.md",
+        "pstack/skills/principle-type-system-discipline/SKILL.md": "workflows/harness-retro/references/pstack/principles/principle-type-system-discipline/SKILL.md",
+        "pstack/skills/no-prose/SKILL.md": "skills/core/writing-for-agents/references/pstack/no-prose/SKILL.md",
+        "pstack/skills/technical-writing/SKILL.md": "skills/core/writing-for-agents/references/pstack/technical-writing/SKILL.md",
+        "pstack/skills/poteto-help/references/prompting.md": "skills/core/writing-for-agents/references/pstack/poteto-help/references/prompting.md",
+        "pstack/skills/poteto-help/references/recipes.md": "skills/core/writing-for-agents/references/pstack/poteto-help/references/recipes.md",
+        "pstack/docs/guide/01-setup.md": "skills/core/writing-for-agents/references/pstack/docs/guide/01-setup.md",
+        "pstack/docs/guide/02-poteto-mode.md": "skills/core/writing-for-agents/references/pstack/docs/guide/02-poteto-mode.md",
+        "pstack/docs/guide/03-understand.md": "skills/core/writing-for-agents/references/pstack/docs/guide/03-understand.md",
+        "pstack/docs/guide/04-design.md": "skills/core/writing-for-agents/references/pstack/docs/guide/04-design.md",
+        "pstack/docs/guide/05-build-and-clean.md": "skills/core/writing-for-agents/references/pstack/docs/guide/05-build-and-clean.md",
+        "pstack/docs/guide/06-verify-and-ship.md": "skills/core/writing-for-agents/references/pstack/docs/guide/06-verify-and-ship.md",
+        "pstack/docs/guide/07-overnight.md": "skills/core/writing-for-agents/references/pstack/docs/guide/07-overnight.md",
+        "pstack/docs/guide/08-principles.md": "skills/core/writing-for-agents/references/pstack/docs/guide/08-principles.md",
+        "pstack/docs/guide/09-make-it-yours.md": "skills/core/writing-for-agents/references/pstack/docs/guide/09-make-it-yours.md",
+        "pstack/docs/guide/10-recipes-and-pitfalls.md": "skills/core/writing-for-agents/references/pstack/docs/guide/10-recipes-and-pitfalls.md",
+        "pstack/docs/guide/README.md": "skills/core/writing-for-agents/references/pstack/docs/guide/README.md",
+        "pstack/docs/harness/claude-code.md": "skills/core/writing-for-agents/references/pstack/docs/harness/claude-code.md",
+        "pstack/skills/in-your-own-words/SKILL.md": "workflows/harness-grill/references/pstack/in-your-own-words/SKILL.md",
+        "pstack/skills/reframe/SKILL.md": "workflows/harness-grill/references/pstack/reframe/SKILL.md",
+        "pstack/skills/sharpen/SKILL.md": "workflows/harness-grill/references/pstack/sharpen/SKILL.md",
+        "pstack/skills/how/SKILL.md": "workflows/harness-research/references/pstack/how/SKILL.md",
+        "pstack/skills/why/SKILL.md": "workflows/harness-research/references/pstack/why/SKILL.md",
+        "pstack/skills/teach/SKILL.md": "workflows/harness-research/references/pstack/teach/SKILL.md",
+        "pstack/skills/recall/SKILL.md": "workflows/harness-research/references/pstack/recall/SKILL.md",
+        "pstack/skills/architect/SKILL.md": "workflows/harness-plan/references/pstack/architect/SKILL.md",
+        "pstack/skills/arena/SKILL.md": "workflows/harness-plan/references/pstack/arena/SKILL.md",
+        "pstack/skills/figure-it-out/SKILL.md": "workflows/harness-plan/references/pstack/figure-it-out/SKILL.md",
+        "pstack/skills/swarm/SKILL.md": "workflows/harness-plan/references/pstack/swarm/SKILL.md",
+        "pstack/skills/poteto-mode/SKILL.md": "workflows/harness-build/references/pstack/poteto-mode/SKILL.md",
+        "pstack/skills/poteto-mode/worker.md": "workflows/harness-build/references/pstack/poteto-mode/worker.md",
+        "pstack/skills/poteto-mode/references/bugbot-triage.md": "workflows/harness-build/references/pstack/poteto-mode/references/bugbot-triage.md",
+        "pstack/skills/poteto-mode/scripts/worktree-audit.sh": "workflows/harness-build/references/pstack/poteto-mode/scripts/worktree-audit.sh",
+        "pstack/skills/poteto-mode/playbooks/authoring-a-skill.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/authoring-a-skill.md",
+        "pstack/skills/poteto-mode/playbooks/autonomous-run.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/autonomous-run.md",
+        "pstack/skills/poteto-mode/playbooks/autopilot-full.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/autopilot-full.md",
+        "pstack/skills/poteto-mode/playbooks/autopilot-stack.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/autopilot-stack.md",
+        "pstack/skills/poteto-mode/playbooks/babysit.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/babysit.md",
+        "pstack/skills/poteto-mode/playbooks/bug-fix.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/bug-fix.md",
+        "pstack/skills/poteto-mode/playbooks/eval.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/eval.md",
+        "pstack/skills/poteto-mode/playbooks/feature.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/feature.md",
+        "pstack/skills/poteto-mode/playbooks/hillclimb.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/hillclimb.md",
+        "pstack/skills/poteto-mode/playbooks/investigation.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/investigation.md",
+        "pstack/skills/poteto-mode/playbooks/multi-phase-plan.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/multi-phase-plan.md",
+        "pstack/skills/poteto-mode/playbooks/opening-a-pr.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/opening-a-pr.md",
+        "pstack/skills/poteto-mode/playbooks/pause-safely.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/pause-safely.md",
+        "pstack/skills/poteto-mode/playbooks/perf-issue.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/perf-issue.md",
+        "pstack/skills/poteto-mode/playbooks/prototype.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/prototype.md",
+        "pstack/skills/poteto-mode/playbooks/refactoring.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/refactoring.md",
+        "pstack/skills/poteto-mode/playbooks/runtime-forensics.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/runtime-forensics.md",
+        "pstack/skills/poteto-mode/playbooks/session-pickup.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/session-pickup.md",
+        "pstack/skills/poteto-mode/playbooks/shipping.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/shipping.md",
+        "pstack/skills/poteto-mode/playbooks/trace-forensics.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/trace-forensics.md",
+        "pstack/skills/poteto-mode/playbooks/visual-parity.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/visual-parity.md",
+        "pstack/skills/poteto-mode/playbooks/worktree-cleanup.md": "workflows/harness-build/references/pstack/poteto-mode/playbooks/worktree-cleanup.md",
+        "pstack/skills/show-me-your-work/SKILL.md": "workflows/harness-build/references/pstack/show-me-your-work/SKILL.md",
+        "pstack/skills/show-me-your-work/references/decision-log-template.tsv": "workflows/harness-build/references/pstack/show-me-your-work/references/decision-log-template.tsv",
+        "pstack/skills/show-me-your-work/scripts/log.sh": "workflows/harness-build/references/pstack/show-me-your-work/scripts/log.sh",
+        "pstack/skills/create-verification-skill/SKILL.md": "skills/core/verification-gate/references/pstack/create-verification-skill/SKILL.md",
+        "pstack/skills/maintain-verification-skill/SKILL.md": "skills/core/verification-gate/references/pstack/maintain-verification-skill/SKILL.md",
+        "pstack/skills/create-formal-verification-skill/SKILL.md": "skills/core/verification-gate/references/pstack/create-formal-verification-skill/SKILL.md",
+        "pstack/skills/maintain-formal-verification-skill/SKILL.md": "skills/core/verification-gate/references/pstack/maintain-formal-verification-skill/SKILL.md",
+        "pstack/skills/benchmark-checklist/SKILL.md": "skills/core/verification-gate/references/pstack/benchmark-checklist/SKILL.md",
+        "pstack/skills/create-verification-skill/references/feature-map-example/README.md": "skills/core/verification-gate/references/pstack/create-verification-skill/references/feature-map-example/README.md",
+        "pstack/skills/create-verification-skill/references/feature-map-example/create-note.md": "skills/core/verification-gate/references/pstack/create-verification-skill/references/feature-map-example/create-note.md",
+        "pstack/skills/create-verification-skill/references/feature-map-example/search.md": "skills/core/verification-gate/references/pstack/create-verification-skill/references/feature-map-example/search.md",
+        "pstack/skills/blast-radius/SKILL.md": "workflows/harness-review/references/pstack/blast-radius/SKILL.md",
+        "pstack/skills/interrogate/SKILL.md": "workflows/harness-review/references/pstack/interrogate/SKILL.md",
+        "pstack/skills/no-comments/SKILL.md": "workflows/harness-review/references/pstack/no-comments/SKILL.md",
+        "pstack/agents/comment-sicko.md": "workflows/harness-review/references/pstack/agents/comment-sicko.md"
+      },
+      "excludedPatterns": [
+        {
+          "pattern": ".claude-plugin/**",
+          "reason": "Cursor/Claude plugin marketplace registry metadata specific to cursor/plugins monorepo"
+        },
+        {
+          "pattern": ".cursor-plugin/**",
+          "reason": "Cursor marketplace manifest JSON specific to cursor/plugins monorepo"
+        },
+        {
+          "pattern": "advisor/**",
+          "reason": "Unrelated Cursor monorepo plugin outside Lauren Tan pstack scope"
+        },
+        {
+          "pattern": "agent-compatibility/**",
+          "reason": "Unrelated Cursor monorepo plugin outside Lauren Tan pstack scope"
+        },
+        {
+          "pattern": "cli-for-agent/**",
+          "reason": "Unrelated Cursor monorepo plugin overlapping Harness Kit CLI-Anything & cli-creator"
+        },
+        {
+          "pattern": "continual-learning/**",
+          "reason": "Unrelated Cursor monorepo plugin overlapping Harness Kit Auto-Memory & ECC continuous-learning-v2"
+        },
+        {
+          "pattern": "create-plugin/**",
+          "reason": "Cursor plugin scaffolder specific to .cursor-plugin marketplace format"
+        },
+        {
+          "pattern": "cursor-sdk/**",
+          "reason": "Cursor-proprietary SDK docs outside multi-harness scope"
+        },
+        {
+          "pattern": "cursor-team-kit/**",
+          "reason": "Cursor-internal team plugin with proprietary workspace scripts"
+        },
+        {
+          "pattern": "docs-canvas/**",
+          "reason": "Cursor-specific canvas UI plugin"
+        },
+        {
+          "pattern": "dyl-stack/**",
+          "reason": "Unrelated author plugin inside cursor/plugins monorepo"
+        },
+        {
+          "pattern": "grok-voice/**",
+          "reason": "Grok voice integration plugin outside engineering harness scope"
+        },
+        {
+          "pattern": "harness/**",
+          "reason": "Generated Claude Code mirror of pstack/plugins already absorbed from canonical pstack/ source"
+        },
+        {
+          "pattern": "orchestrate/**",
+          "reason": "Cursor Slack-bot orchestrator competing with Orca multi-agent TUI"
+        },
+        {
+          "pattern": "origin-apps/**",
+          "reason": "Cursor Origin Apps plugin outside harness scope"
+        },
+        {
+          "pattern": "pr-review-canvas/**",
+          "reason": "Cursor canvas UI plugin outside harness scope"
+        },
+        {
+          "pattern": "ralph-loop/**",
+          "reason": "Overlaps existing Harness Kit Matt Pocock / ck-loop / ECC autonomous-loops"
+        },
+        {
+          "pattern": "schemas/**",
+          "reason": "Cursor marketplace JSON schema validators specific to cursor/plugins repo CI"
+        },
+        {
+          "pattern": "scripts/**",
+          "reason": "Cursor monorepo CI validation scripts specific to cursor/plugins"
+        },
+        {
+          "pattern": "teaching/**",
+          "reason": "Unrelated Cursor plugin outside pstack"
+        },
+        {
+          "pattern": "thermos/**",
+          "reason": "Unrelated Cursor plugin outside pstack"
+        },
+        {
+          "pattern": "third_party/**",
+          "reason": "Third-party vendored plugins in cursor/plugins monorepo"
+        },
+        {
+          "pattern": "pstack/.cursor-plugin/**",
+          "reason": "Cursor-only plugin.json manifest metadata"
+        },
+        {
+          "pattern": "pstack/plugin.json",
+          "reason": "Cursor-only plugin.json manifest metadata"
+        },
+        {
+          "pattern": "pstack/README.md",
+          "reason": "Cursor marketplace README covered by absorbed docs/guide/ chapters"
+        },
+        {
+          "pattern": "pstack/agents/poteto-agent.md",
+          "reason": "Cursor-specific wrapper agent superseded by Harness Kit 15 Staff agents"
+        },
+        {
+          "pattern": "pstack/automations/**",
+          "reason": "Cursor Cloud Automation Benny Slack/Linear bot templates specific to Cursor Automations"
+        },
+        {
+          "pattern": "pstack/skills/statechart/**",
+          "reason": "4.5MB standalone TLA+/Lean 4 Bun toolchain and test corpus outside lightweight harness references"
+        },
+        {
+          "pattern": "pstack/skills/poteto-mode/scripts/watch-pr/**",
+          "reason": "Bun-dependent PR watcher with test fixtures overlapping gh-fix-ci & gh-address-comments"
+        },
+        {
+          "pattern": "pstack/skills/poteto-mode/scripts/{bootstrap.ts,package.json}",
+          "reason": "Bun bootstrap helper for excluded watch-pr toolchain"
+        },
+        {
+          "pattern": "pstack/skills/{setup-pstack,automate-me,bro,ketchup,ketchup-video,make-bot-ui}/**",
+          "reason": "Cursor-specific model setup, Grok-Bot webhook UI, and chat-UX wrappers"
+        },
+        {
+          "pattern": "pstack/skills/poteto-help/SKILL.md",
+          "reason": "Cursor-specific slash-command router for pstack superseded by Harness Kit SKILL.md routers (references/prompting.md & recipes.md absorbed verbatim)"
+        },
+        {
+          "pattern": "pstack/skills/{tdd,unslop,reflect,typescript-best-practices}/**",
+          "reason": "Directly overlap existing absorbed Harness Kit core TDD, unslop-text, brainmaxxing/reflect, and ECC/Matt TS skills"
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "repo": "poteto/verification-skill-example",
+      "sourceUrl": "https://github.com/poteto/verification-skill-example",
+      "canonicalKey": "github.com/poteto/verification-skill-example",
+      "localTargets": [
+        "skills/core/verification-gate/references/verification-skill-example"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/core/verification-gate/references/verification-skill-example/README.md",
+          "minLines": 39
+        },
+        {
+          "path": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/SKILL.md",
+          "minLines": 104
+        },
+        {
+          "path": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/README.md",
+          "minLines": 103
+        },
+        {
+          "path": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/multi-surface-journeys.md",
+          "minLines": 32
+        },
+        {
+          "path": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/unattended-runs.md",
+          "minLines": 22
+        }
+      ],
+      "upstreamMap": {
+        "README.md": "skills/core/verification-gate/references/verification-skill-example/README.md",
+        ".cursor/skills/verify-atlas/SKILL.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/SKILL.md",
+        ".cursor/skills/verify-atlas/references/features/README.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/README.md",
+        ".cursor/skills/verify-atlas/references/features/command-palette.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/command-palette.md",
+        ".cursor/skills/verify-atlas/references/features/extensions-catalog.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/extensions-catalog.md",
+        ".cursor/skills/verify-atlas/references/features/file-browser.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/file-browser.md",
+        ".cursor/skills/verify-atlas/references/features/follow-ups.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/follow-ups.md",
+        ".cursor/skills/verify-atlas/references/features/hosted-runtimes.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/hosted-runtimes.md",
+        ".cursor/skills/verify-atlas/references/features/left-rail.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/left-rail.md",
+        ".cursor/skills/verify-atlas/references/features/live-preview.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/live-preview.md",
+        ".cursor/skills/verify-atlas/references/features/live-replies.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/live-replies.md",
+        ".cursor/skills/verify-atlas/references/features/log-pane.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/log-pane.md",
+        ".cursor/skills/verify-atlas/references/features/multi-surface-journeys.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/multi-surface-journeys.md",
+        ".cursor/skills/verify-atlas/references/features/new-session.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/new-session.md",
+        ".cursor/skills/verify-atlas/references/features/odds-and-ends.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/odds-and-ends.md",
+        ".cursor/skills/verify-atlas/references/features/overlays-and-links.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/overlays-and-links.md",
+        ".cursor/skills/verify-atlas/references/features/preferences.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/preferences.md",
+        ".cursor/skills/verify-atlas/references/features/project-brief.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/project-brief.md",
+        ".cursor/skills/verify-atlas/references/features/prompt-banners.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/prompt-banners.md",
+        ".cursor/skills/verify-atlas/references/features/prompt-box.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/prompt-box.md",
+        ".cursor/skills/verify-atlas/references/features/remote-machines.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/remote-machines.md",
+        ".cursor/skills/verify-atlas/references/features/review-requests.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/review-requests.md",
+        ".cursor/skills/verify-atlas/references/features/runbook.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/runbook.md",
+        ".cursor/skills/verify-atlas/references/features/scheduled-jobs.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/scheduled-jobs.md",
+        ".cursor/skills/verify-atlas/references/features/session-menu.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/session-menu.md",
+        ".cursor/skills/verify-atlas/references/features/session-rows.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/session-rows.md",
+        ".cursor/skills/verify-atlas/references/features/shared-sessions.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/shared-sessions.md",
+        ".cursor/skills/verify-atlas/references/features/shell-pane.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/shell-pane.md",
+        ".cursor/skills/verify-atlas/references/features/sign-in.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/sign-in.md",
+        ".cursor/skills/verify-atlas/references/features/split-view.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/split-view.md",
+        ".cursor/skills/verify-atlas/references/features/toasts.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/toasts.md",
+        ".cursor/skills/verify-atlas/references/features/transcript.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/transcript.md",
+        ".cursor/skills/verify-atlas/references/features/unattended-runs.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/unattended-runs.md",
+        ".cursor/skills/verify-atlas/references/features/web-pane.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/web-pane.md",
+        ".cursor/skills/verify-atlas/references/features/working-tree.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/working-tree.md",
+        ".cursor/skills/verify-atlas/references/features/workspace-chrome.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/workspace-chrome.md",
+        ".cursor/skills/verify-atlas/references/features/workspace-groups.md": "skills/core/verification-gate/references/verification-skill-example/verify-atlas/references/features/workspace-groups.md"
+      },
+      "excludedPatterns": []
+    },
+    {
+      "id": 34,
+      "repo": "poteto/brainmaxxing",
+      "sourceUrl": "https://github.com/poteto/brainmaxxing",
+      "canonicalKey": "github.com/poteto/brainmaxxing",
+      "localTargets": [
+        "skills/core/video-and-memory/references/brainmaxxing"
+      ],
+      "requiredFiles": [
+        {
+          "path": "skills/core/video-and-memory/references/brainmaxxing/README.md",
+          "minLines": 55
+        },
+        {
+          "path": "skills/core/video-and-memory/references/brainmaxxing/skills/brain/SKILL.md",
+          "minLines": 67
+        },
+        {
+          "path": "skills/core/video-and-memory/references/brainmaxxing/skills/meditate/SKILL.md",
+          "minLines": 75
+        },
+        {
+          "path": "skills/core/video-and-memory/references/brainmaxxing/skills/meditate/references/agents.md",
+          "minLines": 95
+        },
+        {
+          "path": "skills/core/video-and-memory/references/brainmaxxing/skills/meditate/scripts/snapshot.sh",
+          "minLines": 17
+        },
+        {
+          "path": "skills/core/video-and-memory/references/brainmaxxing/skills/ruminate/SKILL.md",
+          "minLines": 93
+        },
+        {
+          "path": "skills/core/video-and-memory/references/brainmaxxing/skills/ruminate/scripts/extract-conversations.py",
+          "minLines": 149
+        },
+        {
+          "path": "skills/core/video-and-memory/references/brainmaxxing/skills/reflect/SKILL.md",
+          "minLines": 60
+        },
+        {
+          "path": "skills/core/video-and-memory/references/brainmaxxing/hooks/auto-index-brain.sh",
+          "minLines": 60
+        },
+        {
+          "path": "skills/core/video-and-memory/references/brainmaxxing/hooks/inject-brain.sh",
+          "minLines": 10
+        }
+      ],
+      "upstreamMap": {
+        "README.md": "skills/core/video-and-memory/references/brainmaxxing/README.md",
+        "CLAUDE.md": "skills/core/video-and-memory/references/brainmaxxing/CLAUDE.md",
+        ".agents/skills/brain/SKILL.md": "skills/core/video-and-memory/references/brainmaxxing/skills/brain/SKILL.md",
+        ".agents/skills/meditate/SKILL.md": "skills/core/video-and-memory/references/brainmaxxing/skills/meditate/SKILL.md",
+        ".agents/skills/meditate/references/agents.md": "skills/core/video-and-memory/references/brainmaxxing/skills/meditate/references/agents.md",
+        ".agents/skills/meditate/scripts/snapshot.sh": "skills/core/video-and-memory/references/brainmaxxing/skills/meditate/scripts/snapshot.sh",
+        ".agents/skills/ruminate/SKILL.md": "skills/core/video-and-memory/references/brainmaxxing/skills/ruminate/SKILL.md",
+        ".agents/skills/ruminate/scripts/extract-conversations.py": "skills/core/video-and-memory/references/brainmaxxing/skills/ruminate/scripts/extract-conversations.py",
+        ".agents/skills/reflect/SKILL.md": "skills/core/video-and-memory/references/brainmaxxing/skills/reflect/SKILL.md",
+        ".claude/hooks/auto-index-brain.sh": "skills/core/video-and-memory/references/brainmaxxing/hooks/auto-index-brain.sh",
+        ".claude/hooks/inject-brain.sh": "skills/core/video-and-memory/references/brainmaxxing/hooks/inject-brain.sh"
+      },
+      "excludedPatterns": [
+        {
+          "pattern": "brain/**",
+          "reason": "Starter 16 principles & sample vault index superseded by newer 24 principles in cursor/plugins pstack v0.15.51"
+        },
+        {
+          "pattern": ".agents/skills/{plan,review}/**",
+          "reason": "Overlap existing Harness Kit /harness:plan and /harness:review workflows"
+        },
+        {
+          "pattern": ".claude/settings.json",
+          "reason": "Claude-only sample hook wiring superseded by Harness Kit hooks/bridge.cjs"
         }
       ]
     }

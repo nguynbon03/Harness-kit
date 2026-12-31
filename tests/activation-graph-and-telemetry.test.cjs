@@ -32,15 +32,15 @@ function runBridge(target, mode, payload, envExtra = {}) {
   });
 }
 
-test('Active 7-Layer Execution Graph verifies 31/31 KEEP repos (0 orphans), all 9 domain gates, all 15 agents, and fails closed on synthetic orphan', () => {
+test('Active 7-Layer Execution Graph verifies 34/34 KEEP repos (0 orphans), all 9 domain gates, all 15 agents, and fails closed on synthetic orphan', () => {
   const audit = auditActivationGraph(ROOT);
   assert.equal(audit.ok, true, `Activation graph errors: ${audit.errors.join('; ')}`);
-  assert.equal(audit.totals.keepRepos, 31);
+  assert.equal(audit.totals.keepRepos, 34);
   assert.equal(audit.totals.orphans, 0);
   assert.equal(audit.totals.agents, 15);
-  assert.equal(audit.totals.allowlistedScripts, 44);
-  assert.ok(audit.totals.activeRuntime >= 15, `Expected >=15 ACTIVE_RUNTIME repos, got ${audit.totals.activeRuntime}`);
-  assert.equal(audit.totals.activeRuntime + audit.totals.activePlaybook, 31);
+  assert.equal(audit.totals.allowlistedScripts, 45);
+  assert.ok(audit.totals.activeRuntime >= 18, `Expected >=18 ACTIVE_RUNTIME repos, got ${audit.totals.activeRuntime}`);
+  assert.equal(audit.totals.activeRuntime + audit.totals.activePlaybook, 34);
 
   // CLI harness explain lookups
   for (const args of [

@@ -52,17 +52,17 @@ function writeManifest(dir, repos) {
   );
 }
 
-test('Real repository docs/ABSORB_MANIFEST.json passes 31/31 KEEP parity, upstreamMap & verbatim completeness audit', () => {
+test('Real repository docs/ABSORB_MANIFEST.json passes 34/34 KEEP parity, upstreamMap & verbatim completeness audit', () => {
   const matrix = parseKeepReposFromMatrix(ROOT);
   assert.equal(matrix.ok, true);
-  assert.equal(matrix.repos.length, 31);
+  assert.equal(matrix.repos.length, 34);
   assert.equal(matrix.duplicates.length, 0);
 
   const res = auditAbsorbManifest(ROOT);
   assert.equal(res.ok, true, `Expected manifest audit PASS, got: ${res.errors.join('; ')}`);
-  assert.equal(res.repoCount, 31);
-  assert.equal(res.matrixKeepCount, 31);
-  assert.ok(res.checkedFiles >= 290, `Expected >= 290 checked requiredFiles, got ${res.checkedFiles}`);
+  assert.equal(res.repoCount, 34);
+  assert.equal(res.matrixKeepCount, 34);
+  assert.ok(res.checkedFiles >= 320, `Expected >= 320 checked requiredFiles, got ${res.checkedFiles}`);
 });
 
 test('auditAbsorbManifest catches untracked/stale repos, broken upstreamMap, catch-all exclusions, broken symlinks, 0-byte files & root targets', () => {
@@ -303,7 +303,7 @@ test('Linear-time glob matcher handles brace expansion, empty alts, ReDoS patter
   assert.equal(cliRes.status, 0, cliRes.stderr);
   const parsed = JSON.parse(cliRes.stdout);
   assert.equal(parsed.ok, true);
-  assert.equal(parsed.repoCount, 31);
+  assert.equal(parsed.repoCount, 34);
 
   // MCP tool #10 smoke test + strict validation + sensitive path & $HOME rejection
   const frames = [
@@ -319,7 +319,7 @@ test('Linear-time glob matcher handles brace expansion, empty alts, ReDoS patter
   const out = mcpRes.stdout.split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
   const auditPayload = JSON.parse(out[1].result.content[0].text);
   assert.equal(auditPayload.ok, true);
-  assert.equal(auditPayload.repoCount, 31);
+  assert.equal(auditPayload.repoCount, 34);
   assert.equal(out[2].error.code, -32602);
   assert.match(out[2].error.message, /Blocked sensitive path/);
   assert.equal(out[3].error.code, -32602);

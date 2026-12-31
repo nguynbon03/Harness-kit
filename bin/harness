@@ -18,6 +18,8 @@ const {
   saveHandoff,
   recallMemory,
   buildSessionMemoryDigest,
+  dreamMemory,
+  assertNotSymlink,
   resolveMemoryDir,
   redactSecrets,
 } = require('../scripts/memory-engine.cjs');
@@ -36,6 +38,7 @@ const { precheckAbsorbInput, formatAbsorbHookContext } = require('../scripts/abs
 const { runAbsorbAuditCli } = require('../scripts/absorb-audit.cjs');
 const { runInventoryCli } = require('../scripts/inventory.cjs');
 const { runExplainCli } = require('../scripts/activation-graph.cjs');
+const { runDailyImproveCli, runDailyImprove } = require('../scripts/daily-improve.cjs');
 const { summarizeTelemetry } = require('../hooks/lib/activation-telemetry.cjs');
 const { summarizeTrackers, checkCommitProgressSync, installGitPreCommitHook } = require('../hooks/lib/progress-sync.cjs');
 
@@ -59,10 +62,11 @@ Usage:
   harness inventory [--json|--md|--check-drift]         Compute 100% live disk inventory (workflows, domains, skills, agents, KEEP repos) & check zero metric drift
   harness explain [<target>|--all|--orphans] [--json]   Trace Active 7-Layer Execution Graph (command/KEEP repo/agent) & verify zero orphan KEEP repos
   harness telemetry [--days N] [--repo] [--json]        Inspect local secret-free activation ledger (gate compliance, specialist dispatches, unused roles)
+  harness improve [dir] [--json] [--apply-dream] [--strict] Daily Continuous Improvement: hygiene gate + 2x+ lesson-to-enforcement ladder + Dream audit
   harness mcp                                           Start zero-dep Harness Kit MCP stdio server (12 typed tools)
   harness script list [domain] | run <id> [-- args...]  List or run allowlisted bundled operational scripts safely
   harness progress summary|check|install-hook [dir]     Check WBS/plan/spec progress sync against changed code files
-  harness memory status|digest|learn|exp|recall|handoff Always-on cross-harness Auto-Memory & Cognee-Mac GraphRAG (--graph)
+  harness memory status|digest|learn|exp|recall|handoff|dream Always-on Auto-Memory, offline Dreaming consolidation & Cognee-Mac (--graph)
   harness vault status|search|topics|connect|pull       Live connector to 317+ curated YouTube/GitHub lessons in lesson-everyday
 `);
 }
@@ -170,6 +174,27 @@ try {
     console.log(`  [OK] Core MCPs: ${mcp.availableCore.join(', ')}`);
     const res = installAll();
     console.log(`  [OK] Synced ${res.workflows} workflows, ${res.domains} domains, ${res.coreSkills} core skills, ${res.agents} agents.`);
+    try {
+      const dr = dreamMemory();
+      const totalCleaned =
+        dr.actions.lessonsMerged +
+        dr.actions.lessonsPoisonedQuarantined +
+        dr.actions.lessonsStalePruned +
+        dr.actions.experiencesScratchPruned +
+        dr.actions.experiencesFailureDnaMerged +
+        dr.actions.experiencesMalformedPruned +
+        dr.actions.pendingFailuresPruned +
+        dr.actions.handoffsPruned;
+      console.log(`  [OK] Auto-Memory Dream: ${dr.after.lessons} lessons · ${dr.after.experiences} exp · ${totalCleaned} cleaned (${dr.before.bytes}B -> ${dr.after.bytes}B)`);
+    } catch (e) {
+      console.log(`  [SKIP] Auto-Memory Dream skipped: ${e.message}`);
+    }
+    try {
+      const imp = runDailyImprove(process.cwd(), { applyDream: false, strict: false });
+      console.log(`  [OK] Daily Enforcement Audit: ${imp.enforcement.enforcedCount}/${imp.enforcement.totalLessons} lessons enforced (${imp.enforcement.enforcedPct}%) · ${imp.hygiene.totalFindings} hygiene finding(s) · ${imp.actions.length} action(s)`);
+    } catch (e) {
+      console.log(`  [SKIP] Daily Enforcement Audit skipped: ${sanitizeTerminalOutput(e.message)}`);
+    }
     console.log('=== 4. Running Full Doctor Verification ===');
     const report = runDoctor();
     for (const c of report.checks) {
@@ -284,12 +309,12 @@ try {
   }
 
   if (cmd === 'memory') {
-    ensureSeeded();
     const subArgs = argv.slice(2);
     const cogneeMacBin = findTrustedCogneeMac();
     const hasCogneeMac = Boolean(cogneeMacBin);
 
     if (!sub || sub === 'status') {
+      ensureSeeded();
       const res = recallMemory('', { cwd: process.cwd() });
       const vaultIdx = loadVaultIndex();
       const modes = getModes();
@@ -300,13 +325,26 @@ try {
       console.log(`  • Lesson Everyday Vault:${vaultIdx ? ` CONNECTED (${vaultIdx.count} lessons: ${vaultIdx.youtubeCount} YouTube · ${vaultIdx.instincts.length} instincts · ${vaultIdx.experiencesCount} exp)` : ' not connected'}`);
       console.log(`  • Cognee-Mac GraphRAG:  ${hasCogneeMac ? `READY (${cogneeMacBin}, 0MB idle RAM, sync=${modes.cogneeSync ? 'ON' : 'OFF'})` : 'not installed'}`);
       console.log(`  • Always-On Modes:      rtkAuto=${modes.rtkAuto ? 'ON' : 'OFF'} · ponytail=${modes.ponytail} · caveman=${modes.caveman}`);
+      const dreamReportPath = path.join(resolveMemoryDir(), 'dream-report.json');
+      if (fs.existsSync(dreamReportPath)) {
+        try {
+          assertNotSymlink(dreamReportPath);
+          const dr = JSON.parse(fs.readFileSync(dreamReportPath, 'utf8'));
+          if (dr && typeof dr.runAt === 'string' && dr.runAt) {
+            const safeRunAt = sanitizeTerminalOutput(dr.runAt).slice(0, 40);
+            console.log(`  • Last Memory Dream:    ${safeRunAt} (${dr.after?.lessons ?? '?'} lessons · ${dr.after?.experiences ?? '?'} exp · ${dr.details?.contradictions?.length ?? 0} contradictions)`);
+          }
+        } catch {}
+      }
       process.exit(0);
     }
     if (sub === 'digest') {
+      ensureSeeded();
       console.log(buildSessionMemoryDigest(process.cwd()));
       process.exit(0);
     }
     if (sub === 'learn') {
+      ensureSeeded();
       const { values, positionals } = parseArgs({
         args: subArgs,
         allowPositionals: true,
@@ -316,13 +354,14 @@ try {
           consequence: { type: 'string' },
           confidence: { type: 'string' },
           source: { type: 'string' },
+          'enforced-by': { type: 'string' },
           graph: { type: 'boolean' },
           dataset: { type: 'string' },
         },
       });
       const [trigger, rule] = positionals;
       if (!trigger || !rule) {
-        console.error('Usage: harness memory learn "<trigger>" "<rule>" [--scope global|project] [--consequence "..."] [--confidence 4] [--source "..."] [--graph] [--dataset mac_brain]');
+        console.error('Usage: harness memory learn "<trigger>" "<rule>" [--scope global|project] [--consequence "..."] [--confidence 4] [--enforced-by "hook|gate|lint|test"] [--source "..."] [--graph] [--dataset mac_brain]');
         process.exit(1);
       }
       const rawScope = values.scope || 'global';
@@ -334,8 +373,13 @@ try {
         scope,
         confidence: values.confidence !== undefined ? Number(values.confidence) : 4,
         source: values.source || 'cli',
+        enforcedBy: values['enforced-by'] || '',
       });
-      console.log(`[LEARNED] ${saved.id} [c=${saved.confidence}|hits=${saved.hits}|${saved.scope}] ${saved.trigger} -> ${saved.rule}`);
+      const enfNote = saved.enforcedBy ? `|enforced:${saved.enforcedBy}` : '';
+      console.log(`[LEARNED] ${saved.id} [c=${saved.confidence}|hits=${saved.hits}|${saved.scope}${enfNote}] ${saved.trigger} -> ${saved.rule}`);
+      if (saved.needsEnforcement) {
+        console.log(`[ESCALATE->STRUCTURE] Lesson hit ${saved.hits}x with NO executable enforcement! Promote from prose -> Architecture / Type / Lint / Test / Hook (run: harness improve)`);
+      }
       if (values.graph) {
         if (!hasCogneeMac) {
           console.error('[WARN] --graph skipped: trusted cognee-mac binary not installed');
@@ -360,6 +404,7 @@ try {
       process.exit(0);
     }
     if (sub === 'exp') {
+      ensureSeeded();
       const { values, positionals } = parseArgs({
         args: subArgs,
         allowPositionals: true,
@@ -388,6 +433,7 @@ try {
       process.exit(0);
     }
     if (sub === 'recall') {
+      ensureSeeded();
       const { values, positionals } = parseArgs({
         args: subArgs,
         allowPositionals: true,
@@ -452,6 +498,7 @@ try {
       process.exit(0);
     }
     if (sub === 'handoff') {
+      ensureSeeded();
       const { values, positionals } = parseArgs({
         args: subArgs,
         allowPositionals: true,
@@ -468,7 +515,70 @@ try {
       console.log(`[HANDOFF SAVED] ${saved.scope} (branch=${saved.branch}, dirty=${saved.dirtyCount})`);
       process.exit(0);
     }
-    console.error('Usage: harness memory <status|digest|learn|exp|recall|handoff>');
+    if (sub === 'dream') {
+      if (subArgs.includes('-h') || subArgs.includes('--help')) {
+        console.log('Usage: harness memory dream [--dry-run] [--json] [--stale-days N] [--transcript <file>] [--keep-scratch]');
+        process.exit(0);
+      }
+      const { values, positionals } = parseArgs({
+        args: subArgs,
+        allowPositionals: false,
+        strict: true,
+        options: {
+          'dry-run': { type: 'boolean' },
+          json: { type: 'boolean' },
+          'stale-days': { type: 'string' },
+          transcript: { type: 'string' },
+          'keep-scratch': { type: 'boolean' },
+        },
+      });
+      if (positionals.length > 0) {
+        console.error('Usage: harness memory dream [--dry-run] [--json] [--stale-days N] [--transcript <file>] [--keep-scratch]');
+        process.exit(1);
+      }
+      if (values.transcript !== undefined && !String(values.transcript).trim()) {
+        console.error('Error: --transcript requires a non-empty file path.');
+        process.exit(1);
+      }
+      const staleDays = values['stale-days'] !== undefined ? Number(values['stale-days']) : undefined;
+      const report = dreamMemory({
+        dryRun: Boolean(values['dry-run']),
+        staleDays,
+        transcriptPath: values.transcript !== undefined ? values.transcript : undefined,
+        pruneScratch: !values['keep-scratch'],
+      });
+      if (values.json) {
+        console.log(JSON.stringify(report, null, 2));
+        process.exit(0);
+      }
+      const modeTag = report.dryRun ? 'DRY-RUN' : (report.changed ? 'CONSOLIDATED' : 'CLEAN');
+      console.log(`=== Harness Memory Dream [${modeTag}] (${sanitizeTerminalOutput(report.runAt)}) ===`);
+      console.log(`  • Lessons:          ${report.before.lessons} -> ${report.after.lessons} (merged=${report.actions.lessonsMerged}, poisoned=${report.actions.lessonsPoisonedQuarantined}, stale=${report.actions.lessonsStalePruned})`);
+      console.log(`  • Experiences:      ${report.before.experiences} -> ${report.after.experiences} (scratch=${report.actions.experiencesScratchPruned}, merged=${report.actions.experiencesFailureDnaMerged}, malformed=${report.actions.experiencesMalformedPruned})`);
+      console.log(`  • Pending failures: ${report.before.pendingFailures} -> ${report.after.pendingFailures} (pruned=${report.actions.pendingFailuresPruned} across ${report.receiptsScanned} receipts)`);
+      console.log(`  • Handoffs pruned:  ${report.actions.handoffsPruned}`);
+      console.log(`  • Footprint:        ${report.before.bytes}B -> ${report.after.bytes}B`);
+      if (report.details.contradictions.length > 0) {
+        console.log(`  • Contradictions (${report.details.contradictions.length}):`);
+        for (const c of report.details.contradictions) {
+          console.log(`      [${sanitizeTerminalOutput(c.scope)}] ${sanitizeTerminalOutput(c.keptId)} vs ${sanitizeTerminalOutput(c.otherId)} on "${sanitizeTerminalOutput(c.trigger)}"`);
+        }
+      }
+      if (report.details.brokenPathWarnings.length > 0) {
+        console.log(`  • Broken local paths (${report.details.brokenPathWarnings.length}):`);
+        for (const w of report.details.brokenPathWarnings) {
+          console.log(`      [${sanitizeTerminalOutput(w.id)}|${sanitizeTerminalOutput(w.scope)}] missing: ${sanitizeTerminalOutput(w.missingPath)}`);
+        }
+      }
+      if (report.details.promotedCandidates.length > 0) {
+        console.log(`  • Lesson candidates from transcript (${report.details.promotedCandidates.length}):`);
+        for (const p of report.details.promotedCandidates) {
+          console.log(`      [${sanitizeTerminalOutput(p.scope)}] ${sanitizeTerminalOutput(p.suggestion)}`);
+        }
+      }
+      process.exit(0);
+    }
+    console.error('Usage: harness memory <status|digest|learn|exp|recall|handoff|dream>');
     process.exit(1);
   }
 
@@ -489,6 +599,10 @@ try {
 
   if (cmd === 'explain') {
     process.exit(runExplainCli(argv.slice(1)));
+  }
+
+  if (cmd === 'improve') {
+    process.exit(runDailyImproveCli(argv.slice(1)));
   }
 
   if (cmd === 'telemetry') {

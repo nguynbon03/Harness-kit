@@ -8,8 +8,9 @@ description: Use when researching repos, markets, niches, libraries, or reading 
 Always search live internet sources before designing unfamiliar systems, picking tools/niches, or analyzing external links.
 
 ## Multi-Channel Extraction Stack
-1. **Live Web Search & GitHub MCP**: Query official docs, GitHub source trees (`get_repository_tree`, `get_file_contents`), issues, releases, npm/PyPI, Hacker News, Dev.to.
-2. **Agent-Reach (`~/.local/bin/agent-reach`)** — Use whenever inspecting social, video, or forum content:
+1. **Silent 4-Tier CLI Recon FIRST (Zero Browser-Checkpoint Law)**: For social/checkpoint-risk URLs (`facebook.com`, `instagram.com`, `x.com`, `tiktok.com`, `threads.net`, `linkedin.com`, `xiaohongshu.com`), ALWAYS run `node workflows/harness-research/scripts/url-fetch-cascade.mjs "<url>"` + passive `search_web`/OSINT FIRST — NEVER launch a browser or ask for social login unless explicitly commanded by the user.
+2. **Live Web Search & GitHub MCP**: Query official docs, GitHub source trees (`get_repository_tree`, `get_file_contents`), issues, releases, npm/PyPI, Hacker News, Dev.to.
+3. **Agent-Reach (`~/.local/bin/agent-reach`)** — Use whenever inspecting social, video, or forum content:
    - `agent-reach channels` — list available platform channels.
    - `agent-reach read <url>` — extract full body, comments, or **YouTube/Bilibili transcripts & subtitles**.
    - `agent-reach <channel> search "<query>" --limit 10` — search Reddit, Twitter/X, YouTube, Xiaohongshu, Bilibili, V2EX, LinkedIn, Boss Zhipin, Xueqiu, Xiaoyuzhou podcasts.

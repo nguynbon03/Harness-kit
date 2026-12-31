@@ -15,6 +15,7 @@ Use before `/harness:spec` and `/harness:plan` whenever requirements are ambiguo
 - **Code & domain modeling**: [`references/matt-grill-with-docs.md`](references/matt-grill-with-docs.md) (updates `GLOSSARY.md` & ADRs inline)
 - **Non-code / general grilling & questionnaires**: [`references/matt-grill-me.md`](references/matt-grill-me.md) | [`references/matt-to-questionnaire.md`](references/matt-to-questionnaire.md) | [`references/matt-ask/SKILL.md`](references/matt-ask/SKILL.md) ([`PHASE-BOUNDARIES.md`](references/matt-ask/PHASE-BOUNDARIES.md))
 - **Startup / monetization product framing**: [`references/gstack-office-hours.md`](references/gstack-office-hours.md)
+- **Pre-code intent alignment & prompt deepening (`cursor/plugins` `pstack`)**: [`references/pstack/in-your-own-words/SKILL.md`](references/pstack/in-your-own-words/SKILL.md) | [`references/pstack/reframe/SKILL.md`](references/pstack/reframe/SKILL.md) | [`references/pstack/sharpen/SKILL.md`](references/pstack/sharpen/SKILL.md)
 
 ## Steps
 1. **Scout before asking**: Inspect repo files, `README.md`, `docs/GLOSSARY.md`, `harness vault search`, and live benchmark teardowns from `/harness:research` first so you never ask what disk or real sites already answer.

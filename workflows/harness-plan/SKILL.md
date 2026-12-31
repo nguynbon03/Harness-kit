@@ -15,6 +15,7 @@ Use before any change touching `>= 3` files, new subsystems, or risky refactors.
 - **Engineering rigor & failure modes**: [`references/gstack-plan-eng-review.md`](references/gstack-plan-eng-review.md)
 - **Step-by-step plan authoring**: [`references/superpowers-writing-plans.md`](references/superpowers-writing-plans.md)
 - **Vertical tracer-bullet tickets & triage**: [`references/matt-to-tickets.md`](references/matt-to-tickets.md) | [`references/matt-triage/SKILL.md`](references/matt-triage/SKILL.md)
+- **Type-first design, parallel competing arena & auditable custom playbooks (`cursor/plugins` `pstack`)**: [`references/pstack/architect/SKILL.md`](references/pstack/architect/SKILL.md) | [`references/pstack/arena/SKILL.md`](references/pstack/arena/SKILL.md) | [`references/pstack/figure-it-out/SKILL.md`](references/pstack/figure-it-out/SKILL.md) | [`references/pstack/swarm/SKILL.md`](references/pstack/swarm/SKILL.md)
 - **Active plan tracker (repo/worktree-scoped)**: `node workflows/harness-plan/scripts/set-active-plan.cjs <plan-path>` (query via `--get [cwd]`)
 
 ## Steps

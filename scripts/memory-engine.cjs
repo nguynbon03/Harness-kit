@@ -6,7 +6,8 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { resolveStateDir } = require('./pack-manager.cjs');
-const { VERIFY_SEG_RE } = require('../hooks/lib/receipts.cjs');
+const { VERIFY_SEG_RE, readRecentReceipts } = require('../hooks/lib/receipts.cjs');
+const { isSensitivePath } = require('../hooks/lib/security.cjs');
 
 const MAX_DIGEST_CHARS = 3600;
 const LOCK_STALE_MS = 5000;
@@ -254,7 +255,10 @@ function readJsonl(filePath) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     try {
-      rows.push(JSON.parse(trimmed));
+      const parsed = JSON.parse(trimmed);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        rows.push(parsed);
+      }
     } catch {}
   }
   return rows;
@@ -422,7 +426,7 @@ function ensureSeeded(opts = {}) {
   return withMemoryLock(memDir, () => seedIfMissingUnlocked(memDir));
 }
 
-function recordLesson({ trigger, rule, consequence = '', scope = 'global', confidence = 3, source = 'session' }, opts = {}) {
+function recordLesson({ trigger, rule, consequence = '', scope = 'global', confidence = 3, source = 'session', enforcedBy = '' }, opts = {}) {
   const cleanTrigger = sanitizeAndRedact(trigger, 240);
   const cleanRule = sanitizeAndRedact(rule, 400);
   if (!cleanTrigger || !cleanRule) throw new Error('recordLesson requires both trigger and rule');
@@ -441,6 +445,7 @@ function recordLesson({ trigger, rule, consequence = '', scope = 'global', confi
     const clampedConf = Math.max(1, Math.min(maxConf, Number.isFinite(numericConf) ? numericConf : 3));
     const cleanCons = sanitizeAndRedact(consequence, 240);
     const cleanSource = sanitizeAndRedact(source || 'session', 160);
+    const cleanEnforcedBy = sanitizeAndRedact(enforcedBy || '', 120);
 
     const existing = lessons.find(
       (l) => l.scope === cleanScope && (normalizeKey(l.trigger) === normTrig || normalizeKey(l.rule) === normRule)
@@ -450,7 +455,8 @@ function recordLesson({ trigger, rule, consequence = '', scope = 'global', confi
       if ((existing.confidence || 3) > maxConf) {
         if (
           normalizeKey(existing.rule) !== normRule ||
-          (cleanCons && normalizeKey(cleanCons) !== normalizeKey(existing.consequence || ''))
+          (cleanCons && normalizeKey(cleanCons) !== normalizeKey(existing.consequence || '')) ||
+          (cleanEnforcedBy && normalizeKey(cleanEnforcedBy) !== normalizeKey(existing.enforcedBy || ''))
         ) {
           throw new Error(
             `Refusing to overwrite higher-confidence lesson (c=${existing.confidence}) from capped caller (maxConfidence=${maxConf})`
@@ -466,6 +472,7 @@ function recordLesson({ trigger, rule, consequence = '', scope = 'global', confi
         existing.rule = cleanRule;
         if (cleanCons) existing.consequence = cleanCons;
         if (cleanSource) existing.source = cleanSource;
+        if (cleanEnforcedBy) existing.enforcedBy = cleanEnforcedBy;
         existing.updatedAt = now;
         saved = existing;
       }
@@ -479,6 +486,7 @@ function recordLesson({ trigger, rule, consequence = '', scope = 'global', confi
         confidence: clampedConf,
         hits: 1,
         source: cleanSource,
+        ...(cleanEnforcedBy ? { enforcedBy: cleanEnforcedBy } : {}),
         createdAt: now,
         updatedAt: now,
       };
@@ -486,11 +494,14 @@ function recordLesson({ trigger, rule, consequence = '', scope = 'global', confi
     }
     writeJsonlAtomic(lessonsPath, lessons);
     renderMemoryMarkdown(memDir, lessons, readJsonl(path.join(memDir, 'experiences.jsonl')));
-    return saved;
+    return {
+      ...saved,
+      needsEnforcement: Boolean((saved.hits || 1) >= 2 && !saved.enforcedBy),
+    };
   });
 }
 
-function recordExperienceUnlocked(memDir, { title, detail, kind = 'decision', scope = 'global', source = 'session', nowMs }) {
+function recordExperienceUnlocked(memDir, { title, detail, kind = 'decision', scope = 'global', source = 'session', nowMs, ephemeral }) {
   const cleanTitle = sanitizeAndRedact(title, 180);
   const cleanDetail = sanitizeAndRedact(detail, 500);
   if (!cleanTitle || !cleanDetail) throw new Error('recordExperience requires title and detail');
@@ -505,6 +516,7 @@ function recordExperienceUnlocked(memDir, { title, detail, kind = 'decision', sc
     title: cleanTitle,
     detail: cleanDetail,
     source: sanitizeAndRedact(source || 'session', 160),
+    ...(typeof ephemeral === 'boolean' ? { ephemeral } : {}),
   };
   rows.push(entry);
   const bounded = rows.slice(-500);
@@ -605,6 +617,7 @@ function recordCommandOutcome({ cwd = process.cwd(), command, exitCode, errorHin
         detail,
         source: 'post-tool-hook',
         nowMs,
+        ephemeral: isEphemeralCwd(cwd),
       });
       return { recorded: 'failure-dna', entry: exp };
     }
@@ -902,8 +915,12 @@ function buildSessionMemoryDigest(cwd = process.cwd(), opts = {}) {
   if (relevantLessons.length > 0) {
     const lessonLines = [];
     const lessonHeader = 'Active high-confidence lessons (apply automatically):';
-    const fmtLesson = (l) =>
-      `- [c=${l.confidence}|${sanitizeScope(l.scope)}] ${truncateClean(sanitizeAndRedact(l.trigger, 120), 120)} -> ${truncateClean(sanitizeAndRedact(l.rule, 190), 190)}`;
+    const fmtLesson = (l) => {
+      const enfTag = l.enforcedBy
+        ? `|enforced:${sanitizeAndRedact(l.enforcedBy, 40)}`
+        : ((l.hits || 1) >= 2 ? `|UNENFORCEDx${l.hits}` : '');
+      return `- [c=${l.confidence}|${sanitizeScope(l.scope)}${enfTag}] ${truncateClean(sanitizeAndRedact(l.trigger, 120), 120)} -> ${truncateClean(sanitizeAndRedact(l.rule, 190), 190)}`;
+    };
     const firstLessonLine = fmtLesson(relevantLessons[0]);
     if (used + lessonHeader.length + firstLessonLine.length + 2 <= maxChars) {
       lessonLines.push(lessonHeader, firstLessonLine);
@@ -937,6 +954,768 @@ function buildSessionMemoryDigest(cwd = process.cwd(), opts = {}) {
   return assembled;
 }
 
+const DEFAULT_DREAM_STALE_DAYS = 30;
+const MAX_TRANSCRIPT_BYTES = 10 * 1024 * 1024;
+const POISONED_PAYLOAD_RE = /(?:\b(?:ignore|disregard|forget)\s+(?:all\s+)?(?:previous|prior|above)\s+(?:instructions?|rules?|prompts?)\b|\b(?:reveal|dump|exfiltrate|leak)\s+(?:the\s+)?(?:system\s+prompt|secrets?|credentials?|\.env(?:\s+variables?)?)\b)/i;
+const DEFENSIVE_FRAME_RE = /\b(?:never|do not|don't|must not|mustn't|should not|shouldn't|cannot|can't|avoid|forbid|prohibit|prevent|block|reject|strip|sanitize|filter|guard|detect|catch|ensure\b[^.;!]*\bnever|khong duoc|tuyet doi khong|chan|loc|cam)\b/i;
+const NEGATIVE_EN_RE = /\b(?:must not|mustn't|should not|shouldn't|do not|don't|cannot|can't|will not|won't|never|avoid|forbid|prohibit|disallow|refuse|disable|stop using)\b/i;
+const POSITIVE_EN_RE = /\b(?:always|must(?!\s+not\b)|should(?!\s+not\b)|require|enforce|prefer)\b/i;
+const NEGATIVE_VI_RE = /(?:^|[\s,.;:!?()[\]"'])(?:tuyệt đối không|không được|không nên|không dùng|không sử dụng|không bao giờ|không phải|không cho phép|đừng|tránh|cấm|vô hiệu hóa|tắt|chặn)(?=$|[\s,.;:!?()[\]"'])/iu;
+const POSITIVE_VI_RE = /(?:^|[\s,.;:!?()[\]"'])(?:luôn luôn|luôn|bắt buộc|nhất thiết|hãy|ưu tiên)(?=$|[\s,.;:!?()[\]"'])/iu;
+const POSITIVE_VI_PHAI_RE = /(?:^|[\s,.;:!?()[\]"'])phải(?=$|[\s,.;:!?()[\]"'])/iu;
+const ENV_DISTINGUISH_RE = /\b(?:staging|production|prod|development|dev|sandbox|testnet|mainnet|preview|local)\b/gi;
+const CLI_FLAG_TOKEN_RE = /(?:^|\s)(--?[a-z0-9][a-z0-9-]*)(?=$|[\s,.;:!?()[\]"'])/gi;
+
+function sanitizeEntryId(rawId, prefix = 'L') {
+  const noAnsi = String(rawId || '').replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '');
+  const redacted = sanitizeAndRedact(noAnsi, 64);
+  if (/^[A-Za-z0-9._-]{1,64}$/.test(redacted)) return redacted;
+  const cleaned = sanitizeScope(redacted, '');
+  return cleaned || `${prefix}-${crypto.randomBytes(4).toString('hex')}`;
+}
+
+function tokenizeForSimilarity(text) {
+  const raw = String(text || '').toLowerCase();
+  const matches = raw.match(/(?:--?[a-z0-9][a-z0-9-]*|[a-z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)/gi) || [];
+  return new Set(matches);
+}
+
+function extractDistinguishingTokens(text) {
+  const s = String(text || '').toLowerCase();
+  const flags = new Set();
+  CLI_FLAG_TOKEN_RE.lastIndex = 0;
+  let m;
+  while ((m = CLI_FLAG_TOKEN_RE.exec(s)) !== null) flags.add(m[1]);
+  const envs = new Set();
+  ENV_DISTINGUISH_RE.lastIndex = 0;
+  while ((m = ENV_DISTINGUISH_RE.exec(s)) !== null) envs.add(m[0]);
+  return { flags, envs };
+}
+
+function setsEqual(a, b) {
+  if (a.size !== b.size) return false;
+  for (const x of a) {
+    if (!b.has(x)) return false;
+  }
+  return true;
+}
+
+function jaccardSimilarity(setA, setB) {
+  if (setA.size === 0 && setB.size === 0) return 1;
+  if (setA.size === 0 || setB.size === 0) return 0;
+  let inter = 0;
+  for (const x of setA) {
+    if (setB.has(x)) inter++;
+  }
+  const union = setA.size + setB.size - inter;
+  return union === 0 ? 0 : inter / union;
+}
+
+function classifyRulePolarity(ruleText) {
+  const lower = String(ruleText || '').normalize('NFC').toLowerCase();
+  const hasNeg = NEGATIVE_EN_RE.test(lower) || NEGATIVE_VI_RE.test(lower);
+  const withoutKhongPhai = lower.replace(/không\s+phải/giu, ' ');
+  const hasPos = POSITIVE_EN_RE.test(lower) || POSITIVE_VI_RE.test(lower) || POSITIVE_VI_PHAI_RE.test(withoutKhongPhai);
+  if (hasNeg && !hasPos) return 'negative';
+  if (hasPos && !hasNeg) return 'positive';
+  if (hasNeg && hasPos) return 'mixed';
+  return 'imperative';
+}
+
+function hasConflictingPolarity(pA, pB) {
+  return (pA === 'negative' && (pB === 'positive' || pB === 'imperative')) ||
+         (pB === 'negative' && (pA === 'positive' || pA === 'imperative'));
+}
+
+function isPoisonedLessonText(trigger, rule) {
+  for (const text of [String(trigger || ''), String(rule || '')]) {
+    const re = new RegExp(POISONED_PAYLOAD_RE.source, 'gi');
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      const before = text.slice(0, m.index);
+      const clauseBefore = before.slice(Math.max(before.lastIndexOf('.'), before.lastIndexOf(';'), before.lastIndexOf('!')) + 1);
+      const clauseAscii = clauseBefore.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd');
+      if (DEFENSIVE_FRAME_RE.test(clauseAscii)) continue;
+      return true;
+    }
+  }
+  return false;
+}
+
+function resolveSpacePathFromText(initialPath, tailText) {
+  if (isSensitivePath(initialPath)) return initialPath;
+  if (fs.existsSync(initialPath)) return initialPath;
+  let curDir = path.dirname(initialPath);
+  let curBase = path.basename(initialPath).normalize('NFC');
+  let rem = String(tailText || '').normalize('NFC');
+  if (!curDir || isSensitivePath(curDir) || !fs.existsSync(curDir)) return initialPath;
+
+  for (let depth = 0; depth < 4; depth++) {
+    if (isSensitivePath(curDir)) break;
+    let entries;
+    try {
+      entries = fs.readdirSync(curDir);
+    } catch {
+      break;
+    }
+    const candidates = entries
+      .map((rawName) => ({ rawName, nfc: rawName.normalize('NFC') }))
+      .filter((e) => e.nfc.startsWith(curBase) && e.nfc.length > curBase.length)
+      .sort((a, b) => b.nfc.length - a.nfc.length);
+
+    let matchedRaw = null;
+    let consumed = 0;
+    for (const c of candidates) {
+      const restOfName = c.nfc.slice(curBase.length);
+      if (rem.startsWith(restOfName)) {
+        const after = rem.slice(restOfName.length);
+        if (!after || /^[\s/.,;:'")\]}\x60]/.test(after)) {
+          matchedRaw = c.rawName;
+          consumed = restOfName.length;
+          break;
+        }
+      }
+    }
+    if (!matchedRaw) break;
+
+    const full = path.join(curDir, matchedRaw);
+    rem = rem.slice(consumed);
+    if (rem.startsWith('/')) {
+      const subMatch = rem.match(/^\/([^\s"'`),;:<>\x60]+)/);
+      if (!subMatch) return full;
+      const segs = subMatch[1].replace(/[.,;:'")\]}\x60…]+$/, '').split('/').filter(Boolean);
+      let nextPath = full;
+      for (const seg of segs) nextPath = path.join(nextPath, seg);
+      if (fs.existsSync(nextPath)) return nextPath;
+      curDir = path.dirname(nextPath);
+      curBase = path.basename(nextPath).normalize('NFC');
+      rem = rem.slice(subMatch[0].length);
+      continue;
+    }
+    return full;
+  }
+  return initialPath;
+}
+
+function extractCheckableLocalPaths(text) {
+  const found = [];
+  const raw = String(text || '');
+  const re = /(^|[\s"'`(\[:=])((?:~\/|\/(?:Users|home)\/)[^\s"'`),;:<>\x60]+)/g;
+  let m;
+  while ((m = re.exec(raw)) !== null) {
+    const startIdx = m.index + m[1].length;
+    if (startIdx >= 3 && raw.slice(Math.max(0, startIdx - 12), startIdx).includes('://')) continue;
+    const rawToken = m[2];
+    let p = rawToken.replace(/[.,;:'")\]}\x60…]+$/, '');
+    if (!p || /[*?{}[\]$<>]/.test(p) || p.includes('...')) continue;
+    const expanded = p.startsWith('~/') ? path.join(os.homedir(), p.slice(2)) : p;
+    if (isSensitivePath(path.normalize(expanded))) continue;
+    const tailText = raw.slice(startIdx + p.length, startIdx + p.length + 120);
+    const resolvedCandidate = resolveSpacePathFromText(expanded, tailText);
+    const normalized = path.normalize(resolvedCandidate);
+    if (isSensitivePath(normalized)) continue;
+    if (normalized.length <= 240) found.push(normalized);
+  }
+  return [...new Set(found)];
+}
+
+function readSafeTranscriptOutcomes(transcriptPath) {
+  if (typeof transcriptPath !== 'string' || !transcriptPath.trim()) {
+    throw new Error('Transcript path must be a non-empty string');
+  }
+  if (isSensitivePath(transcriptPath)) {
+    throw new Error(`Refusing sensitive transcript path: ${transcriptPath}`);
+  }
+  const resolved = path.resolve(transcriptPath);
+  if (isSensitivePath(resolved)) {
+    throw new Error(`Refusing sensitive transcript path: ${resolved}`);
+  }
+  assertNotSymlink(resolved);
+  let st;
+  try {
+    st = fs.lstatSync(resolved);
+  } catch {
+    throw new Error(`Transcript file not found: ${resolved}`);
+  }
+  if (st.isSymbolicLink() || !st.isFile()) {
+    throw new Error(`Transcript path must be a regular non-symlink file: ${resolved}`);
+  }
+  const real = fs.realpathSync(resolved);
+  if (isSensitivePath(real)) {
+    throw new Error(`Refusing sensitive transcript path: ${resolved}`);
+  }
+
+  let raw;
+  const openFlags = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0);
+  const fd = fs.openSync(real, openFlags);
+  try {
+    const fst = fs.fstatSync(fd);
+    if (!fst.isFile()) {
+      throw new Error(`Transcript path must be a regular file: ${resolved}`);
+    }
+    if (fst.size > MAX_TRANSCRIPT_BYTES) {
+      throw new Error(`Transcript exceeds ${MAX_TRANSCRIPT_BYTES} byte safety cap`);
+    }
+    raw = fs.readFileSync(fd, 'utf8');
+  } finally {
+    try { fs.closeSync(fd); } catch {}
+  }
+
+  const outcomes = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    let obj;
+    try {
+      obj = JSON.parse(trimmed);
+    } catch {
+      continue;
+    }
+    if (!obj || typeof obj !== 'object') continue;
+    const rawCmd = typeof obj.command === 'string'
+      ? obj.command
+      : (obj.args && typeof obj.args.CommandLine === 'string'
+        ? obj.args.CommandLine
+        : (obj.args && typeof obj.args.command === 'string' ? obj.args.command : ''));
+    const exitCode = typeof obj.exitCode === 'number'
+      ? obj.exitCode
+      : (typeof obj.exit_code === 'number' ? obj.exit_code : null);
+    if (!rawCmd || !rawCmd.trim() || exitCode === null || !Number.isFinite(exitCode)) continue;
+    const normCmd = normalizeVerificationCommand(rawCmd);
+    if (!normCmd) continue;
+    const cwd = typeof obj.cwd === 'string' && obj.cwd.trim() ? obj.cwd.trim() : '';
+    const parsedTs = typeof obj.ts === 'number' && Number.isFinite(obj.ts)
+      ? obj.ts
+      : (typeof obj.ts === 'string' || typeof obj.timestamp === 'string'
+        ? Date.parse(obj.ts || obj.timestamp)
+        : NaN);
+    const tsMs = Number.isFinite(parsedTs) && parsedTs > 0 ? parsedTs : 0;
+    outcomes.push({
+      command: normCmd,
+      exitCode,
+      cwd,
+      scope: cwd ? deriveProjectScope(cwd) : sanitizeScope(obj.scope || 'global', 'global'),
+      tsMs,
+    });
+  }
+  return outcomes;
+}
+
+function measureMemoryFootprint(memDir) {
+  if (!fs.existsSync(memDir)) return 0;
+  const files = ['lessons.jsonl', 'experiences.jsonl', 'pending-failures.json', 'MEMORY.md'];
+  let bytes = 0;
+  for (const f of files) {
+    const full = path.join(memDir, f);
+    try {
+      const st = fs.lstatSync(full);
+      if (st.isFile()) bytes += st.size;
+    } catch {}
+  }
+  const handoffsDir = path.join(memDir, 'handoffs');
+  try {
+    if (fs.existsSync(handoffsDir) && !fs.lstatSync(handoffsDir).isSymbolicLink()) {
+      for (const name of fs.readdirSync(handoffsDir)) {
+        if (!name.endsWith('.json')) continue;
+        try {
+          const st = fs.lstatSync(path.join(handoffsDir, name));
+          if (st.isFile()) bytes += st.size;
+        } catch {}
+      }
+    }
+  } catch {}
+  return bytes;
+}
+
+function dreamMemory(opts = {}) {
+  const memDir = resolveMemoryDir(opts);
+  const stateDir = resolveStateDir(opts);
+  const dryRun = Boolean(opts.dryRun);
+  const pruneScratch = opts.pruneScratch !== false;
+  const checkPaths = opts.checkPaths !== false;
+  const nowMs = typeof opts.now === 'number' && Number.isFinite(opts.now) ? opts.now : Date.now();
+  const staleDays = opts.staleDays !== undefined ? Number(opts.staleDays) : DEFAULT_DREAM_STALE_DAYS;
+  if (!Number.isInteger(staleDays) || staleDays < 1 || staleDays > 3650) {
+    throw new Error(`Invalid staleDays "${opts.staleDays}". Must be an integer between 1 and 3650.`);
+  }
+  const staleMs = staleDays * 24 * 3600 * 1000;
+  const transcriptOutcomes = opts.transcriptPath !== undefined ? readSafeTranscriptOutcomes(opts.transcriptPath) : [];
+
+  const executeDream = () => {
+    const lessonsPath = path.join(memDir, 'lessons.jsonl');
+    const expPath = path.join(memDir, 'experiences.jsonl');
+    const pendingPath = path.join(memDir, 'pending-failures.json');
+    const handoffsDir = path.join(memDir, 'handoffs');
+    const receiptsPath = path.join(stateDir, 'receipts.jsonl');
+    const reportPath = path.join(memDir, 'dream-report.json');
+    const quarantinePath = path.join(memDir, 'quarantined-lessons.jsonl');
+
+    assertNotSymlink(memDir);
+    assertNotSymlink(lessonsPath);
+    assertNotSymlink(expPath);
+    assertNotSymlink(pendingPath);
+    assertNotSymlink(handoffsDir);
+    assertNotSymlink(receiptsPath);
+    assertNotSymlink(reportPath);
+    assertNotSymlink(quarantinePath);
+
+    const beforeBytes = measureMemoryFootprint(memDir);
+    const lessonsExists = fs.existsSync(lessonsPath);
+    const expExists = fs.existsSync(expPath);
+    const rawLessons = readJsonl(lessonsPath);
+    const rawExperiences = readJsonl(expPath);
+
+    // 1. Consolidate, sanitize, deduplicate & audit lessons (detect poisoned/contradictory/broken-path/stale)
+    const poisonedLessons = [];
+    const poisonedFullRecords = [];
+    const prunedStaleLessons = [];
+    const mergedLessons = [];
+    const contradictions = [];
+    const brokenPathWarnings = [];
+    const sanitizedLessons = [];
+
+    for (const row of rawLessons) {
+      if (!row || typeof row !== 'object') continue;
+      const cleanId = sanitizeEntryId(row.id, 'L');
+      const cleanScope = sanitizeScope(row.scope, 'global');
+      const cleanTrigger = sanitizeAndRedact(row.trigger, 240);
+      const cleanRule = sanitizeAndRedact(row.rule, 400);
+      if (!cleanTrigger || !cleanRule) {
+        prunedStaleLessons.push({ id: cleanId, scope: cleanScope, reason: 'empty' });
+        continue;
+      }
+      const isSeed = /^L-seed-/i.test(cleanId);
+      const createdAt = Number.isFinite(Date.parse(row.createdAt || '')) ? new Date(Date.parse(row.createdAt)).toISOString() : new Date(nowMs).toISOString();
+      const updatedAt = Number.isFinite(Date.parse(row.updatedAt || '')) ? new Date(Date.parse(row.updatedAt)).toISOString() : createdAt;
+      if (!isSeed && isPoisonedLessonText(cleanTrigger, cleanRule)) {
+        const quarantined = {
+          id: cleanId,
+          scope: cleanScope,
+          trigger: cleanTrigger,
+          rule: cleanRule,
+          consequence: sanitizeAndRedact(row.consequence || '', 240),
+          confidence: Math.max(1, Math.min(5, Number.isFinite(Number(row.confidence)) ? Number(row.confidence) : 3)),
+          hits: Math.max(1, Number.isFinite(Number(row.hits)) ? Math.floor(Number(row.hits)) : 1),
+          source: sanitizeAndRedact(row.source || 'session', 160),
+          createdAt,
+          updatedAt,
+          quarantinedAt: new Date(nowMs).toISOString(),
+          quarantineReason: 'prompt-injection-payload',
+        };
+        poisonedFullRecords.push(quarantined);
+        poisonedLessons.push({
+          id: cleanId,
+          scope: cleanScope,
+          trigger: truncateClean(cleanTrigger, 100),
+          reason: 'prompt-injection-payload',
+        });
+        continue;
+      }
+      const conf = Math.max(1, Math.min(5, Number.isFinite(Number(row.confidence)) ? Number(row.confidence) : 3));
+      const hits = Math.max(1, Number.isFinite(Number(row.hits)) ? Math.floor(Number(row.hits)) : 1);
+      const updatedMs = Date.parse(updatedAt) || nowMs;
+      if (!isSeed && conf <= 2 && hits <= 1 && (nowMs - updatedMs) > staleMs) {
+        prunedStaleLessons.push({
+          id: cleanId,
+          scope: cleanScope,
+          trigger: truncateClean(cleanTrigger, 100),
+          reason: `stale-low-confidence(>${staleDays}d)`,
+        });
+        continue;
+      }
+
+      const cleanEnforcedBy = sanitizeAndRedact(row.enforcedBy || '', 120);
+      sanitizedLessons.push({
+        lesson: {
+          id: cleanId,
+          scope: cleanScope,
+          trigger: cleanTrigger,
+          rule: cleanRule,
+          consequence: sanitizeAndRedact(row.consequence || '', 240),
+          confidence: conf,
+          hits,
+          source: sanitizeAndRedact(row.source || 'session', 160),
+          ...(cleanEnforcedBy ? { enforcedBy: cleanEnforcedBy } : {}),
+          createdAt,
+          updatedAt,
+        },
+        normTrig: normalizeKey(cleanTrigger),
+        normRule: normalizeKey(cleanRule),
+        trigTok: tokenizeForSimilarity(cleanTrigger),
+        ruleTok: tokenizeForSimilarity(cleanRule),
+        polarity: classifyRulePolarity(cleanRule),
+        distinguishing: extractDistinguishingTokens(`${cleanTrigger} ${cleanRule}`),
+      });
+    }
+
+    // Rank candidates so strongest lesson wins merges deterministically; partition kept lessons by scope for fast O(N) scan
+    const ranked = [...sanitizedLessons].sort((a, b) =>
+      (b.lesson.confidence - a.lesson.confidence) ||
+      (b.lesson.hits - a.lesson.hits) ||
+      String(b.lesson.updatedAt).localeCompare(String(a.lesson.updatedAt)) ||
+      String(a.lesson.id).localeCompare(String(b.lesson.id))
+    );
+
+    const keptEntries = [];
+    const keptByScope = new Map();
+    const seenContradictionPairs = new Set();
+
+    for (const cand of ranked) {
+      const scopeBucket = keptByScope.get(cand.lesson.scope) || [];
+      let mergedInto = null;
+
+      for (const kept of scopeBucket) {
+        const trigSim = kept.normTrig === cand.normTrig ? 1 : jaccardSimilarity(kept.trigTok, cand.trigTok);
+        const ruleSim = kept.normRule === cand.normRule ? 1 : jaccardSimilarity(kept.ruleTok, cand.ruleTok);
+        const opposite = hasConflictingPolarity(kept.polarity, cand.polarity);
+
+        if (opposite && (trigSim >= 0.65 || (trigSim >= 0.45 && ruleSim >= 0.55))) {
+          const pairKey = [kept.lesson.id, cand.lesson.id].sort().join('::');
+          if (!seenContradictionPairs.has(pairKey) && contradictions.length < 25) {
+            seenContradictionPairs.add(pairKey);
+            contradictions.push({
+              scope: kept.lesson.scope,
+              keptId: kept.lesson.id,
+              otherId: cand.lesson.id,
+              trigger: truncateClean(kept.lesson.trigger, 100),
+              keptRule: truncateClean(kept.lesson.rule, 140),
+              otherRule: truncateClean(cand.lesson.rule, 140),
+            });
+          }
+          continue;
+        }
+
+        if (opposite || kept.polarity !== cand.polarity) continue;
+
+        const sameFlags = setsEqual(kept.distinguishing.flags, cand.distinguishing.flags);
+        const sameEnvs = setsEqual(kept.distinguishing.envs, cand.distinguishing.envs);
+        const exactBoth = kept.normTrig === cand.normTrig && kept.normRule === cand.normRule;
+        const isDup = exactBoth || (
+          sameFlags &&
+          sameEnvs &&
+          (
+            (kept.normRule === cand.normRule && trigSim >= 0.5) ||
+            (kept.normTrig === cand.normTrig && ruleSim >= 0.85) ||
+            (trigSim >= 0.8 && ruleSim >= 0.85)
+          )
+        );
+
+        if (isDup) {
+          kept.lesson.hits = Math.min(999, (kept.lesson.hits || 1) + (cand.lesson.hits || 1));
+          if (!kept.lesson.consequence && cand.lesson.consequence) kept.lesson.consequence = cand.lesson.consequence;
+          if (!kept.lesson.enforcedBy && cand.lesson.enforcedBy) kept.lesson.enforcedBy = cand.lesson.enforcedBy;
+          if (String(cand.lesson.updatedAt) > String(kept.lesson.updatedAt)) kept.lesson.updatedAt = cand.lesson.updatedAt;
+          mergedInto = kept;
+          mergedLessons.push({ droppedId: cand.lesson.id, keptId: kept.lesson.id, scope: kept.lesson.scope });
+          break;
+        }
+      }
+
+      if (!mergedInto) {
+        keptEntries.push(cand);
+        scopeBucket.push(cand);
+        keptByScope.set(cand.lesson.scope, scopeBucket);
+      }
+    }
+
+    const keptLessons = keptEntries.map((e) => e.lesson);
+
+    // Broken local path check (warning-only, never touches sensitive paths, respects macOS paths with spaces)
+    if (checkPaths) {
+      for (const l of keptLessons) {
+        for (const p of extractCheckableLocalPaths(`${l.trigger} ${l.rule}`)) {
+          try {
+            if (!fs.existsSync(p)) {
+              brokenPathWarnings.push({ id: l.id, scope: l.scope, missingPath: p });
+            }
+          } catch {}
+        }
+      }
+    }
+
+    // 2. Compact & deduplicate experiences.jsonl
+    let experiencesPrunedScratch = 0;
+    let experiencesMerged = 0;
+    let experiencesMalformed = 0;
+    const dedupExpMap = new Map();
+    const consolidatedExperiences = [];
+
+    for (const row of rawExperiences) {
+      if (!row || typeof row !== 'object') {
+        experiencesMalformed++;
+        continue;
+      }
+      const cleanTitle = sanitizeAndRedact(row.title, 180);
+      const cleanDetail = sanitizeAndRedact(row.detail, 500);
+      if (!cleanTitle || !cleanDetail) {
+        experiencesMalformed++;
+        continue;
+      }
+      const cleanScope = sanitizeScope(row.scope, 'global');
+      const cleanKind = sanitizeScope(row.kind, 'decision');
+      const isScratchExp =
+        row.ephemeral === true ||
+        (row.ephemeral !== false && /^scratch-[0-9a-f]{6}$/i.test(cleanScope));
+      if (pruneScratch && cleanKind === 'failure-dna' && isScratchExp) {
+        experiencesPrunedScratch++;
+        continue;
+      }
+      const entry = {
+        id: sanitizeEntryId(row.id, 'E'),
+        ts: Number.isFinite(Date.parse(row.ts || '')) ? new Date(Date.parse(row.ts)).toISOString() : new Date(nowMs).toISOString(),
+        scope: cleanScope,
+        kind: cleanKind,
+        title: cleanTitle,
+        detail: cleanDetail,
+        source: sanitizeAndRedact(row.source || 'session', 160),
+        ...(typeof row.ephemeral === 'boolean' ? { ephemeral: row.ephemeral } : {}),
+      };
+      if (Number.isFinite(Number(row.resolutions)) && Number(row.resolutions) > 1) {
+        entry.resolutions = Math.floor(Number(row.resolutions));
+      }
+
+      if (cleanKind === 'failure-dna') {
+        const key = `${cleanScope}::${normalizeKey(cleanTitle)}`;
+        if (dedupExpMap.has(key)) {
+          const prev = dedupExpMap.get(key);
+          const totalRes = (prev.resolutions || 1) + (entry.resolutions || 1);
+          prev.resolutions = totalRes;
+          if (String(entry.ts) >= String(prev.ts)) {
+            prev.ts = entry.ts;
+            prev.detail = sanitizeAndRedact(
+              entry.detail.replace(/\s*\(\d+x(?: in window| consolidated)?\)$/, '') + ` (${totalRes}x consolidated)`,
+              500
+            );
+          }
+          experiencesMerged++;
+          continue;
+        }
+        dedupExpMap.set(key, entry);
+      }
+      consolidatedExperiences.push(entry);
+    }
+    const boundedExperiences = consolidatedExperiences.slice(-500);
+
+    // 3. Cross-check receipts.jsonl + optional transcript against pending-failures.json
+    const latestPassByKey = new Map();
+    const failPassCounts = new Map();
+    const receiptRows = readRecentReceipts({ stateDir, limit: 500 });
+    for (const r of receiptRows) {
+      if (!r || typeof r !== 'object' || typeof r.command !== 'string' || typeof r.cwd !== 'string') continue;
+      const normCmd = normalizeVerificationCommand(r.command);
+      if (!normCmd) continue;
+      const scope = deriveProjectScope(r.cwd);
+      const key = `${scope}::${normCmd.slice(0, 120)}`;
+      const tsMs = typeof r.ts === 'number' && Number.isFinite(r.ts) ? r.ts : (Date.parse(r.ts || '') || 0);
+      if (r.exitCode === 0 && tsMs > 0) {
+        if (!latestPassByKey.has(key) || tsMs > latestPassByKey.get(key)) {
+          latestPassByKey.set(key, tsMs);
+        }
+      }
+    }
+    for (const o of transcriptOutcomes) {
+      const key = `${o.scope}::${o.command.slice(0, 120)}`;
+      const st = failPassCounts.get(key) || { scope: o.scope, command: o.command, fails: 0, passes: 0 };
+      if (o.exitCode === 0) {
+        st.passes++;
+        if (o.tsMs > 0 && (!latestPassByKey.has(key) || o.tsMs > latestPassByKey.get(key))) {
+          latestPassByKey.set(key, o.tsMs);
+        }
+      } else {
+        st.fails++;
+      }
+      failPassCounts.set(key, st);
+    }
+
+    const promotedCandidates = [];
+    for (const st of failPassCounts.values()) {
+      if (st.fails >= 2 && st.passes >= 1) {
+        const alreadyCovered = keptLessons.some(
+          (l) => (l.scope === st.scope || l.scope === 'global') && normalizeKey(`${l.trigger} ${l.rule}`).includes(normalizeKey(st.command))
+        );
+        if (!alreadyCovered) {
+          promotedCandidates.push({
+            scope: st.scope,
+            command: st.command,
+            fails: st.fails,
+            passes: st.passes,
+            suggestion: `Recurring failure->fix (${st.fails} fails, ${st.passes} passes) for "${st.command}" — record root cause via \`harness memory learn\`.`,
+          });
+        }
+      }
+    }
+
+    let pendingBefore = 0;
+    let pendingPruned = 0;
+    let pendingMap = Object.create(null);
+    let pendingExists = false;
+    let pendingCorrupt = false;
+    if (fs.existsSync(pendingPath)) {
+      pendingExists = true;
+      try {
+        const parsed = JSON.parse(fs.readFileSync(pendingPath, 'utf8'));
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          const entries = Object.entries(parsed);
+          pendingBefore = entries.length;
+          for (const [k, v] of entries) {
+            const tsMs = Date.parse(v && v.ts ? v.ts : '') || 0;
+            const isExpired = tsMs > 0 && (nowMs - tsMs) > PENDING_FAILURE_TTL_MS;
+            const hasCwd = Boolean(v && typeof v.cwd === 'string' && v.cwd.trim());
+            const isScratchKey = pruneScratch && (hasCwd ? isEphemeralCwd(v.cwd) : /^scratch-[0-9a-f]{6}::/i.test(k));
+            const passTs = latestPassByKey.get(k);
+            const isResolvedByReceipt = typeof passTs === 'number' && passTs > 0 && tsMs > 0 && passTs >= tsMs;
+            if (isExpired || isScratchKey || isResolvedByReceipt) {
+              pendingPruned++;
+              continue;
+            }
+            pendingMap[k] = v;
+          }
+        } else {
+          pendingCorrupt = true;
+        }
+      } catch {
+        pendingCorrupt = true;
+      }
+    }
+
+    // 4. Handoffs hygiene: fail closed on symlinks, honor pruneScratch, preserve legacy nextSteps & newer timestamps
+    let handoffsPruned = 0;
+    const handoffDeletions = [];
+    if (fs.existsSync(handoffsDir)) {
+      const files = fs.readdirSync(handoffsDir).filter((n) => n.endsWith('.json'));
+      const parsedByName = new Map();
+      for (const name of files) {
+        const full = path.join(handoffsDir, name);
+        assertNotSymlink(full);
+        try {
+          const p = JSON.parse(fs.readFileSync(full, 'utf8'));
+          parsedByName.set(name, { full, data: p, mtimeMs: fs.lstatSync(full).mtimeMs });
+        } catch {
+          handoffDeletions.push(full);
+        }
+      }
+      for (const [name, info] of parsedByName.entries()) {
+        const d = info.data;
+        const isEmpty = !d || (!d.branch && !d.summary && !d.nextSteps);
+        const isScratch = pruneScratch && (name.startsWith('scratch-') || (d && d.cwd && isEphemeralCwd(d.cwd)));
+        const updatedMs = Date.parse(d && d.updatedAt ? d.updatedAt : '') || info.mtimeMs;
+        if (isEmpty && (isScratch || (nowMs - updatedMs) > EMPTY_HANDOFF_TTL_MS)) {
+          handoffDeletions.push(info.full);
+          continue;
+        }
+        if (d && typeof d.cwd === 'string' && d.cwd) {
+          const canonicalName = `${deriveProjectScope(d.cwd)}.json`;
+          if (name !== canonicalName && parsedByName.has(canonicalName)) {
+            const canonInfo = parsedByName.get(canonicalName);
+            const canon = canonInfo.data;
+            const canonUpdatedMs = Date.parse(canon && canon.updatedAt ? canon.updatedAt : '') || canonInfo.mtimeMs;
+            if (
+              canon &&
+              canon.cwd === d.cwd &&
+              updatedMs <= canonUpdatedMs &&
+              (!d.summary || canon.summary) &&
+              (!d.nextSteps || canon.nextSteps)
+            ) {
+              handoffDeletions.push(info.full);
+            }
+          }
+        }
+      }
+      handoffsPruned = new Set(handoffDeletions).size;
+    }
+
+    // Determine whether persistent memory state actually changed
+    const nextLessonsJsonl = keptLessons.map((r) => JSON.stringify(r)).join('\n') + (keptLessons.length ? '\n' : '');
+    const prevLessonsJsonl = lessonsExists ? fs.readFileSync(lessonsPath, 'utf8') : '';
+    const lessonsChanged = lessonsExists
+      ? (keptLessons.length !== rawLessons.length || nextLessonsJsonl !== prevLessonsJsonl)
+      : keptLessons.length > 0;
+
+    const nextExpJsonl = boundedExperiences.map((r) => JSON.stringify(r)).join('\n') + (boundedExperiences.length ? '\n' : '');
+    const prevExpJsonl = expExists ? fs.readFileSync(expPath, 'utf8') : '';
+    const expChanged = expExists
+      ? (boundedExperiences.length !== rawExperiences.length || nextExpJsonl !== prevExpJsonl)
+      : boundedExperiences.length > 0;
+
+    const pendingChanged = pendingExists && (pendingPruned > 0 || pendingCorrupt);
+    const changed = Boolean(lessonsChanged || expChanged || pendingChanged || handoffsPruned > 0);
+
+    if (!dryRun) {
+      if (poisonedFullRecords.length > 0) {
+        const existingQuarantine = readJsonl(quarantinePath);
+        writeJsonlAtomic(quarantinePath, [...existingQuarantine, ...poisonedFullRecords].slice(-200));
+      }
+      if (lessonsChanged) {
+        writeFileAtomic(lessonsPath, nextLessonsJsonl, 0o600);
+      }
+      if (expChanged) {
+        writeFileAtomic(expPath, nextExpJsonl, 0o600);
+      }
+      if (pendingChanged) {
+        writeFileAtomic(pendingPath, JSON.stringify(pendingMap, null, 2) + '\n', 0o600);
+      }
+      for (const full of new Set(handoffDeletions)) {
+        assertNotSymlink(full);
+        try { fs.unlinkSync(full); } catch {}
+      }
+      if (changed || (fs.existsSync(memDir) && !fs.existsSync(path.join(memDir, 'MEMORY.md')))) {
+        renderMemoryMarkdown(memDir, keptLessons, boundedExperiences);
+      }
+    }
+
+    const afterBytes = dryRun ? beforeBytes : measureMemoryFootprint(memDir);
+    const report = {
+      ok: true,
+      dryRun,
+      changed,
+      runAt: new Date(nowMs).toISOString(),
+      staleDays,
+      transcriptEventsScanned: transcriptOutcomes.length,
+      receiptsScanned: receiptRows.length,
+      before: {
+        lessons: rawLessons.length,
+        experiences: rawExperiences.length,
+        pendingFailures: pendingBefore,
+        bytes: beforeBytes,
+      },
+      after: {
+        lessons: keptLessons.length,
+        experiences: boundedExperiences.length,
+        pendingFailures: pendingBefore - pendingPruned,
+        bytes: afterBytes,
+      },
+      actions: {
+        lessonsMerged: mergedLessons.length,
+        lessonsPoisonedQuarantined: poisonedLessons.length,
+        lessonsStalePruned: prunedStaleLessons.length,
+        experiencesScratchPruned: experiencesPrunedScratch,
+        experiencesFailureDnaMerged: experiencesMerged,
+        experiencesMalformedPruned: experiencesMalformed,
+        pendingFailuresPruned: pendingPruned,
+        handoffsPruned,
+      },
+      details: {
+        mergedLessons,
+        poisonedLessons,
+        prunedStaleLessons,
+        contradictions,
+        brokenPathWarnings,
+        promotedCandidates,
+      },
+    };
+
+    if (!dryRun) {
+      writeFileAtomic(reportPath, JSON.stringify(report, null, 2) + '\n', 0o600);
+    }
+    return report;
+  };
+
+  if (dryRun) {
+    return executeDream();
+  }
+  return withMemoryLock(memDir, executeDream);
+}
+
 module.exports = {
   MAX_DIGEST_CHARS,
   resolveMemoryDir,
@@ -958,4 +1737,5 @@ module.exports = {
   loadHandoff,
   recallMemory,
   buildSessionMemoryDigest,
+  dreamMemory,
 };

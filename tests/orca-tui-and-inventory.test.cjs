@@ -215,7 +215,7 @@ test('harness inventory & MCP tool #11 harness_inventory pass zero-drift on real
   assert.equal(inv.totals.agents, 15);
   assert.equal(inv.totals.mcpTools, 12);
   assert.equal(inv.totals.coreMcps, 5);
-  assert.equal(inv.totals.keepRepos, 31);
+  assert.equal(inv.totals.keepRepos, 34);
   assert.ok(inv.absorb.detachedRepos.includes('~/MyKit'));
 
   const cleanDrift = checkReadmeDrift(ROOT, inv);

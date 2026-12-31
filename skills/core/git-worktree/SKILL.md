@@ -14,6 +14,7 @@ Use when isolating parallel work, preparing clean commits, or finishing a featur
 
 ## Deep Playbook References
 - [`references/superpowers-worktrees.md`](references/superpowers-worktrees.md)
+- **Worktree prune audit (`cursor/plugins` `pstack`)**: `workflows/harness-build/references/pstack/poteto-mode/scripts/worktree-audit.sh` + `worktree-cleanup.md`
 
 ## Done means
 - Working tree is clean, commits are atomic, and target branch checks pass with `exit 0`.

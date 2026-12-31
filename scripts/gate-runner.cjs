@@ -261,6 +261,25 @@ const ALLOWLISTED_SCRIPTS = {
     allowedFlags: new Set([]),
     maxArgs: 0,
   },
+  'pstack-hygiene-gate': {
+    domain: 'verification-gate',
+    runtime: 'node',
+    relPath: 'skills/core/verification-gate/scripts/pstack-hygiene-gate.mjs',
+    description: 'Agent-memory hygiene verifier checking unjustified lint/type suppressions, orphan TODOs & agent prose bloat (read-only)',
+    allowedFlags: new Set(['--json', '--strict', '--max-prose-bytes', '-h', '--help']),
+    valueFlags: new Set(['--max-prose-bytes']),
+    maxArgs: 5,
+    positionalPathsContained: true,
+    defaultArgs: (safeCwd, safeArgs) => {
+      if (safeArgs.some((a) => a === '-h' || a === '--help')) return safeArgs;
+      let hasPos = false;
+      for (let i = 0; i < safeArgs.length; i++) {
+        if (safeArgs[i] === '--max-prose-bytes') { i++; continue; }
+        if (!safeArgs[i].startsWith('-')) { hasPos = true; break; }
+      }
+      return hasPos ? safeArgs : [safeCwd, ...safeArgs];
+    },
+  },
   'ecc-ioc-scan': {
     domain: 'security',
     runtime: 'node',
@@ -936,15 +955,19 @@ function assertReadOnlyScriptArgs(safeArgs, policyOrFlags = null, baseCwd = '') 
   for (let i = 0; i < safeArgs.length; i++) {
     const a = safeArgs[i];
     const eqIdx = a.indexOf('=');
-    const rawFlag = (eqIdx >= 0 ? a.slice(0, eqIdx) : a).trim();
+    const rawFlagUntrimmed = eqIdx >= 0 ? a.slice(0, eqIdx) : a;
+    const rawFlag = rawFlagUntrimmed.trim();
     const lower = rawFlag.toLowerCase();
     if (BLOCKED_SCRIPT_FLAGS.includes(lower) || BLOCKED_FLAG_PREFIX_RE.test(lower)) {
       throw new Error(`Blocked write/network flag "${rawFlag}" in read-only script runner`);
     }
+    if (rawFlagUntrimmed !== rawFlag && rawFlag.startsWith('-')) {
+      throw new Error(`Whitespace-padded flag "${rawFlagUntrimmed}" is not permitted in read-only script runner`);
+    }
     if (policy.blockedPositionals instanceof Set && !rawFlag.startsWith('-') && policy.blockedPositionals.has(lower)) {
       throw new Error(`Blocked mutating subcommand "${rawFlag}" in read-only script runner`);
     }
-    if (policy.allowedFlags instanceof Set && rawFlag.startsWith('-') && !policy.allowedFlags.has(rawFlag)) {
+    if (policy.allowedFlags instanceof Set && rawFlag.startsWith('-') && !policy.allowedFlags.has(rawFlagUntrimmed)) {
       throw new Error(`Flag "${rawFlag}" is not allowlisted for read-only script`);
     }
     if (policy.dirFlags instanceof Set && policy.dirFlags.has(rawFlag)) {
@@ -955,6 +978,16 @@ function assertReadOnlyScriptArgs(safeArgs, policyOrFlags = null, baseCwd = '') 
   }
 
   // Pass 2: validate relSubpathFlags, positionalPathsContained & sensitive paths against finalized effectiveRoot
+  const skipPosIdx = new Set();
+  if (policy.valueFlags instanceof Set) {
+    for (let i = 0; i < safeArgs.length; i++) {
+      const a = safeArgs[i];
+      if (!a.includes('=') && policy.valueFlags.has(a) && i + 1 < safeArgs.length) {
+        skipPosIdx.add(i + 1);
+        i++;
+      }
+    }
+  }
   for (let i = 0; i < safeArgs.length; i++) {
     const a = safeArgs[i];
     const eqIdx = a.indexOf('=');
@@ -964,7 +997,7 @@ function assertReadOnlyScriptArgs(safeArgs, policyOrFlags = null, baseCwd = '') 
       if (!val) throw new Error(`Flag "${rawFlag}" requires a relative path argument`);
       assertSafeRelSubpath(rawFlag, val);
     }
-    if (policy.positionalPathsContained && !rawFlag.startsWith('-')) {
+    if (policy.positionalPathsContained && !rawFlag.startsWith('-') && !skipPosIdx.has(i)) {
       const base = effectiveRoot || realSafeCwd || process.cwd();
       const expanded = a === '~' ? os.homedir() : (a.startsWith('~/') ? path.join(os.homedir(), a.slice(2)) : a);
       const resolvedPos = path.isAbsolute(expanded) ? path.resolve(expanded) : path.resolve(base, expanded);
@@ -1031,6 +1064,7 @@ function runAllowlistedScript(scriptId, args = [], opts = {}) {
       blockedPositionals: meta.blockedPositionals || null,
       dirFlags: meta.dirFlags || null,
       relSubpathFlags: meta.relSubpathFlags || null,
+      valueFlags: meta.valueFlags || null,
       positionalPathsContained: Boolean(meta.positionalPathsContained),
       maxArgs: typeof meta.maxArgs === 'number' ? meta.maxArgs : undefined,
     }, safeCwd);

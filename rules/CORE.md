@@ -17,8 +17,9 @@ Even when the user speaks naturally without typing `/harness:*`, enforce the str
 6. **Ship & Retro (Handover)**: `/harness:ship` (fresh `exit 0` proof, changelog, commit/push) then `/harness:retro` (cost-ordered lever upgrades + `KEEP_BASE` discipline).
 - *Small 1–2 file fixes or direct questions*: act directly and verify `exit 0`.
 
-## 3. Mandatory Web Research & Clear Source Links
+## 3. Mandatory Web Research, Silent Social Recon (Zero Checkpoint) & Clear Source Links
 - Before building unfamiliar tech, choosing tools, or evaluating markets/repos, search live internet sources (GitHub, official docs, HN, Reddit, Dev.to, YouTube/Bilibili via `agent-reach`).
+- **Permanent Silent-First Social Recon Law (Zero Browser-Checkpoint Dependency)**: For checkpoint-sensitive social URLs (`facebook.com`, `fb.watch`, `instagram.com`, `threads.net`, `x.com`, `twitter.com`, `tiktok.com`, `linkedin.com`, `xiaohongshu.com`), **ALWAYS scan silently via CLI & passive OSINT FIRST** (`node workflows/harness-research/scripts/url-fetch-cascade.mjs "<url>"` 4-tier cascade: `agent-reach` -> `yt-dlp`+`ffmpeg` keyframes -> `defuddle` -> OpenGraph SSR, plus passive `search_web`, GitHub/YouTube/blog mirrors) — **NEVER open the live social site directly in a browser or prompt for social login** (avoiding account checkpoints permanently) unless the user explicitly commands opening the browser.
 - Always display clear, clickable source URLs in research reports so the user can verify every claim directly.
 
 ## 4. Executable Runtime, Always-On Accelerators & Fail-Closed Safety
@@ -45,7 +46,7 @@ Whenever the user shares ANY GitHub/GitLab repo, X/Twitter post, Reddit thread, 
 
 ## 8. Always-On Auto-Memory, Lesson-Everyday Vault & Daily Continuous Learning
 - Every session across Antigravity, Claude Code, Codex CLI, and Orca auto-loads persistent lessons, cross-harness handoffs (`~/.harness-kit/memory/`), and the connected **Lesson Everyday YouTube Vault** (`~/.harness-kit/lesson-vault`, `https://github.com/nguynbon03/lesson-everyday`) via `SessionStart`, captures Failure DNA on `PostToolUse`, and snapshots handoffs on `Stop`/`PreCompact`.
-- Before designing or debugging BE/DB/System-Design/Security/DevOps/FE/AI/Growth topics, search the curated YouTube vault via `harness vault search "<topic>"` (or `harness memory recall "<topic>"`) and cite exact YouTube URLs & canon files. After fixing bugs or learning from new videos/repos, persist via `harness memory learn "<trigger>" "<rule>"`.
+- Before designing or debugging BE/DB/System-Design/Security/DevOps/FE/AI/Growth topics, search the curated YouTube vault via `harness vault search "<topic>"` (or `harness memory recall "<topic>"`) and cite exact YouTube URLs & canon files. After fixing bugs or learning from new videos/repos, persist via `harness memory learn "<trigger>" "<rule>" [--enforced-by "<hook|gate|lint|test>"]`, and run `harness improve` daily to promote every 2x+ repeated lesson/failure out of prose into executable code, types, lints, tests, or hooks.
 
 ## 9. Multi-Angle Product Consultant & Reference-Site Benchmarking
 - Always analyze every idea or feature from **5 distinct angles**: (1) End-User UX & Flows, (2) Business & Monetization, (3) Operations & Admin, (4) Technical & 4 Edge Flows, (5) Security, Trust & Compliance.
