@@ -19,10 +19,16 @@ const { recordActivation } = require('./lib/activation-telemetry.cjs');
 const {
   PRE_COMPACT_PRESSURE_BYTES,
   PRE_COMPACT_PRESSURE_COOLDOWN_MS,
+  CONTEXT_ROT_RECITE_BYTES,
+  CONTEXT_ROT_RECITE_COOLDOWN_MS,
+  readRegularFileSafe,
   isBroadOrSensitiveDir,
   isNonRepoEphemeral,
   resolveEffectiveCwd,
   inspectTranscriptCompact,
+  extractAnchoredSessionState,
+  saveConversationHandoff,
+  buildContextAnchorRecitation,
   writeLastCompactMarker,
   buildActiveTaskSnippet,
   buildPostCompactRecoveryMessage,
@@ -59,12 +65,12 @@ function resolvePreInvStatePath(convId) {
 }
 
 function readPreInvState(statePath) {
-  const defaults = { lastTurnKey: '', lastCheckpointStep: -1, lastPressureSnapTs: 0 };
+  const defaults = { lastTurnKey: '', lastCheckpointStep: -1, lastPressureSnapTs: 0, lastReciteTs: 0 };
   if (!statePath) return defaults;
   try {
-    const st = fs.lstatSync(statePath);
-    if (!st.isFile() || st.isSymbolicLink() || st.size > MAX_STATE_BYTES) return defaults;
-    const prev = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    const file = readRegularFileSafe(statePath, MAX_STATE_BYTES);
+    if (!file) return defaults;
+    const prev = JSON.parse(file.content);
     if (!prev || typeof prev !== 'object' || Array.isArray(prev)) return defaults;
     return {
       lastTurnKey: typeof prev.lastTurnKey === 'string' ? prev.lastTurnKey : '',
@@ -73,6 +79,9 @@ function readPreInvState(statePath) {
         : -1,
       lastPressureSnapTs: Number.isFinite(prev.lastPressureSnapTs) && prev.lastPressureSnapTs >= 0
         ? prev.lastPressureSnapTs
+        : 0,
+      lastReciteTs: Number.isFinite(prev.lastReciteTs) && prev.lastReciteTs >= 0
+        ? prev.lastReciteTs
         : 0,
     };
   } catch {
@@ -86,7 +95,12 @@ function writePreInvStateAtomic(statePath, stateObj) {
     const payload = {
       lastTurnKey: typeof stateObj.lastTurnKey === 'string' ? stateObj.lastTurnKey : '',
       lastCheckpointStep: Number.isInteger(stateObj.lastCheckpointStep) ? stateObj.lastCheckpointStep : -1,
-      lastPressureSnapTs: Number.isFinite(stateObj.lastPressureSnapTs) ? stateObj.lastPressureSnapTs : 0,
+      lastPressureSnapTs: Number.isFinite(stateObj.lastPressureSnapTs) && stateObj.lastPressureSnapTs >= 0
+        ? stateObj.lastPressureSnapTs
+        : 0,
+      lastReciteTs: Number.isFinite(stateObj.lastReciteTs) && stateObj.lastReciteTs >= 0
+        ? stateObj.lastReciteTs
+        : 0,
       ts: Date.now(),
     };
     writeFileAtomic(statePath, JSON.stringify(payload), 0o600);
@@ -123,6 +137,21 @@ function savePressureSnapshotIfSafe(cwd, prompt, event = 'PreCompact') {
     const taskSnippet = canAutoFill ? buildActiveTaskSnippet(prompt) : '';
     saveHandoff({ cwd, event, summary: taskSnippet });
   } catch {}
+}
+
+function persistAnchoredFromTranscript(convId, transcriptPath, cwd, opts = {}) {
+  if (!convId || typeof transcriptPath !== 'string' || !transcriptPath.trim()) return null;
+  try {
+    const anchored = extractAnchoredSessionState(transcriptPath, { cwd });
+    if (!anchored) return null;
+    return saveConversationHandoff(convId, {
+      ...anchored,
+      cwd,
+      ...(opts.incrementCompaction ? { incrementCompaction: true } : {}),
+    });
+  } catch {
+    return null;
+  }
 }
 
 function buildContextForPrompt(prompt, cwd, opts = {}) {
@@ -228,6 +257,8 @@ function main() {
     const state = readPreInvState(statePath);
     let stateDirty = false;
     let compactRecovery = '';
+    const nowMs = Date.now();
+    let anchoredRefreshedThisTurn = false;
 
     // 0. Antigravity Auto-Compact Continuity (detects SYSTEM CHECKPOINT in transcript tail on BOTH Turn 0 & mid-turn!)
     let compactInfo = { ok: false, fileSize: 0, checkpointStep: null };
@@ -235,13 +266,17 @@ function main() {
       compactInfo = inspectTranscriptCompact(payload.transcriptPath);
       if (compactInfo.checkpointStep !== null && compactInfo.checkpointStep > state.lastCheckpointStep) {
         state.lastCheckpointStep = compactInfo.checkpointStep;
+        state.lastPressureSnapTs = nowMs;
+        state.lastReciteTs = nowMs;
         stateDirty = true;
+        anchoredRefreshedThisTurn = true;
+        persistAnchoredFromTranscript(convId, payload.transcriptPath, cwd, { incrementCompaction: true });
         savePressureSnapshotIfSafe(cwd, extractStringPrompt(payload, ['lastUserInput', 'prompt']), 'AutoCompact');
         writeLastCompactMarker(cwd, {
           source: 'antigravity-auto-compact',
           stepIndex: compactInfo.checkpointStep,
         });
-        compactRecovery = buildPostCompactRecoveryMessage(cwd, { sessionId: convId });
+        compactRecovery = buildPostCompactRecoveryMessage(cwd, { sessionId: convId, convId });
       }
     }
 
@@ -268,14 +303,16 @@ function main() {
       return;
     }
 
-    // Proactive Pre-Compact pressure snapshot when transcript grows large (Turn 0, 5-min cooldown)
-    const nowMs = Date.now();
+    // Proactive Pre-Compact pressure snapshot when transcript grows large (Turn 0, 5-min cooldown; works in scratch dirs too!)
     if (
       convId &&
+      !anchoredRefreshedThisTurn &&
       compactInfo.ok &&
       compactInfo.fileSize >= PRE_COMPACT_PRESSURE_BYTES &&
       nowMs - state.lastPressureSnapTs >= PRE_COMPACT_PRESSURE_COOLDOWN_MS
     ) {
+      persistAnchoredFromTranscript(convId, payload.transcriptPath, cwd);
+      anchoredRefreshedThisTurn = true;
       savePressureSnapshotIfSafe(cwd, prompt);
       state.lastPressureSnapTs = nowMs;
       stateDirty = true;
@@ -285,6 +322,25 @@ function main() {
       if (stateDirty && statePath) writePreInvStateAtomic(statePath, state);
       emitAgyPreInvocation([compactRecovery, specialistNudge].filter(Boolean).join('\n\n'));
       return;
+    }
+
+    // Mid-session Context-Rot Recitation when transcript grows large (>= 550 KB, 10-min cooldown, Turn 0, only when compactRecovery is empty)
+    let anchorRecite = '';
+    if (
+      convId &&
+      !compactRecovery &&
+      compactInfo.ok &&
+      compactInfo.fileSize >= CONTEXT_ROT_RECITE_BYTES &&
+      nowMs - state.lastReciteTs >= CONTEXT_ROT_RECITE_COOLDOWN_MS
+    ) {
+      if (!anchoredRefreshedThisTurn) {
+        persistAnchoredFromTranscript(convId, payload.transcriptPath, cwd);
+      }
+      anchorRecite = buildContextAnchorRecitation(convId);
+      if (anchorRecite) {
+        state.lastReciteTs = nowMs;
+        stateDirty = true;
+      }
     }
 
     const turnMessage = buildContextForPrompt(prompt, cwd, {
@@ -301,7 +357,7 @@ function main() {
       writePreInvStateAtomic(statePath, state);
     }
 
-    emitAgyPreInvocation([compactRecovery, specialistNudge, turnMessage].filter(Boolean).join('\n\n'));
+    emitAgyPreInvocation([compactRecovery, specialistNudge, anchorRecite, turnMessage].filter(Boolean).join('\n\n'));
     return;
   }
 
@@ -319,7 +375,9 @@ function main() {
   if (!prompt) return;
 
   const cwd = resolveEffectiveCwd(payload);
-  const sessionId = String(payload.session_id || payload.conversationId || '');
+  const sessionId = (typeof payload.session_id === 'string' && payload.session_id.trim())
+    ? payload.session_id.trim()
+    : ((typeof payload.conversationId === 'string' && payload.conversationId.trim()) ? payload.conversationId.trim() : '');
   const hint = buildContextForPrompt(prompt, cwd, {
     harness: TARGET || 'claude',
     sessionId,

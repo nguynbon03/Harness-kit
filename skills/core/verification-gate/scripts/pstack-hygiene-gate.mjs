@@ -9,11 +9,12 @@
  *   2. Orphan workaround/debt comments (TODO, FIXME, HACK, XXX) without an owner or issue reference
  *   3. Bloated unstructured agent-facing root prose (AGENTS.md, CLAUDE.md, GEMINI.md, .cursorrules, .cursor/rules/*.mdc)
  *   4. Fragmented duplicate libraries in package.json (competing HTTP/form/state/CSS paradigms)
+ *   5. Bloated procedural gate scripts (*-gate.* / *-check.*) exceeding --max-gate-lines (non-blocking advisory)
  *
  * Language-aware, string-literal-safe comment extraction ensures zero false positives on strings/regexes.
  *
  * Usage:
- *   node pstack-hygiene-gate.mjs [target-dir] [--json] [--strict] [--max-prose-bytes <N>] [--help]
+ *   node pstack-hygiene-gate.mjs [target-dir] [--json] [--strict] [--max-prose-bytes <N>] [--max-gate-lines <N>] [--help]
  */
 
 import fs from 'node:fs';
@@ -25,9 +26,15 @@ const require = createRequire(import.meta.url);
 const { isSensitivePath } = require('../../../../hooks/lib/security.cjs');
 
 const DEFAULT_MAX_PROSE_BYTES = 12288; // 12 KB
+const DEFAULT_MAX_GATE_LINES = 450;
+const GATE_SCRIPT_RE = /(?:^|\/)[a-z0-9._-]+-(?:gate|check)\.(?:js|cjs|mjs|ts|py)$/i;
 const MAX_WALK_FILES = 2000;
 const MAX_WALK_DEPTH = 10;
 const MAX_FILE_BYTES = 512 * 1024;
+const OPEN_SAFE_FLAGS =
+  (fs.constants.O_RDONLY || 0) |
+  (fs.constants.O_NOFOLLOW || 0) |
+  (fs.constants.O_NONBLOCK || 0);
 
 const IGNORED_DIRS = new Set([
   '.git', 'node_modules', 'dist', 'build', 'coverage', 'vendor',
@@ -186,6 +193,7 @@ function printHelp() {
     '  --json                   Emit machine-readable JSON report',
     '  --strict                 Exit 1 if any finding is detected (default: exit 0 advisory)',
     `  --max-prose-bytes <N>    Byte threshold for root agent prose bloat (default: ${DEFAULT_MAX_PROSE_BYTES})`,
+    `  --max-gate-lines <N>     Advisory line budget for *-gate/*-check scripts (default: ${DEFAULT_MAX_GATE_LINES})`,
     '  -h, --help               Show this help text',
   ].join('\n'));
 }
@@ -196,6 +204,7 @@ function parseCliArgs(argv) {
     json: false,
     strict: false,
     maxProseBytes: DEFAULT_MAX_PROSE_BYTES,
+    maxGateLines: DEFAULT_MAX_GATE_LINES,
     help: false,
   };
   let sawPositional = false;
@@ -223,6 +232,15 @@ function parseCliArgs(argv) {
       opts.maxProseBytes = Math.floor(val);
       continue;
     }
+    if (a === '--max-gate-lines' || a.startsWith('--max-gate-lines=')) {
+      const raw = a === '--max-gate-lines' ? argv[++i] : a.slice('--max-gate-lines='.length);
+      const val = Number(raw);
+      if (!Number.isFinite(val) || val < 80) {
+        throw new Error('Invalid --max-gate-lines value (must be >= 80)');
+      }
+      opts.maxGateLines = Math.floor(val);
+      continue;
+    }
     if (a.startsWith('-')) {
       throw new Error(`Unknown flag: ${a}`);
     }
@@ -234,6 +252,56 @@ function parseCliArgs(argv) {
     }
   }
   return opts;
+}
+
+function sanitizeTerminalText(str) {
+  return String(str ?? '')
+    .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
+    .replace(/\x9d[^\x07\x9c\x1b]*(?:\x07|\x9c|\x1b\\)/g, '')
+    .replace(/(?:\x1b\[|\x9b)[0-9;?]*[ -/]*[@-~]/g, '')
+    .replace(/[\x00-\x1F\x7F-\x9F\p{Cf}\u115F\u1160\u180E\u3164\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu, '');
+}
+
+function statRegularFileSafe(filePath) {
+  let fd = -1;
+  try {
+    fd = fs.openSync(filePath, OPEN_SAFE_FLAGS);
+    const st = fs.fstatSync(fd);
+    return st.isFile() ? st : null;
+  } catch {
+    return null;
+  } finally {
+    if (fd >= 0) {
+      try { fs.closeSync(fd); } catch {}
+    }
+  }
+}
+
+function readRegularFileSafe(filePath, maxBytes) {
+  let fd = -1;
+  try {
+    fd = fs.openSync(filePath, OPEN_SAFE_FLAGS);
+    const st = fs.fstatSync(fd);
+    if (!st.isFile() || st.size <= 0 || st.size > maxBytes) return null;
+    const chunks = [];
+    let total = 0;
+    const chunkSize = Math.min(st.size, 65536);
+    while (true) {
+      const buf = Buffer.allocUnsafe(Math.min(chunkSize, maxBytes - total + 1));
+      const n = fs.readSync(fd, buf, 0, buf.length, null);
+      if (n <= 0) break;
+      total += n;
+      if (total > maxBytes) return null;
+      chunks.push(n === buf.length ? buf : buf.subarray(0, n));
+    }
+    return total > 0 ? Buffer.concat(chunks, total).toString('utf8') : null;
+  } catch {
+    return null;
+  } finally {
+    if (fd >= 0) {
+      try { fs.closeSync(fd); } catch {}
+    }
+  }
 }
 
 function assertSafeTargetRoot(targetDir) {
@@ -258,17 +326,17 @@ function scanRepo(targetDir, opts) {
   const rootReal = assertSafeTargetRoot(targetDir);
 
   const findings = [];
+  const advisories = [];
   let scannedCodeFiles = 0;
   let scannedProseFiles = 0;
   let truncated = false;
 
   const checkProseFile = (absPath, relPath) => {
-    const lst = fs.lstatSync(absPath);
-    if (lst.isSymbolicLink() || !lst.isFile()) return;
+    const st = statRegularFileSafe(absPath);
+    if (!st) return;
     const real = fs.realpathSync(absPath);
     if (!real.startsWith(rootReal + path.sep)) return;
     if (isSensitivePath(real, rootReal)) return;
-    const st = fs.statSync(real);
     scannedProseFiles++;
     if (st.size > opts.maxProseBytes) {
       findings.push({
@@ -341,13 +409,23 @@ function scanRepo(targetDir, opts) {
       if (!CODE_EXTS.has(ext)) continue;
       if (isSensitivePath(abs, rootReal)) continue;
 
-      let st;
-      try { st = fs.statSync(abs); } catch { continue; }
-      if (st.size === 0 || st.size > MAX_FILE_BYTES) continue;
-
+      const content = readRegularFileSafe(abs, MAX_FILE_BYTES);
+      if (content === null) continue;
       scannedCodeFiles++;
-      let content;
-      try { content = fs.readFileSync(abs, 'utf8'); } catch { continue; }
+
+      if (GATE_SCRIPT_RE.test(rel)) {
+        const lineCount = (content.endsWith('\n') ? content.slice(0, -1) : content).split(/\r?\n/).length;
+        if (lineCount > opts.maxGateLines) {
+          advisories.push({
+            rule: 'GATE_PARSER_BLOAT',
+            severity: 'ADVISORY',
+            file: rel,
+            line: 1,
+            lines: lineCount,
+            detail: `${lineCount} lines exceeds ${opts.maxGateLines}L gate budget — freeze stable code and prefer 15-25L declarative Tree-sitter YAML rules in rules/ast-grep/rules/*.yml over hand-rolled parsers`,
+          });
+        }
+      }
 
       const comments = extractComments(content, ext);
       for (const c of comments) {
@@ -384,13 +462,13 @@ function scanRepo(targetDir, opts) {
 
   // Check root package.json for fragmented duplicate libraries (Rule #3: canonicalize to 1 pattern)
   const pkgPath = path.join(rootReal, 'package.json');
-  if (fs.existsSync(pkgPath)) {
+  if (!isSensitivePath(pkgPath, rootReal)) {
     try {
-      const lst = fs.lstatSync(pkgPath);
-      if (!lst.isSymbolicLink() && lst.isFile()) {
+      const rawPkg = readRegularFileSafe(pkgPath, MAX_FILE_BYTES);
+      if (rawPkg !== null) {
         const realPkg = fs.realpathSync(pkgPath);
-        if (realPkg.startsWith(rootReal + path.sep) && !isSensitivePath(realPkg, rootReal) && lst.size <= MAX_FILE_BYTES) {
-          const pkg = JSON.parse(fs.readFileSync(realPkg, 'utf8'));
+        if (realPkg.startsWith(rootReal + path.sep) && !isSensitivePath(realPkg, rootReal)) {
+          const pkg = JSON.parse(rawPkg);
           const deps = pkg && typeof pkg.dependencies === 'object' && pkg.dependencies && !Array.isArray(pkg.dependencies)
             ? Object.keys(pkg.dependencies)
             : [];
@@ -430,6 +508,8 @@ function scanRepo(targetDir, opts) {
     totalFindings: findings.length,
     byRule,
     findings: findings.slice(0, 100),
+    advisoryCount: advisories.length,
+    advisories: advisories.slice(0, 100),
   };
 }
 
@@ -464,10 +544,16 @@ function main() {
     );
     const shown = report.findings.slice(0, 20);
     for (const f of shown) {
-      console.log(`  - [${f.severity}] ${f.rule} ${f.file}:${f.line} — ${f.detail}`);
+      console.log(`  - [${f.severity}] ${f.rule} ${sanitizeTerminalText(f.file)}:${f.line} — ${sanitizeTerminalText(f.detail)}`);
     }
     if (report.totalFindings > shown.length) {
       console.log(`  ... and ${report.totalFindings - shown.length} more finding(s)`);
+    }
+    if (report.advisoryCount > 0) {
+      for (const a of report.advisories.slice(0, 10)) {
+        console.log(`  - [${a.severity}] ${a.rule} ${sanitizeTerminalText(a.file)}:${a.line} — ${sanitizeTerminalText(a.detail)}`);
+      }
+      if (report.advisoryCount > 10) console.log(`  ... and ${report.advisoryCount - 10} more advisory(ies)`);
     }
   }
   process.exit(report.ok ? 0 : 1);

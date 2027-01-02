@@ -1,0 +1,17 @@
+id: harness-ts-bulk-excel-in-memory
+language: typescript
+severity: warning
+message: "Avoid loading entire Excel workbooks into memory (XLSX.read*/workbook.xlsx.readFile/load) — use streaming readers (ExcelJS.stream.xlsx.WorkbookReader) with file-size and row caps."
+ignores:
+  - "**/*.test.*"
+  - "**/*.spec.*"
+  - "**/__tests__/**"
+  - "**/tests/**"
+rule:
+  any:
+    - pattern: XLSX.readFile($$$ARGS)
+    - pattern: XLSX.read($$$ARGS)
+    - pattern: xlsx.readFile($$$ARGS)
+    - pattern: xlsx.read($$$ARGS)
+    - pattern: $WB.xlsx.readFile($$$ARGS)
+    - pattern: $WB.xlsx.load($$$ARGS)

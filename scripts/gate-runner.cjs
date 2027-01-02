@@ -278,15 +278,15 @@ const ALLOWLISTED_SCRIPTS = {
     runtime: 'node',
     relPath: 'skills/core/verification-gate/scripts/pstack-hygiene-gate.mjs',
     description: 'Agent-memory hygiene verifier checking unjustified lint/type suppressions, orphan TODOs & agent prose bloat (read-only)',
-    allowedFlags: new Set(['--json', '--strict', '--max-prose-bytes', '-h', '--help']),
-    valueFlags: new Set(['--max-prose-bytes']),
-    maxArgs: 5,
+    allowedFlags: new Set(['--json', '--strict', '--max-prose-bytes', '--max-gate-lines', '-h', '--help']),
+    valueFlags: new Set(['--max-prose-bytes', '--max-gate-lines']),
+    maxArgs: 7,
     positionalPathsContained: true,
     defaultArgs: (safeCwd, safeArgs) => {
       if (safeArgs.some((a) => a === '-h' || a === '--help')) return safeArgs;
       let hasPos = false;
       for (let i = 0; i < safeArgs.length; i++) {
-        if (safeArgs[i] === '--max-prose-bytes') { i++; continue; }
+        if (safeArgs[i] === '--max-prose-bytes' || safeArgs[i] === '--max-gate-lines') { i++; continue; }
         if (!safeArgs[i].startsWith('-')) { hasPos = true; break; }
       }
       return hasPos ? safeArgs : [safeCwd, ...safeArgs];

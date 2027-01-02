@@ -16,6 +16,7 @@ const {
   recordLesson,
   recordExperience,
   saveHandoff,
+  loadHandoff,
   recallMemory,
   buildSessionMemoryDigest,
   dreamMemory,
@@ -23,6 +24,11 @@ const {
   resolveMemoryDir,
   redactSecrets,
 } = require('../scripts/memory-engine.cjs');
+const {
+  loadConversationHandoff,
+  loadLatestConversationHandoff,
+  safeRealpath,
+} = require('../hooks/lib/compact-handoff.cjs');
 const {
   VAULT_REMOTE_URL,
   DOMAIN_TOPIC_MAP,
@@ -623,21 +629,112 @@ try {
       process.exit(0);
     }
     if (sub === 'handoff') {
-      ensureSeeded();
+      if (subArgs.includes('-h') || subArgs.includes('--help')) {
+        console.log('Usage: harness memory handoff [--session <id>] [--json] | "<summary>" [--next "<steps>"]');
+        process.exit(0);
+      }
       const { values, positionals } = parseArgs({
         args: subArgs,
         allowPositionals: true,
         strict: true,
         options: {
           next: { type: 'string' },
+          session: { type: 'string' },
+          json: { type: 'boolean', default: false },
         },
       });
-      const summary = positionals.join(' ');
-      const saved = saveHandoff(
-        { cwd: process.cwd(), summary, nextSteps: values.next || '', event: 'manual' },
-        { allowEphemeral: true }
-      );
-      console.log(`[HANDOFF SAVED] ${saved.scope} (branch=${saved.branch}, dirty=${saved.dirtyCount})`);
+      if (values.session !== undefined && !String(values.session).trim()) {
+        console.error('Error: --session requires a non-empty session/conversation id.');
+        process.exit(1);
+      }
+      const isWriteMode = positionals.length > 0 || values.next !== undefined;
+      if (isWriteMode && (values.session !== undefined || values.json)) {
+        console.error('Usage: harness memory handoff [--session <id>] [--json] | "<summary>" [--next "<steps>"]');
+        process.exit(1);
+      }
+      if (isWriteMode) {
+        ensureSeeded();
+        const summary = positionals.join(' ');
+        const saved = saveHandoff(
+          { cwd: process.cwd(), summary, nextSteps: values.next || '', event: 'manual' },
+          { allowEphemeral: true }
+        );
+        console.log(`[HANDOFF SAVED] ${sanitizeTerminalOutput(saved.scope)} (branch=${sanitizeTerminalOutput(saved.branch)}, dirty=${saved.dirtyCount})`);
+        process.exit(0);
+      }
+
+      const cwd = process.cwd();
+      const canonicalCwd = safeRealpath(cwd);
+      const repoHandoff = loadHandoff(cwd) || (canonicalCwd !== path.resolve(cwd) ? loadHandoff(canonicalCwd) : null);
+      const sessionFilter = values.session ? values.session.trim() : '';
+      const conversationHandoff = sessionFilter
+        ? loadConversationHandoff(sessionFilter)
+        : loadLatestConversationHandoff();
+
+      if (values.json) {
+        console.log(JSON.stringify({
+          cwd: canonicalCwd,
+          sessionFilter: sessionFilter || null,
+          repoHandoff,
+          conversationHandoff,
+        }, null, 2));
+        process.exit(0);
+      }
+
+      console.log('=== Active Repo Handoff ===');
+      if (repoHandoff) {
+        console.log(`  • Scope:      ${sanitizeTerminalOutput(repoHandoff.scope)}`);
+        console.log(`  • Branch:     ${sanitizeTerminalOutput(repoHandoff.branch || '(no-git)')} (dirty=${Number(repoHandoff.dirtyCount) || 0})`);
+        console.log(`  • Updated:    ${sanitizeTerminalOutput(repoHandoff.updatedAt || '')}`);
+        console.log(`  • Summary:    ${sanitizeTerminalOutput(repoHandoff.summary || '(none)')}`);
+        if (repoHandoff.nextSteps) {
+          console.log(`  • Next steps: ${sanitizeTerminalOutput(repoHandoff.nextSteps)}`);
+        }
+      } else {
+        console.log(`  (none for ${sanitizeTerminalOutput(canonicalCwd)})`);
+      }
+
+      console.log('=== Conversation Anchored Handoff ===');
+      if (conversationHandoff) {
+        const ch = conversationHandoff;
+        console.log(`  • Session:    conv-${sanitizeTerminalOutput(ch.convHash || '?')} (compactions=${Number(ch.compactionCount) || 0}, updated=${sanitizeTerminalOutput(ch.updatedAt || '')})`);
+        if (ch.cwd) console.log(`  • Workspace:  ${sanitizeTerminalOutput(ch.cwd)}`);
+        if (ch.goal && (ch.goal.initial || ch.goal.latest)) {
+          if (ch.goal.initial) console.log(`  • Goal init:  ${sanitizeTerminalOutput(ch.goal.initial)}`);
+          if (ch.goal.latest && ch.goal.latest !== ch.goal.initial) {
+            console.log(`  • Goal now:   ${sanitizeTerminalOutput(ch.goal.latest)}`);
+          }
+        }
+        if (Array.isArray(ch.constraints) && ch.constraints.length > 0) {
+          console.log(`  • Constraints (${ch.constraints.length}):`);
+          for (const c of ch.constraints) console.log(`      - ${sanitizeTerminalOutput(c)}`);
+        }
+        if (ch.checklist && ch.checklist.total > 0) {
+          console.log(`  • Checklist:  ${ch.checklist.done}/${ch.checklist.total} done`);
+          if (ch.checklist.inProgress && ch.checklist.inProgress.length > 0) {
+            console.log(`      in_progress: ${ch.checklist.inProgress.map((s) => sanitizeTerminalOutput(s)).join('; ')}`);
+          }
+          if (ch.checklist.pending && ch.checklist.pending.length > 0) {
+            console.log(`      pending:     ${ch.checklist.pending.map((s) => sanitizeTerminalOutput(s)).join('; ')}`);
+          }
+        }
+        if (Array.isArray(ch.touchedFiles) && ch.touchedFiles.length > 0) {
+          console.log(`  • Files:      ${ch.touchedFiles.map((f) => sanitizeTerminalOutput(f)).join(', ')}`);
+        }
+        if (Array.isArray(ch.failedAttempts) && ch.failedAttempts.length > 0) {
+          console.log(`  • Failures:   ${ch.failedAttempts.map((f) => sanitizeTerminalOutput(f)).join(' | ')}`);
+        }
+        if (Array.isArray(ch.verifiedCommands) && ch.verifiedCommands.length > 0) {
+          console.log(`  • Verified:   ${ch.verifiedCommands.map((v) => sanitizeTerminalOutput(v)).join(' | ')}`);
+        }
+        if (Array.isArray(ch.activeSubagents) && ch.activeSubagents.length > 0) {
+          console.log(`  • Subagents:  ${ch.activeSubagents.map((a) => sanitizeTerminalOutput(a)).join(', ')}`);
+        }
+      } else {
+        console.log(sessionFilter
+          ? `  (none matching session "${sanitizeTerminalOutput(sessionFilter)}")`
+          : '  (none yet)');
+      }
       process.exit(0);
     }
     if (sub === 'dream') {

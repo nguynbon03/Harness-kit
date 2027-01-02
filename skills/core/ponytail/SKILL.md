@@ -17,6 +17,7 @@ Inspect every caller, test, fixture, config, and export touched by the change, p
 4. **Already an installed dependency?** Never add a new package for a few lines.
 5. **Can it be one readable line?** Write one clear line (never cryptic golf).
 6. **Otherwise**: Write the minimum clean code that handles every real edge case.
+- Freeze stable modules; encode net-new static lint rules as 15–25L `rules/ast-grep/rules/*.yml` Tree-sitter YAML rules (never hand-roll 500+ line parsers).
 
 ## Never Cut
 - Trust-boundary input validation, security/authz checks, error handling preventing data loss, accessibility, or tests covering non-trivial logic.

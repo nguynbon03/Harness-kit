@@ -195,8 +195,10 @@ function truncateClean(input, maxLen = 200) {
 }
 
 function sanitizeAndRedact(input, maxLen = 500) {
-  const cleaned = redactSecrets(input)
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\p{Cf}\u{E0000}-\u{E007F}]/gu, '')
+  const preCleaned = String(input || '')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\p{Cf}\u115F\u1160\u180E\u3164\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu, '');
+  const cleaned = redactSecrets(preCleaned)
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\p{Cf}\u115F\u1160\u180E\u3164\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu, '')
     .replace(/[\r\n\t]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -656,6 +658,7 @@ function pruneHandoffsUnlocked(handoffsDir, opts = {}) {
 
   for (const name of fs.readdirSync(handoffsDir)) {
     if (!name.endsWith('.json')) continue;
+    if (/^conv-[0-9a-f]{16}\.json$/.test(name)) continue;
     const full = path.join(handoffsDir, name);
     try {
       const parsed = JSON.parse(fs.readFileSync(full, 'utf8'));
@@ -1723,6 +1726,7 @@ module.exports = {
   isEphemeralCwd,
   sanitizeScope,
   redactSecrets,
+  isPoisonedLessonText,
   truncateClean,
   sanitizeAndRedact,
   normalizeVerificationCommand,

@@ -1,0 +1,18 @@
+id: harness-cs-sync-over-async
+language: csharp
+severity: error
+message: "Sync-over-async deadlock/thread-pool starvation risk: avoid .GetAwaiter().GetResult(), Task.WaitAll/WaitAny, and Task.Run/Delay(...).Wait() — propagate async/await instead."
+note: |
+  Blocking on Task/ValueTask inside ASP.NET or SynchronizationContext deadlocks threads and starves the thread pool.
+  Use `await`, `await Task.WhenAll(...)`, or `await Task.WhenAny(...)` instead.
+ignores:
+  - "**/*Tests*.cs"
+  - "**/*Test*.cs"
+  - "**/Program.cs"
+rule:
+  any:
+    - pattern: $TASK.GetAwaiter().GetResult()
+    - pattern: Task.WaitAll($$$ARGS)
+    - pattern: Task.WaitAny($$$ARGS)
+    - pattern: Task.Run($$$A).Wait($$$B)
+    - pattern: Task.Delay($$$A).Wait($$$B)
