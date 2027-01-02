@@ -28,6 +28,8 @@ const {
   DOMAIN_TOPIC_MAP,
   loadVaultIndex,
   searchVault,
+  checkVaultDuplicate,
+  auditVaultDuplicates,
   setVaultPath,
   pullVault,
 } = require('../scripts/lesson-vault.cjs');
@@ -71,7 +73,7 @@ Usage:
   harness script list [domain] | run <id> [-- args...]  List or run allowlisted bundled operational scripts safely
   harness progress summary|check|install-hook [dir]     Check WBS/plan/spec progress sync against changed code files
   harness memory status|digest|learn|exp|recall|handoff|dream Always-on Auto-Memory, offline Dreaming consolidation & Cognee-Mac (--graph)
-  harness vault status|search|topics|connect|pull       Live connector to 317+ curated YouTube/GitHub lessons in lesson-everyday
+  harness vault status|search|topics|dedup|check-dup|connect|pull Live connector & duplicate auditor for curated lessons in lesson-everyday
 `);
 }
 
@@ -109,10 +111,17 @@ function buildSanitizedCogneeEnv() {
   return clean;
 }
 
-function sanitizeTerminalOutput(text) {
-  return String(text || '')
+function sanitizeTerminalOutput(text, opts = {}) {
+  const multiline = Boolean(opts && opts.multiline);
+  let s = String(text || '')
+    .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
     .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '')
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\u202A-\u202E\u2066-\u2069\u200E\u200F]/g, '')
+    .replace(/\r/g, ' ');
+  if (!multiline) {
+    s = s.replace(/[\n\t]+/g, ' ');
+  }
+  return s
+    .replace(/[\x00-\x08\x0B-\x1F\x7F-\x9F\p{Cf}\u115F\u1160\u180E\u3164\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu, '')
     .trim();
 }
 
@@ -277,16 +286,128 @@ try {
       if (!res.connected) throw new Error('Lesson Everyday vault not connected');
       console.log(`=== Lesson Everyday Matches (${res.lessons.length} of ${res.totalLessons}) ===`);
       for (const l of res.lessons) {
-        const badge = l.verdict ? `[${l.verdict}] ` : '';
-        console.log(`- ${badge}[${l.topic}] ${l.title}`);
-        if (l.source) console.log(`    URL:  ${l.source}`);
-        console.log(`    File: ${l.absPath}`);
+        const badge = l.verdict ? `[${sanitizeTerminalOutput(l.verdict)}] ` : '';
+        console.log(`- ${badge}[${sanitizeTerminalOutput(l.topic)}] ${sanitizeTerminalOutput(l.title)}`);
+        if (l.actionRule) console.log(`    Act:  ${sanitizeTerminalOutput(l.actionRule)}`);
+        if (l.source) console.log(`    URL:  ${sanitizeTerminalOutput(l.source)}`);
+        console.log(`    File: ${sanitizeTerminalOutput(l.absPath)}`);
       }
       if (res.instincts.length > 0 && query) {
         console.log(`=== Matching Vault Instincts (${res.instincts.length}) ===`);
         for (const i of res.instincts.slice(0, 5)) {
-          console.log(`- [${Math.round(i.confidence * 100)}%|${i.domain}|hits=${i.hits}] ${i.pattern}: ${i.action}`);
+          console.log(`- [${Math.round(i.confidence * 100)}%|${sanitizeTerminalOutput(i.domain)}|hits=${i.hits}] ${sanitizeTerminalOutput(i.pattern)}: ${sanitizeTerminalOutput(i.action)}`);
         }
+      }
+      process.exit(0);
+    }
+    if (sub === 'dedup') {
+      const { values } = parseArgs({
+        args: subArgs,
+        allowPositionals: false,
+        strict: true,
+        options: {
+          threshold: { type: 'string' },
+          json: { type: 'boolean', default: false },
+        },
+      });
+      const threshold = values.threshold !== undefined ? Number(values.threshold) : undefined;
+      if (threshold !== undefined && (!Number.isFinite(threshold) || threshold < 0.1 || threshold > 0.99)) {
+        throw new Error('--threshold must be a number between 0.1 and 0.99');
+      }
+      const rep = auditVaultDuplicates({ threshold });
+      if (!rep.connected) throw new Error('Lesson Everyday vault not connected');
+      if (values.json) {
+        console.log(JSON.stringify(rep, null, 2));
+        process.exit(0);
+      }
+      console.log(`=== Lesson Everyday Vault Dedup & Health Audit (health=${rep.healthScore}/100 | threshold=${rep.threshold}) ===`);
+      console.log(`  • Total lessons:       ${rep.totalLessons}`);
+      console.log(`  • Empty keywords:      ${rep.emptyKeywordsCount} (auto-derived at index time)`);
+      console.log(`  • Missing source URL:  ${rep.missingSourceCount}`);
+      console.log(`  • Bloated (>450L):     ${rep.bloatedCount}`);
+      console.log(`  • Multi-part series:   ${rep.multiPartSeries.length}`);
+      console.log(`  • Exact-source dups:   ${rep.exactDuplicates.length}`);
+      console.log(`  • Near-dup pairs:      ${rep.nearDuplicates.length}`);
+      if (rep.exactDuplicates.length > 0) {
+        console.log('\n--- Exact-Source Duplicate Groups ---');
+        for (const g of rep.exactDuplicates) {
+          console.log(`  [${g.count}x] ${sanitizeTerminalOutput(g.sourceKey)} (${sanitizeTerminalOutput(g.source)})`);
+          for (const l of g.lessons) console.log(`      - ${sanitizeTerminalOutput(l.relPath)} — ${sanitizeTerminalOutput(l.title)}`);
+        }
+      }
+      if (rep.nearDuplicates.length > 0) {
+        console.log('\n--- Near-Duplicate Pairs ---');
+        for (const p of rep.nearDuplicates) {
+          console.log(`  [${Math.round(p.similarity * 100)}%] ${sanitizeTerminalOutput(p.a.relPath)} <-> ${sanitizeTerminalOutput(p.b.relPath)}`);
+          console.log(`      shared: ${p.sharedTokens.map((t) => sanitizeTerminalOutput(t)).join(', ')}`);
+        }
+      }
+      if (rep.recommendations.length > 0) {
+        console.log('\n--- Recommendations ---');
+        for (const r of rep.recommendations) console.log(`  • ${sanitizeTerminalOutput(r)}`);
+      }
+      process.exit(0);
+    }
+    if (sub === 'check-dup') {
+      const { values, positionals } = parseArgs({
+        args: subArgs,
+        allowPositionals: true,
+        strict: true,
+        options: {
+          url: { type: 'string' },
+          keywords: { type: 'string' },
+          topic: { type: 'string' },
+          threshold: { type: 'string' },
+          json: { type: 'boolean', default: false },
+        },
+      });
+      const target = positionals.join(' ').trim();
+      const explicitUrl = String(values.url || '').trim();
+      if (!target && !explicitUrl) {
+        console.error('Usage: harness vault check-dup "<url-or-title>" [--url "<url>"] [--keywords "..."] [--topic "..."] [--threshold 0.45] [--json]');
+        process.exit(1);
+      }
+      const threshold = values.threshold !== undefined ? Number(values.threshold) : undefined;
+      if (threshold !== undefined && (!Number.isFinite(threshold) || threshold < 0.1 || threshold > 0.99)) {
+        throw new Error('--threshold must be a number between 0.1 and 0.99');
+      }
+      let url = explicitUrl;
+      let title = '';
+      if (explicitUrl) {
+        title = target;
+      } else if (positionals.length >= 2 && /^https?:\/\//i.test(positionals[0].trim())) {
+        url = positionals[0].trim();
+        title = positionals.slice(1).join(' ').trim();
+      } else if (/^https?:\/\//i.test(target)) {
+        url = target;
+      } else {
+        title = target;
+      }
+      const inputObj = {
+        url,
+        title,
+        keywords: values.keywords || '',
+        topic: values.topic || '',
+      };
+      const rep = checkVaultDuplicate(inputObj, { threshold });
+      if (!rep.connected) throw new Error('Lesson Everyday vault not connected');
+      if (values.json) {
+        console.log(JSON.stringify(rep, null, 2));
+        process.exit(0);
+      }
+      console.log(`[${sanitizeTerminalOutput(rep.verdict)}]${rep.sourceKey ? ` (${sanitizeTerminalOutput(rep.sourceKey)})` : ''} threshold=${rep.threshold}`);
+      if (rep.exactMatches.length > 0) {
+        for (const m of rep.exactMatches) {
+          console.log(`  • [EXACT] [${sanitizeTerminalOutput(m.topic)}] ${sanitizeTerminalOutput(m.title)} (${sanitizeTerminalOutput(m.relPath)})`);
+        }
+      }
+      if (rep.nearMatches.length > 0) {
+        for (const m of rep.nearMatches) {
+          console.log(`  • [${Math.round(m.similarity * 100)}%] [${sanitizeTerminalOutput(m.topic)}] ${sanitizeTerminalOutput(m.title)} (${sanitizeTerminalOutput(m.relPath)}) | shared: ${m.sharedTokens.map((t) => sanitizeTerminalOutput(t)).join(', ')}`);
+        }
+      }
+      if (rep.exactMatches.length === 0 && rep.nearMatches.length === 0) {
+        console.log('  • No overlapping lessons detected in vault.');
       }
       process.exit(0);
     }
@@ -308,7 +429,7 @@ try {
       console.log(`  • Indexed: ${res.count} canon lessons (${res.youtubeCount} YouTube · ${res.githubCount} GitHub)`);
       process.exit(0);
     }
-    console.error('Usage: harness vault <status|search|topics|connect|pull>');
+    console.error('Usage: harness vault <status|search|topics|dedup|check-dup|connect|pull>');
     process.exit(1);
   }
 
@@ -398,7 +519,7 @@ try {
               maxBuffer: 2 * 1024 * 1024,
               timeout: 45_000,
             });
-            const cleanOut = sanitizeTerminalOutput(out);
+            const cleanOut = sanitizeTerminalOutput(out, { multiline: true });
             if (cleanOut) console.log(cleanOut);
           } catch (e) {
             console.error(`[WARN] cognee-mac sync failed: ${sanitizeTerminalOutput(e.message)}`);
@@ -492,7 +613,7 @@ try {
               maxBuffer: 2 * 1024 * 1024,
               timeout: 45_000,
             });
-            const cleanOut = sanitizeTerminalOutput(out);
+            const cleanOut = sanitizeTerminalOutput(out, { multiline: true });
             if (cleanOut) console.log(cleanOut);
           } catch (e) {
             console.error(`[WARN] cognee-mac recall failed: ${sanitizeTerminalOutput(e.message)}`);
@@ -839,6 +960,6 @@ try {
   printHelp();
   process.exit(1);
 } catch (err) {
-  console.error(`[HarnessKit Error] ${err.message}`);
+  console.error(`[HarnessKit Error] ${sanitizeTerminalOutput(err && err.message ? err.message : String(err))}`);
   process.exit(1);
 }

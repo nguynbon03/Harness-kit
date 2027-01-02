@@ -196,8 +196,8 @@ function truncateClean(input, maxLen = 200) {
 
 function sanitizeAndRedact(input, maxLen = 500) {
   const cleaned = redactSecrets(input)
-    .replace(/[\p{Cf}\u{E0000}-\u{E007F}]/gu, '')
-    .replace(/[\r\n\t\x00-\x1F\x7F]+/g, ' ')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\p{Cf}\u{E0000}-\u{E007F}]/gu, '')
+    .replace(/[\r\n\t]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   return truncateClean(cleaned, maxLen);

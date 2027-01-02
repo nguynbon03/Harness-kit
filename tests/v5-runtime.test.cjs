@@ -217,7 +217,13 @@ test('v5.0 UserPromptSubmit router injects compact route + Vault hint on enginee
   assert.equal(parsed.hookSpecificOutput.hookEventName, 'UserPromptSubmit');
   assert.match(parsed.hookSpecificOutput.additionalContext, /\/harness:be/);
   assert.match(parsed.hookSpecificOutput.additionalContext, /backend-architect/);
-  assert.ok(parsed.hookSpecificOutput.additionalContext.length <= 480);
+  const ctx = parsed.hookSpecificOutput.additionalContext;
+  assert.ok(ctx.length <= 780, `Combined additionalContext exceeded 780 chars: ${ctx.length}`);
+  const routeAndVault = ctx
+    .split('\n')
+    .filter((line) => !line.startsWith('[Auto-Pipeline]'))
+    .join('\n');
+  assert.ok(routeAndVault.length <= 480, `Route/Vault lines exceeded 480 chars: ${routeAndVault.length}`);
 
   const casual = runBridge('claude', 'user-prompt', {
     cwd: ROOT,

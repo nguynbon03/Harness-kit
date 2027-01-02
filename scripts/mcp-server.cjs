@@ -35,7 +35,7 @@ const { collectInventory, checkReadmeDrift } = require('./inventory.cjs');
 const { auditActivationGraph, resolveExplainTarget } = require('./activation-graph.cjs');
 const { runAuditDiff } = require('./audit-diff.cjs');
 const { runGate, listScripts, runAllowlistedScript } = require('./gate-runner.cjs');
-const { searchVault } = require('./lesson-vault.cjs');
+const { DOMAIN_TOPIC_MAP, searchVault, checkVaultDuplicate, auditVaultDuplicates } = require('./lesson-vault.cjs');
 const { recallMemory, recordLesson, deriveProjectScope } = require('./memory-engine.cjs');
 const { isSensitivePath } = require('../hooks/lib/security.cjs');
 const { readRecentReceipts, verifyReceipt, recordReceipt } = require('../hooks/lib/receipts.cjs');
@@ -83,15 +83,18 @@ const TOOLS = [
   },
   {
     name: 'harness_vault_search',
-    description: 'Search the connected Lesson-Everyday YouTube & GitHub Vault (317+ curated real-world lessons & 158 instincts) with Vietnamese/English diacritic-insensitive matching.',
+    description: 'Search the connected Lesson-Everyday YouTube & GitHub Vault (317+ curated real-world lessons & 158 instincts) with Vietnamese/English matching, or audit/check duplicates via mode="check-dup"|"dedup".',
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Topic, problem, or technology keywords to search.' },
+        query: { type: 'string', description: 'Topic, problem, or title keywords (required for mode="search"; optional title for mode="check-dup").' },
         domain: { type: 'string', description: 'Optional domain filter (fe, be, db, devops, security, mmo, growth, data, ai).' },
         limit: { type: 'integer', minimum: 1, maximum: 20, description: 'Max lessons to return (default 8).' },
+        mode: { type: 'string', enum: ['search', 'check-dup', 'dedup'], description: 'Operation mode: "search" (default), "check-dup", or "dedup".' },
+        url: { type: 'string', description: 'Source URL to check for exact/multi-part duplicates when mode="check-dup".' },
+        keywords: { type: 'string', description: 'Optional comma-separated keywords when mode="check-dup".' },
+        threshold: { type: 'number', minimum: 0.1, maximum: 0.99, description: 'Optional similarity threshold (0.1-0.99) for "check-dup" or "dedup".' },
       },
-      required: ['query'],
       additionalProperties: false,
     },
   },
@@ -320,11 +323,94 @@ function handleToolCall(name, args = {}) {
       return res;
     }
     case 'harness_vault_search': {
+      const allowedKeys = new Set(['query', 'domain', 'limit', 'mode', 'url', 'keywords', 'threshold']);
+      for (const k of Object.keys(args)) {
+        if (!allowedKeys.has(k)) {
+          throw Object.assign(new Error(`Unknown argument "${k}" for harness_vault_search`), { rpcCode: -32602 });
+        }
+      }
+      const mode = args.mode === undefined ? 'search' : args.mode;
+      if (mode !== 'search' && mode !== 'check-dup' && mode !== 'dedup') {
+        throw Object.assign(new Error('mode must be "search", "check-dup", or "dedup"'), { rpcCode: -32602 });
+      }
+      if (args.query !== undefined) {
+        if (typeof args.query !== 'string') {
+          throw Object.assign(new Error('query must be a string'), { rpcCode: -32602 });
+        }
+        if (args.query.length > 2000) {
+          throw Object.assign(new Error('query exceeds maximum length of 2000 characters'), { rpcCode: -32602 });
+        }
+      }
+      let normalizedDomain;
+      if (args.domain !== undefined) {
+        if (typeof args.domain !== 'string') {
+          throw Object.assign(new Error('domain must be a string'), { rpcCode: -32602 });
+        }
+        if (args.domain.length > 64) {
+          throw Object.assign(new Error('domain exceeds maximum length of 64 characters'), { rpcCode: -32602 });
+        }
+        const domKey = args.domain.toLowerCase();
+        if (!Object.hasOwn(DOMAIN_TOPIC_MAP, domKey)) {
+          throw Object.assign(
+            new Error(`Invalid domain. Must be one of: ${Object.keys(DOMAIN_TOPIC_MAP).join(', ')}`),
+            { rpcCode: -32602 }
+          );
+        }
+        normalizedDomain = domKey;
+      }
+      if (args.url !== undefined) {
+        if (typeof args.url !== 'string') {
+          throw Object.assign(new Error('url must be a string'), { rpcCode: -32602 });
+        }
+        if (args.url.length > 2048) {
+          throw Object.assign(new Error('url exceeds maximum length of 2048 characters'), { rpcCode: -32602 });
+        }
+      }
+      if (args.keywords !== undefined) {
+        if (typeof args.keywords !== 'string') {
+          throw Object.assign(new Error('keywords must be a string'), { rpcCode: -32602 });
+        }
+        if (args.keywords.length > 1000) {
+          throw Object.assign(new Error('keywords exceeds maximum length of 1000 characters'), { rpcCode: -32602 });
+        }
+      }
+      let limit = 8;
+      if (args.limit !== undefined) {
+        if (typeof args.limit !== 'number' || !Number.isInteger(args.limit) || args.limit < 1 || args.limit > 20) {
+          throw Object.assign(new Error('limit must be an integer between 1 and 20'), { rpcCode: -32602 });
+        }
+        limit = args.limit;
+      }
+      let threshold;
+      if (args.threshold !== undefined) {
+        if (typeof args.threshold !== 'number' || !Number.isFinite(args.threshold) || args.threshold < 0.1 || args.threshold > 0.99) {
+          throw Object.assign(new Error('threshold must be a number between 0.1 and 0.99'), { rpcCode: -32602 });
+        }
+        threshold = args.threshold;
+      }
+      if (mode === 'dedup') {
+        return auditVaultDuplicates({ threshold });
+      }
+      if (mode === 'check-dup') {
+        const rawUrl = String(args.url || '').trim();
+        const rawQuery = String(args.query || '').trim();
+        if (!rawUrl && !rawQuery) {
+          throw Object.assign(new Error('url or query must be a non-empty string when mode="check-dup"'), { rpcCode: -32602 });
+        }
+        const queryIsHttp = /^https?:\/\//i.test(rawQuery);
+        return checkVaultDuplicate(
+          {
+            url: rawUrl || (queryIsHttp ? rawQuery : ''),
+            title: rawUrl ? rawQuery : (queryIsHttp ? '' : rawQuery),
+            keywords: String(args.keywords || ''),
+          },
+          { threshold }
+        );
+      }
       if (typeof args.query !== 'string') {
         throw Object.assign(new Error('query must be a string'), { rpcCode: -32602 });
       }
-      const limit = Math.max(1, Math.min(20, Number(args.limit) || 8));
-      return searchVault(args.query, { domain: args.domain || undefined, limit });
+      return searchVault(args.query, { domain: normalizedDomain, limit });
     }
     case 'harness_memory_recall': {
       assertSafePathArg(args.cwd, 'cwd');

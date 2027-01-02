@@ -16,8 +16,10 @@ Never skim a video title or guess from snippets. Extract full content, distill a
    - **Exact Mechanism / Commands / Patterns** (verbatim commands, architecture diagram, edge cases)
    - **What to Apply vs Skip** (concrete Keep/Drop verdict for our stack)
    - **Primary Source URL** (`https://...`)
-3. **Persist & Recall via Lesson-Everyday Vault (`~/.harness-kit/lesson-vault`)**:
-   - Search existing 317+ curated YouTube/GitHub lessons first: `harness vault search "<topic>" [--domain fe|be|db|devops|security|growth|ai]` or `harness memory recall "<topic>"`.
+3. **Deduplicate, Persist & Recall via Lesson-Everyday Vault (`~/.harness-kit/lesson-vault`)**:
+   - **MANDATORY Pre-Write Dedup Gate**: BEFORE creating a new canon lesson in `Lesson Everyday`, ALWAYS run `harness vault check-dup "<url-or-title>" --keywords "<k1,k2,...>"` to detect exact YouTube/URL duplicates (`EXACT_DUP`) or overlapping topic coverage (`NEAR_DUP`) — merge net-new deltas into the existing file instead of creating duplicate prose. Periodically audit vault health via `harness vault dedup`.
+   - **Compact Trigger-Ready Frontmatter**: Every new canon file MUST include non-empty `keywords:` (6–12 concrete technical terms), concise 1-line actionable `repo_fit:`, `verdict: ADOPT_NOW | WATCHLIST`, and canonical `source:` URL so `PreInvocation` auto-triggering stays razor-sharp without prose bloat.
+   - Search existing curated YouTube/GitHub lessons first: `harness vault search "<topic>" [--domain fe|be|db|devops|security|growth|ai]` or `harness memory recall "<topic>"`.
    - Save new durable rules to Auto-Memory via `harness memory learn "<trigger>" "<rule>"` and new distilled YouTube lessons into `~/.harness-kit/lesson-vault/canon/<topic>/` (`https://github.com/nguynbon03/lesson-everyday`), then run `harness vault pull` / `status`.
 
 ## Deep Memory Playbooks (`agentmemory`, `ai-memory`, `claude-mem`, `mattpocock`)

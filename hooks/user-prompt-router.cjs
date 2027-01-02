@@ -154,8 +154,8 @@ function buildContextForPrompt(prompt, cwd, opts = {}) {
   if (!baseContext) {
     const routed = routePrompt(prompt, { cwd, vaultLimit: 2 });
     if (routed.matched) {
-      baseContext = formatCompactRouteHint(routed);
       pipelineLine = formatAutoPipelineDirective(routed);
+      baseContext = formatCompactRouteHint(routed, { maxChars: 480 });
       try {
         recordActivation({
           op: 'route',

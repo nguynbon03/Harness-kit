@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { redactSecrets } = require('./memory-engine.cjs');
+const { loadVaultIndex, checkVaultDuplicate } = require('./lesson-vault.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const MAX_INPUT_CHARS = 12000;
@@ -149,6 +150,8 @@ const ABSORB_INTENT_RE = /(?:\/harness:absorb\b|\babsorb\b|(?<!\bgit\s)cherry[- 
 
 function stripUntrustedChars(str, maxLen = 140) {
   return redactSecrets(String(str || ''))
+    .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
+    .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '')
     .replace(UNTRUSTED_CTRL_RE, '')
     .replace(/[\r\n\t]+/g, ' ')
     .replace(/["`<>]/g, '')
@@ -545,7 +548,7 @@ function precheckAbsorbInput(prompt, opts = {}) {
     return {
       hasCandidateUrls: false,
       absorbIntent: false,
-      summary: { total: 0, netNew: 0, alreadyInMatrix: 0, selfTarget: 0, byType: {} },
+      summary: { total: 0, netNew: 0, alreadyInMatrix: 0, alreadyInVault: 0, selfTarget: 0, byType: {} },
       items: [],
     };
   }
@@ -570,7 +573,27 @@ function precheckAbsorbInput(prompt, opts = {}) {
   const byType = {};
   let netNew = 0;
   let alreadyInMatrix = 0;
+  let alreadyInVault = 0;
   let selfTarget = 0;
+  const vaultOpts = {};
+  if (opts.vaultDir) vaultOpts.vaultDir = opts.vaultDir;
+  if (opts.stateDir) vaultOpts.stateDir = opts.stateDir;
+  const hasNonRepoCandidate = !opts.skipVault && urls.some(
+    (u) =>
+      u.canonicalKey !== 'github.com/nguynbon03/harness-kit' &&
+      u.sourceType !== 'github-repo' &&
+      u.sourceType !== 'git-repo' &&
+      u.sourceType !== 'github-issue-or-pr' &&
+      !matrix.has(u.canonicalKey)
+  );
+  let vaultIndex = null;
+  if (hasNonRepoCandidate) {
+    try {
+      vaultIndex = opts.vaultIndex || loadVaultIndex(vaultOpts);
+    } catch {
+      vaultIndex = null;
+    }
+  }
 
   for (const item of urls) {
     byType[item.sourceType] = (byType[item.sourceType] || 0) + 1;
@@ -608,8 +631,37 @@ function precheckAbsorbInput(prompt, opts = {}) {
       alreadyInMatrix++;
       items.push({ ...baseItem, matrixStatus: hit.status, matrixDetail: hit.detail });
     } else {
-      netNew++;
-      items.push({ ...baseItem, matrixStatus: 'NEW', matrixDetail: 'Not yet in docs/CHERRY_PICK_MATRIX.md' });
+      let vaultDup = null;
+      const isNonRepoCandidate =
+        item.sourceType !== 'github-repo' &&
+        item.sourceType !== 'git-repo' &&
+        item.sourceType !== 'github-issue-or-pr';
+      if (!opts.skipVault && isNonRepoCandidate && vaultIndex) {
+        try {
+          const dup = checkVaultDuplicate({ url: item.url }, { ...vaultOpts, vaultIndex });
+          if (dup && dup.verdict === 'EXACT_DUP' && Array.isArray(dup.exactMatches) && dup.exactMatches.length > 0) {
+            const match = dup.exactMatches[0];
+            vaultDup = {
+              verdict: dup.verdict,
+              relPath: stripUntrustedChars(match.relPath, 160),
+              title: stripUntrustedChars(match.title, 140),
+            };
+          }
+        } catch {}
+      }
+      if (vaultDup) {
+        alreadyInVault++;
+        alreadyInMatrix++;
+        items.push({
+          ...baseItem,
+          matrixStatus: 'SKIP-DUP',
+          matrixDetail: `Already archived in Lesson Everyday Vault at ${vaultDup.relPath}`,
+          vaultDuplicate: vaultDup,
+        });
+      } else {
+        netNew++;
+        items.push({ ...baseItem, matrixStatus: 'NEW', matrixDetail: 'Not yet in docs/CHERRY_PICK_MATRIX.md' });
+      }
     }
   }
 
@@ -632,6 +684,7 @@ function precheckAbsorbInput(prompt, opts = {}) {
       total: nonSelfItems.length,
       netNew,
       alreadyInMatrix,
+      alreadyInVault,
       selfTarget,
       byType,
     },

@@ -362,8 +362,8 @@ function classifyChangedFiles(files) {
     if (/^\.github\/workflows\/[^/]+\.ya?ml$/i.test(lower)) {
       addTag('gha_ci', file);
     }
-    if (/(?:^|\/)(?:dockerfile(?:\.[a-z0-9_-]+)?|docker-compose\.ya?ml|\.gitlab-ci\.yml)$/i.test(lower)
-      || /(?:^|\/)(?:k8s|helm|terraform|infra)\//.test(lower)) {
+    if (/(?:^|\/)(?:dockerfile(?:\.[a-z0-9_-]+)?|docker-compose\.ya?ml|\.gitlab-ci\.yml|nginx[^/]*\.conf|haproxy\.cfg)$/i.test(lower)
+      || /(?:^|\/)(?:k8s|helm|terraform|infra|nginx)\//.test(lower)) {
       addTag('devops', file);
     }
     if (/(?:payment|stripe|vietqr|sepay|checkout|billing|webhook|wallet|ledger|invoice)/i.test(lower)) {
@@ -522,6 +522,13 @@ function computeAuditPlan(classified, targetReal) {
   if (tagSet.has('db') || tagSet.has('be') || tagSet.has('data_etl')) {
     crCandidates.push('workflows/harness-review/references/ecc-lenses/performance-optimizer.md');
   }
+  const beDbFiles = [...(classified.byTag.be || []), ...(classified.byTag.db || [])];
+  const isBulkOrMigration =
+    beDbFiles.some((f) => /(?:bulk|upload|import|export|queue|worker|excel|xlsx|csv|migration|batch)/i.test(f)) ||
+    (classified.byTag.db || []).some((f) => /(?:^|\/)migrations?\//i.test(f));
+  if (isBulkOrMigration) {
+    crCandidates.push('skills/domains/harness-be/references/enterprise-sa/large-data-queue-last-and-bulk-io.md');
+  }
   if (tagSet.has('docs') || tagSet.has('hooks_runtime')) {
     crCandidates.push('workflows/harness-review/references/ecc-lenses/comment-analyzer.md');
   }
@@ -559,6 +566,14 @@ function computeAuditPlan(classified, targetReal) {
       'skills/domains/harness-security/references/claude-red/skills/cicd/offensive-cicd-pipeline.md',
       'skills/domains/harness-security/references/claude-red/skills/container/offensive-container-escape.md'
     );
+  }
+  const devopsAuthFiles = [...(classified.byTag.devops || []), ...(classified.byTag.auth_security || [])];
+  const bePaymentFiles = [...(classified.byTag.be || []), ...(classified.byTag.payment || [])];
+  if (
+    devopsAuthFiles.some((f) => /(?:nginx|firewall|vlan|vneid|mtls|hmac|webhook|docker|infra|k8s|terraform)/i.test(f)) ||
+    bePaymentFiles.some((f) => /(?:nginx|firewall|vlan|vneid|mtls|hmac|webhook)/i.test(f))
+  ) {
+    secCandidates.push('skills/domains/harness-devops/references/enterprise-network-vn-compliance.md');
   }
   if (tagSet.has('db')) {
     secCandidates.push('skills/domains/harness-security/references/claude-red/skills/web/offensive-sqli.md');

@@ -18,6 +18,7 @@ Before finalizing any plan, verify each item:
 - [ ] Rollback plan exists: how to revert each phase without cascading damage
 - [ ] File ownership assigned: no two parallel phases touch the same file
 - [ ] Success criteria measurable: "done" means observable, not subjective
+- [ ] Enterprise SA 6-question check (for large/regulated systems): ownership boundaries, network/VLAN zones, back-of-the-envelope CPU/RAM/bandwidth sizing (`[Đo]` measured vs `[GĐ]` assumed), cloud vs on-prem, TCO cost, and failure/DR runbook
 
 ## Verification Discipline
 

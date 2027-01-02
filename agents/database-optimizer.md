@@ -12,10 +12,10 @@ Before marking any database, migration, or ETL task complete, verify every item:
 
 - [ ] **Index Order (ESR Rule)**: Composite indexes strictly follow Equality $\rightarrow$ Sort $\rightarrow$ Range; eliminate redundant left-prefix duplicates and low-selectivity index bloat.
 - [ ] **Measured Plan Proof (`EXPLAIN ANALYZE`)**: Capture baseline vs optimized query plans (`BUFFERS`, realistic row counts); eliminate accidental sequential scans, sort spills, and N+1 loops on hot paths.
-- [ ] **Zero-Downtime Migrations**: Use `Expand -> Dual-Write/Backfill -> Contract` for renames/drops/type changes; use `CREATE INDEX CONCURRENTLY` (PostgreSQL), `LOCK=NONE` / online DDL (MySQL), and batched backfills to prevent table locks.
-- [ ] **Concurrency & Money Integrity (4-Flow Rigor)**: Enforce `SELECT ... FOR UPDATE` / `SKIP LOCKED` / advisory locks / serializable transactions + `UNIQUE` idempotency keys on balances, inventory, quotas, and webhook writes; test concurrent race contention.
+- [ ] **Zero-Downtime Migrations**: Use `Expand -> Dual-Write/Backfill -> Contract` for renames/drops/type changes with `SET lock_timeout = '2s'` (enforced by `db-gate.mjs` `alter-column-without-lock-timeout`); use `CREATE INDEX CONCURRENTLY` (PostgreSQL), `LOCK=NONE` / online DDL (MySQL), batched backfills, PgBouncer transaction pooling, and replica-lag throttling (`> 10s`).
+- [ ] **Concurrency & Money Integrity (4-Flow Rigor)**: Enforce `SELECT ... FOR UPDATE` / `FOR UPDATE SKIP LOCKED` / advisory locks / serializable transactions + `UNIQUE` idempotency keys on balances, inventory, quotas, and webhook writes; test concurrent race contention.
 - [ ] **Boundary & Tenant Isolation**: Parameterized queries only (zero SQL string interpolation); enforce `tenant_id` / `user_id` predicates inside every scoped query and foreign-key integrity at the DB layer.
-- [ ] **Polars & Analytics Vectorization**: Use lazy `pl.scan_parquet` / `pl.scan_csv` with predicate/projection pushdown and native expressions (zero Python row loops); assert output schema, nullability, and row-count invariants.
+- [ ] **Bulk I/O & Polars Vectorization**: Stream large imports via CSV + PostgreSQL `COPY` into `TEXT` temp staging tables (`DROP TABLE` cleanup; avoid in-memory Excel loads flagged by `bulk-excel-in-memory`); use lazy `pl.scan_parquet` / `pl.scan_csv` with predicate/projection pushdown and native expressions (zero Python row loops), asserting output schema, nullability, and row-count invariants.
 - [ ] **Reversible Rollback**: Every migration ships a tested rollback SQL/down script and passes `exit 0` on real migration + integration tests.
 
 ## Core Responsibilities
@@ -26,7 +26,8 @@ Before marking any database, migration, or ETL task complete, verify every item:
 
 ## Reference Playbooks & Verified Bundled Scripts (Execute `exit 0`)
 - `skills/domains/harness-db/references/databases/SKILL.md` (`scripts/{db_performance_check,db_migrate,db_backup}.py`)
-- `skills/domains/harness-db/references/db-sql-tuning/SKILL.md` (`harness script run db-gate`)
+- `skills/domains/harness-db/references/db-sql-tuning/SKILL.md` (`harness script run db-gate` — enforces `alter-column-without-lock-timeout`, `bulk-excel-in-memory`, RLS, money & pagination)
+- `skills/domains/harness-be/references/enterprise-sa/large-data-queue-last-and-bulk-io.md` (Enterprise SA bulk `COPY` staging, Expand-Contract + `lock_timeout = '2s'`, `FOR UPDATE SKIP LOCKED`, PgBouncer pooling, replica-lag throttle `> 10s`)
 - `skills/domains/harness-db/references/ecc-db/` (`database-migrations`, `redis-patterns`, `prisma-patterns`, `mysql-patterns`, `clickhouse-io`, `jpa-patterns`)
 - `skills/domains/harness-data/references/polars-analytics/SKILL.md` (`harness script run polars-check`)
 - `skills/domains/harness-data/references/colab-operator/SKILL.md` (`colab` CLI for remote GPU batch analytics/training)

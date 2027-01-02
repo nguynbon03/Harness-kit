@@ -33,3 +33,8 @@ When the user says something brief (e.g., *"làm web bán khóa học"*, *"xây 
 |---|---|---|---|---|---|
 | Auto-expire unpaid QR orders (15m TTL) | Tech + Business | Traveloka, Shopee | Prevents inventory/slot deadlocks | **(Recommended) Include 15m TTL** | MVP |
 ```
+
+## 4. Enterprise BA Scope Lock & Emergency Bypass Guard
+Before locking requirements on any enterprise, healthcare, finance, or government-regulated workflow, verify two non-negotiable domain checks:
+1. **4-Question Domain Scope Frame**: Answer explicitly — *(a) Who delivers the service? (b) Who pays / funds it? (c) Who regulates / audits it? (d) Where does data flow across organizational boundaries?*
+2. **Unknown / Emergency Bypass Pattern (Never Block Real-World Operations)**: Never let rigid `NOT NULL` / `UNIQUE` identity constraints (e.g. national ID, phone number) block urgent real-world workflows (such as unconscious emergency patients entering HIS/RIS without ID, which forces operators to enter garbage like `"abcxyz"` / `"1234567890"`). Always design an explicit **provisional/anonymous record + post-verification merge flow** whenever operational urgency can outpace identity verification.

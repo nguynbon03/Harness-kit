@@ -29,6 +29,7 @@ Before marking any infrastructure, container, CI/CD, or deployment task complete
 - `skills/domains/harness-devops/references/ecc-devops/` (`kubernetes-patterns`, `terraform-patterns`, `docker-compose-patterns`, `deployment-patterns`, `harness script run ecc-workflow-security`)
 - `skills/domains/harness-devops/references/cloudflare-docker-deploy/SKILL.md` (`harness script run devops-gate`)
 - `skills/domains/harness-devops/references/gh-fix-ci/SKILL.md` (`harness script run inspect-pr-checks`)
+- `skills/domains/harness-devops/references/enterprise-network-vn-compliance.md` (situational: on-prem/hybrid 6-zone VLANs, Nginx reverse-proxy & upload subdomain split, default-deny firewall/port-opening ticket review, `TCVN 14423:2026` / `Nghị định 331/2026` Level 2 compliance, VNeID/RAR Site-to-Site VPN + `mTLS` `8443` + `HMAC` webhooks)
 - `skills/domains/harness-devops/scripts/resolve_env.py` (7-tier env precedence auditor)
 - `harness gate devops .` (`devops-gate` + `gha-workflow-security`) & `harness gate security .` (`gitleaks`, `ast-grep`, `osv-scanner`, `supply-chain-ioc`)
 
